@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db";
 import { fileLink, isFileLink, LINK_MINUTES } from "@/modules/files/links";
@@ -33,6 +33,9 @@ import {
 import { LESSON_PAGES, pdfWith } from "../pdf";
 import { createClass, type Class } from "./class";
 import { auditedActions, createInstitute } from "./world";
+
+// Reading a real PDF is slow while the build and the browser tests use the same machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 const tenantId = process.env.INSTITUTE_ID!;
 let group: Class;

@@ -23,12 +23,14 @@ const ROLE_PERMISSIONS = {
     "batches.read_assigned",
     "activities.manage",
     "resources.manage",
+    "quizzes.manage",
   ],
   student: [
     "home.student",
     "batches.read_enrolled",
     "feedback.read_own",
     "resources.read_published",
+    "quizzes.take",
   ],
 } as const satisfies Record<Role, readonly string[]>;
 

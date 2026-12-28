@@ -57,6 +57,19 @@ export const ACTION_TEXT: Record<string, string> = {
   "resource.unpublished": "Material taken away from students",
   "resource.archived": "Material archived",
   "resource.restored": "Material restored",
+  "question.created": "Quiz question added",
+  "question.changed": "Quiz question changed",
+  "question.archived": "Quiz question archived",
+  "question.restored": "Quiz question restored",
+  "quiz.created": "Quiz made",
+  "quiz.published": "Quiz published",
+  "quiz.changed": "Times of a quiz changed",
+  "quiz.closed": "Quiz closed early",
+  "quiz.archived": "Quiz archived",
+  "quiz.attempt_allowed": "Another try at a quiz allowed",
+  "quiz.marked": "Quiz answer marked",
+  "oral_question.recorded": "Question asked in class recorded",
+  "oral_question.withdrawn": "Question asked in class struck out",
 };
 
 const FIELD_TEXT: Record<string, string> = {

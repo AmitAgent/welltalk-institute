@@ -141,6 +141,20 @@
       "when": 1798486561574,
       "tag": "0019_ai_material",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798486942195,
+      "tag": "0020_quizzes",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798486945955,
+      "tag": "0021_quizzes_access",
+      "breakpoints": true
     }
   ]
 }

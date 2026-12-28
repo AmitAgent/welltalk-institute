@@ -25,6 +25,9 @@ import { LESSON_PAGES, pdfWith } from "../pdf";
 import { createClass, type Class } from "./class";
 import { auditedActions, createInstitute } from "./world";
 
+// Reading a real PDF is slow while the build and the browser tests use the same machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 const tenantId = process.env.INSTITUTE_ID!;
 let group: Class;
 let other: Class;

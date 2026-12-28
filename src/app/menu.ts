@@ -34,13 +34,16 @@ export function menuFor(access: Access): MenuItem[] {
       0,
       { href: "/activities", label: "Activities" },
       { href: "/resources", label: "Material" },
+      { href: "/quizzes", label: "Quizzes" },
     );
   // After the student's home.
+  const mine = (label: string) =>
+    homes.length === 1 ? label : `My ${label.toLowerCase()}`;
   if (can(access, "resources.read_published"))
-    items.push({
-      href: "/learn",
-      label: homes.length === 1 ? "Material" : "My material",
-    });
+    items.push(
+      { href: "/learn", label: mine("Material") },
+      { href: "/my-quizzes", label: mine("Quizzes") },
+    );
   if (can(access, "activity.read"))
     items.push({ href: "/activity", label: "Activity log" });
   return [...items, { href: "/account", label: "Account" }];

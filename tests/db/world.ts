@@ -22,6 +22,15 @@ import {
   learningResources,
   membershipRoles,
   memberships,
+  oralQuestions,
+  questionKeys,
+  questions,
+  quizAnswers,
+  quizAttempts,
+  quizKeys,
+  quizMarks,
+  quizVariants,
+  quizzes,
   resourcePublications,
   resourceSources,
   resourceVersions,
@@ -55,6 +64,11 @@ export type Institute = {
   noteId: string;
   resourceId: string;
   versionId: string;
+  courseId: string;
+  questionId: string;
+  quizId: string;
+  variantId: string;
+  attemptId: string;
 };
 
 /** One institute with a row in every tenant table. */
@@ -70,6 +84,11 @@ export async function createInstitute(
   let noteId = "";
   let resourceId = "";
   let versionId = "";
+  let courseId = "";
+  let questionId = "";
+  let quizId = "";
+  let variantId = "";
+  let attemptId = "";
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -99,6 +118,7 @@ export async function createInstitute(
         .insert(courses)
         .values({ tenantId, name: "Sample course" })
         .returning();
+      courseId = course!.id;
       const [batch] = await tx
         .insert(batches)
         .values({ tenantId, courseId: course!.id, name: "Sample batch" })
@@ -240,6 +260,63 @@ export async function createInstitute(
         versionId,
         publishedByMembershipId: membershipId,
       });
+      const key = { correct: null, example: "", explanation: "" };
+      const [question] = await tx
+        .insert(questions)
+        .values({
+          tenantId,
+          courseId,
+          kind: "short_answer",
+          topic: "Sample",
+          difficulty: "easy",
+          prompt: "Sample question",
+          createdByMembershipId: membershipId,
+        })
+        .returning();
+      questionId = question!.id;
+      await tx.insert(questionKeys).values({ tenantId, questionId, key });
+      const [quiz] = await tx
+        .insert(quizzes)
+        .values({
+          tenantId,
+          batchId,
+          title: "Sample quiz",
+          minutes: 5,
+          opensAt: new Date("2026-01-01T10:00Z"),
+          closesAt: new Date("2026-01-01T11:00Z"),
+          parts: [],
+          createdByMembershipId: membershipId,
+        })
+        .returning();
+      quizId = quiz!.id;
+      const [variant] = await tx
+        .insert(quizVariants)
+        .values({ tenantId, quizId, label: "A", questions: [] })
+        .returning();
+      variantId = variant!.id;
+      await tx.insert(quizKeys).values({ tenantId, variantId, keys: {} });
+      const [attempt] = await tx
+        .insert(quizAttempts)
+        .values({ tenantId, quizId, variantId, membershipId, number: 1 })
+        .returning();
+      attemptId = attempt!.id;
+      const answer = { tenantId, attemptId, questionId };
+      await tx.insert(quizAnswers).values({ ...answer, text: "Sample" });
+      await tx.insert(quizMarks).values({
+        ...answer,
+        version: 1,
+        result: "right",
+        markedByMembershipId: membershipId,
+      });
+      await tx.insert(oralQuestions).values({
+        tenantId,
+        batchId,
+        membershipId,
+        askedOn: "2026-01-01",
+        topic: "Sample",
+        result: "right",
+        askedByMembershipId: membershipId,
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -261,6 +338,11 @@ export async function createInstitute(
     noteId,
     resourceId,
     versionId,
+    courseId,
+    questionId,
+    quizId,
+    variantId,
+    attemptId,
   };
 }
 

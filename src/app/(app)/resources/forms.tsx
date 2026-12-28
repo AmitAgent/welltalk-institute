@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState, useTransition } from "react";
-import type { Errors, FormState } from "@/app/form-state";
+import { useActionState, useRef, useState } from "react";
+import type { FormState } from "@/app/form-state";
+import { useRun } from "@/app/use-run";
 import { Button } from "@/components/ui/button";
 import { ActionButton, ConfirmButton } from "@/components/ui/confirm-button";
 import { Select, TextArea, TextField } from "@/components/ui/field";
@@ -90,34 +91,6 @@ export function NewResourceForm({
       </div>
     </form>
   );
-}
-
-/** Runs an action, shows what went wrong above the buttons, and says when it worked. */
-export function useRun() {
-  const [errors, setErrors] = useState<Errors>({});
-  const [pending, begin] = useTransition();
-  const toast = useToast();
-  const run = (
-    done: string,
-    action: () => Promise<Errors>,
-    then?: () => void,
-  ) => {
-    if (pending) return;
-    begin(async () => {
-      try {
-        const result = await action();
-        setErrors(result);
-        if (Object.keys(result).length > 0) return;
-        if (done) toast(done);
-        then?.();
-      } catch {
-        setErrors({
-          form: "It did not arrive. Your words are still here: check the connection and try again.",
-        });
-      }
-    });
-  };
-  return { errors, pending, run };
 }
 
 export function DetailsForm({

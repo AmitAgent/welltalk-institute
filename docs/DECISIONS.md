@@ -109,6 +109,13 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Material is drafted from the pages a teacher chooses, about five at most, after they have seen the exact text. Names of everyone at the institute, contacts and ages are taken out first | The same care as for notes. The rule for under-18s does not apply, because no student is the subject. Phase 3 Part B, 29 December 2026 |
 | An AI item is kept only when its quote is on the page it names, and removed when it says what was taught. Drafting a section again replaces the AI's items and keeps the teacher's | Asked for by the product owner, 29 December 2026. The server checks it, not the model |
 | Every AI request shares one monthly budget, whatever it is for (`src/modules/ai/budget.ts`) | One number to watch. Phase 3 Part B, 29 December 2026 |
+| Right answers are in their own tables (`question_keys`, `quiz_keys`). The student side reads them in one function, only after the closing time, and not while another class is still answering the same question | They must not leave the server early, not even by mistake. Phase 3 Parts C and D, 29 December 2026 |
+| Every teacher of a course shares its question bank. A quiz copies its questions, so a later change in the bank does not change it | A result must keep its meaning. Phase 3 Part C, 29 December 2026 |
+| A quiz is picked by topic, difficulty and way of answering, the same number in every set, and no question is in two sets. The questions used least come first | Asked for by the product owner. "Similar difficulty" is what the teacher wrote on the question. 29 December 2026 |
+| Another try needs a teacher and a reason, and is possible only until the quiz closes. A closed quiz never opens again | Afterwards students have seen the answers. 29 December 2026 |
+| Written answers are marked right, partly right or not right, by a teacher only. There is no AI suggestion. A changed mark is a new version with a reason | The rule for notes. Leaving the suggestion out is the safer choice. 29 December 2026 |
+| Results are counts, such as "2 of 3 right", without percentages. A topic is listed "to explain again" when fewer than 7 of 10 answers were right (`RIGHT_OF_TEN`) | A plain rule that a teacher can check. The number is our choice and easy to change. 29 December 2026 |
+| Questions asked in class have their own table and are seen by teachers of the batch only | They are not marks and not quiz results. Whether students should see them is for WellTalk to say. 29 December 2026 |
 
 ## Assumed: easy to change
 

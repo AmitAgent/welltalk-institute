@@ -285,7 +285,7 @@ export async function checkScreen(page: Page) {
   ).toEqual([]);
   const small = await page
     .locator(
-      "button:visible, a:visible, label:has(input[type=checkbox]):visible, input:not([type=checkbox]):visible",
+      "button:visible, a:visible, label:has(input[type=checkbox], input[type=radio]):visible, input:not([type=checkbox], label input[type=radio]):visible",
     )
     .evaluateAll((elements) =>
       elements

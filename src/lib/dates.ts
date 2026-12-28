@@ -22,3 +22,28 @@ export const dayText = (day: Day) =>
     dateStyle: "long",
     timeZone: "UTC",
   }).format(new Date(`${day}T00:00:00Z`));
+
+/** What a clock on the wall there shows, as "2026-12-29T10:30", the form a date and time field uses. */
+export const localTime = (moment: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    dateStyle: "short",
+    timeStyle: "short",
+  })
+    .format(moment)
+    .replace(" ", "T");
+
+/** The moment when a clock there shows this. Null when it is not a real date and time. */
+export function momentAt(local: string, timeZone: string): Date | null {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local)) return null;
+  const asUtc = Date.parse(`${local}:00Z`);
+  if (Number.isNaN(asUtc)) return null;
+  // The difference between that clock and UTC, taken twice because it can change close to the moment itself.
+  let moment = asUtc;
+  for (let i = 0; i < 2; i++)
+    moment =
+      asUtc -
+      (Date.parse(`${localTime(new Date(moment), timeZone)}:00Z`) - moment);
+  const found = new Date(moment);
+  return localTime(found, timeZone) === local ? found : null;
+}
