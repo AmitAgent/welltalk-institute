@@ -79,140 +79,164 @@ export async function listActivity(
       ),
     ];
     const names = new Map<string, string>();
-    if (ids.length > 0) {
-      for (const table of [memberships, courses, batches])
-        for (const { id, name } of await tx
-          .select({ id: table.id, name: table.name })
-          .from(table)
-          .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
-          names.set(id, name);
-      for (const table of [
-        activities,
-        quizzes,
-        practiceTasks,
-        learningResources,
-      ])
-        for (const { id, title } of await tx
-          .select({ id: table.id, title: table.title })
-          .from(table)
-          .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
-          names.set(id, title);
-      for (const { id, title } of await tx
-        .select({
-          id: announcementVersions.announcementId,
-          title: announcementVersions.title,
-        })
-        .from(announcementVersions)
-        .where(
-          and(
-            eq(announcementVersions.tenantId, tenantId),
-            inArray(announcementVersions.announcementId, ids),
-          ),
-        )
-        .orderBy(announcementVersions.version))
-        names.set(id, title);
-      // The question itself could hold an answer, so only its topic is named.
-      for (const { id, topic } of await tx
-        .select({ id: questions.id, topic: questions.topic })
-        .from(questions)
-        .where(
-          and(eq(questions.tenantId, tenantId), inArray(questions.id, ids)),
-        ))
-        names.set(id, topic);
-      for (const { id, person, batch } of await tx
-        .select({
-          id: oralQuestions.id,
-          person: memberships.name,
-          batch: batches.name,
-        })
-        .from(oralQuestions)
-        .innerJoin(
-          memberships,
-          and(
-            eq(memberships.tenantId, oralQuestions.tenantId),
-            eq(memberships.id, oralQuestions.membershipId),
-          ),
-        )
-        .innerJoin(
-          batches,
-          and(
-            eq(batches.tenantId, oralQuestions.tenantId),
-            eq(batches.id, oralQuestions.batchId),
-          ),
-        )
-        .where(
-          and(
-            eq(oralQuestions.tenantId, tenantId),
-            inArray(oralQuestions.id, ids),
-          ),
-        ))
-        names.set(id, `${person}, ${batch}`);
-      for (const row of await tx
-        .select({
-          id: evaluations.id,
-          title: activities.title,
-          person: memberships.name,
-          group: activityGroups.name,
-        })
-        .from(evaluations)
-        .innerJoin(
+    // A page of the log is mostly about two or three kinds of things, so the search ends when every id has its name.
+    const lookups = [
+      async () => {
+        for (const table of [memberships, courses, batches])
+          for (const { id, name } of await tx
+            .select({ id: table.id, name: table.name })
+            .from(table)
+            .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
+            names.set(id, name);
+      },
+      async () => {
+        for (const table of [
           activities,
-          and(
-            eq(activities.tenantId, evaluations.tenantId),
-            eq(activities.id, evaluations.activityId),
-          ),
-        )
-        .leftJoin(
-          activityGroups,
-          and(
-            eq(activityGroups.tenantId, evaluations.tenantId),
-            eq(activityGroups.id, evaluations.groupId),
-          ),
-        )
-        .leftJoin(
-          activityParticipants,
-          and(
-            eq(activityParticipants.tenantId, evaluations.tenantId),
-            eq(activityParticipants.id, evaluations.participantId),
-          ),
-        )
-        .leftJoin(
-          memberships,
-          and(
-            eq(memberships.tenantId, activityParticipants.tenantId),
-            eq(memberships.id, activityParticipants.membershipId),
-          ),
-        )
-        .where(
-          and(eq(evaluations.tenantId, tenantId), inArray(evaluations.id, ids)),
-        ))
-        names.set(row.id, `${row.person ?? row.group}, ${row.title}`);
-      const [institute] = await tx.select().from(tenants);
-      names.set(tenantId, institute!.name);
-      for (const table of [teacherAssignments, batchEnrollments])
+          quizzes,
+          practiceTasks,
+          learningResources,
+        ])
+          for (const { id, title } of await tx
+            .select({ id: table.id, title: table.title })
+            .from(table)
+            .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
+            names.set(id, title);
+      },
+      async () => {
+        for (const { id, title } of await tx
+          .select({
+            id: announcementVersions.announcementId,
+            title: announcementVersions.title,
+          })
+          .from(announcementVersions)
+          .where(
+            and(
+              eq(announcementVersions.tenantId, tenantId),
+              inArray(announcementVersions.announcementId, ids),
+            ),
+          )
+          .orderBy(announcementVersions.version))
+          names.set(id, title);
+      },
+      async () => {
+        // The question itself could hold an answer, so only its topic is named.
+        for (const { id, topic } of await tx
+          .select({ id: questions.id, topic: questions.topic })
+          .from(questions)
+          .where(
+            and(eq(questions.tenantId, tenantId), inArray(questions.id, ids)),
+          ))
+          names.set(id, topic);
+      },
+      async () => {
         for (const { id, person, batch } of await tx
           .select({
-            id: table.id,
+            id: oralQuestions.id,
             person: memberships.name,
             batch: batches.name,
           })
-          .from(table)
+          .from(oralQuestions)
           .innerJoin(
             memberships,
             and(
-              eq(memberships.tenantId, table.tenantId),
-              eq(memberships.id, table.membershipId),
+              eq(memberships.tenantId, oralQuestions.tenantId),
+              eq(memberships.id, oralQuestions.membershipId),
             ),
           )
           .innerJoin(
             batches,
             and(
-              eq(batches.tenantId, table.tenantId),
-              eq(batches.id, table.batchId),
+              eq(batches.tenantId, oralQuestions.tenantId),
+              eq(batches.id, oralQuestions.batchId),
             ),
           )
-          .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
+          .where(
+            and(
+              eq(oralQuestions.tenantId, tenantId),
+              inArray(oralQuestions.id, ids),
+            ),
+          ))
           names.set(id, `${person}, ${batch}`);
+      },
+      async () => {
+        for (const row of await tx
+          .select({
+            id: evaluations.id,
+            title: activities.title,
+            person: memberships.name,
+            group: activityGroups.name,
+          })
+          .from(evaluations)
+          .innerJoin(
+            activities,
+            and(
+              eq(activities.tenantId, evaluations.tenantId),
+              eq(activities.id, evaluations.activityId),
+            ),
+          )
+          .leftJoin(
+            activityGroups,
+            and(
+              eq(activityGroups.tenantId, evaluations.tenantId),
+              eq(activityGroups.id, evaluations.groupId),
+            ),
+          )
+          .leftJoin(
+            activityParticipants,
+            and(
+              eq(activityParticipants.tenantId, evaluations.tenantId),
+              eq(activityParticipants.id, evaluations.participantId),
+            ),
+          )
+          .leftJoin(
+            memberships,
+            and(
+              eq(memberships.tenantId, activityParticipants.tenantId),
+              eq(memberships.id, activityParticipants.membershipId),
+            ),
+          )
+          .where(
+            and(
+              eq(evaluations.tenantId, tenantId),
+              inArray(evaluations.id, ids),
+            ),
+          ))
+          names.set(row.id, `${row.person ?? row.group}, ${row.title}`);
+      },
+      async () => {
+        const [institute] = await tx.select().from(tenants);
+        names.set(tenantId, institute!.name);
+      },
+      async () => {
+        for (const table of [teacherAssignments, batchEnrollments])
+          for (const { id, person, batch } of await tx
+            .select({
+              id: table.id,
+              person: memberships.name,
+              batch: batches.name,
+            })
+            .from(table)
+            .innerJoin(
+              memberships,
+              and(
+                eq(memberships.tenantId, table.tenantId),
+                eq(memberships.id, table.membershipId),
+              ),
+            )
+            .innerJoin(
+              batches,
+              and(
+                eq(batches.tenantId, table.tenantId),
+                eq(batches.id, table.batchId),
+              ),
+            )
+            .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
+            names.set(id, `${person}, ${batch}`);
+      },
+    ];
+    for (const lookUp of lookups) {
+      if (ids.every((id) => names.has(id))) break;
+      await lookUp();
     }
     return {
       entries: shown.map((row) => ({

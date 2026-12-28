@@ -2,6 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { LinkWaiting } from "./link-waiting";
 import type { ComponentProps, ReactNode } from "react";
 
 const VARIANTS = {
@@ -27,7 +28,7 @@ type Look = {
 };
 
 const look = ({ variant = "primary", size = "normal", wide }: Look) =>
-  `inline-flex items-center justify-center rounded-control drawn-line text-center font-semibold transition-colors aria-disabled:cursor-default ${VARIANTS[variant]} ${SIZES[size]} ${wide ? "w-full tablet:w-auto" : ""}`;
+  `inline-flex max-w-full items-center justify-center rounded-control drawn-line text-center font-semibold [overflow-wrap:anywhere] transition-colors aria-disabled:cursor-default ${VARIANTS[variant]} ${SIZES[size]} ${wide ? "w-full tablet:w-auto" : ""}`;
 
 type ButtonProps = Look &
   Omit<ComponentProps<"button">, "className" | "disabled"> & {
@@ -71,12 +72,15 @@ export function ButtonLink<T extends string>({
   ...style
 }: Look & { href: Route<T>; children: ReactNode }) {
   return (
-    <Link href={href} className={look(style)}>
+    <Link href={href} prefetch={false} className={look(style)}>
       {children}
+      <LinkWaiting />
     </Link>
   );
 }
 
+/* A page is not fetched before it is asked for: a list of 20 links was 20 extra requests on a slow phone. The menu does
+   fetch its pages, because one of them is nearly always next. */
 /** A text link that takes one line of space but is 44 px tall to tap, for lists and headings. */
 export function TextLink<T extends string>({
   href,
@@ -88,9 +92,11 @@ export function TextLink<T extends string>({
   return (
     <Link
       href={href}
+      prefetch={false}
       className="link -my-[0.625rem] inline-flex min-h-tap items-center py-[0.625rem] font-semibold"
     >
       {children}
+      <LinkWaiting />
     </Link>
   );
 }

@@ -7,12 +7,20 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { PasswordField } from "@/components/ui/password-field";
-import { changePasswordAction } from "./actions";
+import { NO_ANSWER_EMPTY, orNoAnswer } from "@/lib/no-answer";
+import { changePasswordAction, type PasswordState } from "./actions";
 
 const FORM = "flex max-w-[32rem] flex-col items-start gap-16 [&>div]:w-full";
 
 export function PasswordForm() {
-  const [state, action, pending] = useActionState(changePasswordAction, {});
+  const [state, action, pending] = useActionState(
+    (state: PasswordState, form: FormData) =>
+      orNoAnswer<PasswordState>(
+        () => changePasswordAction(state, form),
+        () => ({ current: NO_ANSWER_EMPTY }),
+      ),
+    {},
+  );
   return (
     <form action={action} className={FORM}>
       <PasswordField
@@ -46,7 +54,14 @@ export function PasswordForm() {
 }
 
 export function BackupCodesForm() {
-  const [state, action, pending] = useActionState(renewCodesAction, {});
+  const [state, action, pending] = useActionState(
+    (state: Awaited<ReturnType<typeof renewCodesAction>>, form: FormData) =>
+      orNoAnswer(
+        () => renewCodesAction(state, form),
+        () => ({ error: NO_ANSWER_EMPTY }),
+      ),
+    {},
+  );
   if (state.backupCodes)
     return (
       <div className={FORM}>

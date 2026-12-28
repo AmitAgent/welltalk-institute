@@ -98,7 +98,7 @@ export function NewQuizForm({
         autoComplete="off"
         {...field("minutes")}
       />
-      <div className="grid gap-24 tablet:grid-cols-2">
+      <div className="grid grid-cols-1 gap-24 tablet:grid-cols-2">
         <TextField label="Opens" type="datetime-local" {...field("opensAt")} />
         <TextField
           label="Closes"

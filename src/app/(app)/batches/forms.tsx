@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useForm } from "@/app/use-form";
 import type { FormState } from "@/app/form-state";
 import { Button } from "@/components/ui/button";
 import { Select, TextField } from "@/components/ui/field";
@@ -23,7 +23,7 @@ const start = (values: Record<string, string> = {}): FormState => ({
 type Option = { id: string; name: string };
 
 export function CourseForm({ id, name }: { id?: string; name?: string }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     saveCourseAction.bind(null, id ?? null),
     start({ name: name ?? "" }),
   );
@@ -55,7 +55,7 @@ export function BatchForm({
   courses: Option[];
   initial: Record<"courseId" | "name" | "startsOn" | "endsOn", string>;
 }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     saveBatchAction.bind(null, id ?? null),
     start(initial),
   );
@@ -145,7 +145,7 @@ export function AddPeopleForm({
   people: (Option & { detail?: string })[];
   today: string;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useForm(
     addPlacesAction.bind(null, kind, batchId),
     start({ startsOn: today }),
   );
@@ -207,7 +207,7 @@ export function PlaceDatesForm({
   startsOn: string;
   lastDay: string;
 }) {
-  const [state, action, pending] = useActionState(
+  const [state, action, pending] = useForm(
     changeDatesAction.bind(null, kind, id, batchId),
     start({ startsOn, lastDay }),
   );
@@ -230,7 +230,7 @@ export function PlaceDatesForm({
 }
 
 export function MoveForm({ id, batches }: { id: string; batches: Option[] }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     moveAction.bind(null, id),
     start(),
   );

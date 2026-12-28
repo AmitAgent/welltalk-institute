@@ -2,7 +2,10 @@ import { getDatabase } from "@/db";
 import { addDays, dayIn, type Day } from "@/lib/dates";
 import { getEnv } from "@/lib/env";
 import { requirePermission, type Access } from "@/modules/access";
-import { loadOwnFeedback } from "@/modules/evaluations/student";
+import {
+  loadOwnFeedback,
+  type FeedbackForMe,
+} from "@/modules/evaluations/student";
 import { loadOwnPractice } from "@/modules/practice/student";
 import { loadOpenQuizzes } from "@/modules/quizzes/student";
 import { loadMaterial, ownBatchIds } from "@/modules/resources/student";
@@ -16,6 +19,8 @@ export const NEW_DAYS = 7;
 export type OwnTodo = {
   todos: Todo[];
   newMaterial: { id: string; title: string; by: string; publishedOn: Day }[];
+  /** All of it, opened or not. The home page shows it below, so it is read only once. */
+  feedback: FeedbackForMe[];
 };
 
 /**
@@ -42,6 +47,7 @@ export async function readTodo(
     const feedback = await loadOwnFeedback(scope, access);
     const material = await loadMaterial(scope, access);
     return {
+      feedback,
       todos: inOrder(
         [
           ...quizzes.map(({ id, title, closesAt, minutes, state }): Todo => ({

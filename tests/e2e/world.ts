@@ -277,8 +277,16 @@ export async function checkScreen(page: Page) {
   const widths = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth,
     screen: document.documentElement.clientWidth,
+    // Which one it is, or the number alone says nothing.
+    wide: [...document.querySelectorAll("body *")]
+      .filter((e) => e.getBoundingClientRect().right > innerWidth + 1)
+      .map((e) => e.outerHTML.slice(0, 160))
+      .slice(-3),
   }));
-  expect(widths.content).toBeLessThanOrEqual(widths.screen);
+  expect(
+    widths.content,
+    `${page.url()}\n${widths.wide.join("\n")}`,
+  ).toBeLessThanOrEqual(widths.screen);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(
     violations.map((v) => [v.id, v.nodes.map((n) => n.html).slice(0, 3)]),

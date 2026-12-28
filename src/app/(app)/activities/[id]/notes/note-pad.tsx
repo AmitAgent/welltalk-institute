@@ -525,7 +525,7 @@ function Mark({
   return (
     <div className="flex items-end gap-8">
       {step("One less", "−", (mark ?? max + 1) - 1, mark === 0)}
-      <div className="w-full tablet:max-w-[14rem]">
+      <div className="w-full min-w-0 tablet:max-w-[14rem]">
         <TextField
           label={`Mark out of ${max}`}
           optional

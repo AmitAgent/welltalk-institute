@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { PlainPage } from "@/components/shell/plain-page";
+import { NO_ANSWER_EMPTY, orNoAnswer } from "@/lib/no-answer";
 import { Button, TextLink } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/password-field";
 import { ErrorState, Loading } from "@/components/ui/states";
@@ -62,7 +63,10 @@ export function LinkPage({
 
   const [state, action, pending] = useActionState(
     (previous: SetPasswordState, form: FormData) =>
-      setPasswordAction(purpose, tokenInAddress(), previous, form),
+      orNoAnswer<SetPasswordState>(
+        () => setPasswordAction(purpose, tokenInAddress(), previous, form),
+        () => ({ error: NO_ANSWER_EMPTY }),
+      ),
     {},
   );
   const problem =

@@ -19,6 +19,8 @@
     font-family: var(--font-text);
     font-size: var(--text-16);
     line-height: var(--text-16--line-height);
+    /* One very long word breaks instead of pushing the page sideways. */
+    overflow-wrap: break-word;
   }
   h1,
   h2,

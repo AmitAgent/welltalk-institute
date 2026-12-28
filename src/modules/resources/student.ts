@@ -38,8 +38,19 @@ export type Material = {
   }[];
 };
 
-/** The batches this person studies in today. */
-export const ownBatchIds = async (
+const known = new WeakMap<TenantScope, Map<string, Promise<string[]>>>();
+/** The batches this person studies in today. Asked once in a transaction: a home page needs it for every kind of work. */
+export function ownBatchIds(
+  scope: TenantScope,
+  access: Pick<Access, "membershipId">,
+) {
+  const here = known.get(scope) ?? new Map<string, Promise<string[]>>();
+  known.set(scope, here);
+  const ids = here.get(access.membershipId) ?? findBatchIds(scope, access);
+  here.set(access.membershipId, ids);
+  return ids;
+}
+const findBatchIds = async (
   scope: TenantScope,
   access: Pick<Access, "membershipId">,
 ) =>

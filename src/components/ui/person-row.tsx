@@ -28,7 +28,7 @@ export function PersonRow<T extends string>({
         )}
         {detail && <p className="text-ink-muted">{detail}</p>}
       </div>
-      {end && <div className="flex-none">{end}</div>}
+      {end && <div className="max-w-[60%] flex-none">{end}</div>}
     </li>
   );
 }

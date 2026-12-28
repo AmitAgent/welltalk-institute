@@ -27,11 +27,12 @@ export default defineConfig({
     },
     {
       name: "tablet",
-      testIgnore: /(security|picture|pages)\.spec\.ts/,
+      testIgnore: /(security|picture|pages|phone)\.spec\.ts/,
       use: { ...chromium, viewport: { width: 820, height: 1180 } },
     },
     {
       name: "desktop",
+      testIgnore: /phone\.spec\.ts/,
       use: { ...chromium, viewport: { width: 1440, height: 900 } },
     },
   ],

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { LinkWaiting } from "@/components/ui/link-waiting";
 import { currentItem, splitForBar, type MenuItem } from "./menu";
 
 const MENU_LINK =
@@ -23,6 +24,7 @@ export function SideMenu({ menu }: { menu: MenuItem[] }) {
             className={MENU_LINK}
           >
             {item.label}
+            <LinkWaiting />
           </Link>
         </li>
       ))}
@@ -49,6 +51,7 @@ export function BottomBar({ menu }: { menu: MenuItem[] }) {
               className={`${BAR_ITEM} ${item === current ? BAR_CURRENT : ""}`}
             >
               {item.short ?? item.label}
+              <LinkWaiting />
             </Link>
           </li>
         ))}
@@ -81,6 +84,7 @@ export function BottomBar({ menu }: { menu: MenuItem[] }) {
                   className={MENU_LINK}
                 >
                   {item.label}
+                  <LinkWaiting />
                 </Link>
               </li>
             ))}

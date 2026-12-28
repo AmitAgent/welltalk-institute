@@ -1,9 +1,14 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
+import { NO_ANSWER_EMPTY, orNoAnswer } from "@/lib/no-answer";
 import { Button } from "./button";
 import { Dialog } from "./dialog";
 import { FormError } from "./form-error";
+
+type Result = { form?: string };
+const safely = (action: () => Promise<Result>) =>
+  orNoAnswer(action, () => ({ form: NO_ANSWER_EMPTY }));
 
 /** An action that needs a second look. The dialog says what will happen; a refusal is shown above the button. */
 export function ConfirmButton({
@@ -25,7 +30,7 @@ export function ConfirmButton({
 }) {
   const [asking, setAsking] = useState(false);
   const [errors, run, pending] = useActionState(async () => {
-    const result = await action();
+    const result = await safely(action);
     setAsking(false);
     return result;
   }, {});
@@ -66,7 +71,7 @@ export function ActionButton({
   action: () => Promise<{ form?: string }>;
   variant?: "primary" | "secondary";
 }) {
-  const [errors, run, pending] = useActionState(action, {});
+  const [errors, run, pending] = useActionState(() => safely(action), {});
   return (
     <form action={run} className="flex w-full flex-col items-start gap-16">
       <FormError>{errors.form}</FormError>

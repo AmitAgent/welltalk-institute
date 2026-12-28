@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useForm } from "@/app/use-form";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { editPersonAction } from "../../actions";
@@ -16,7 +16,7 @@ export function EditPersonForm({
   person: PersonValues;
   today: string;
 }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     editPersonAction.bind(null, id),
     { errors: {}, values: person },
   );

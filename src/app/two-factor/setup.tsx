@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { encode } from "uqr";
+import { NO_ANSWER_EMPTY, orNoAnswer } from "@/lib/no-answer";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
@@ -101,8 +102,22 @@ function Confirm({ uri, action, error, pending }: StepProps & { uri: string }) {
 }
 
 export function TwoFactorSetup({ on }: { on: boolean }) {
-  const [start, startStep, starting] = useActionState(startAction, {});
-  const [confirm, confirmStep, confirming] = useActionState(confirmAction, {});
+  const [start, startStep, starting] = useActionState(
+    (state: Awaited<ReturnType<typeof startAction>>, form: FormData) =>
+      orNoAnswer(
+        () => startAction(state, form),
+        () => ({ error: NO_ANSWER_EMPTY }),
+      ),
+    {},
+  );
+  const [confirm, confirmStep, confirming] = useActionState(
+    (state: Awaited<ReturnType<typeof confirmAction>>, form: FormData) =>
+      orNoAnswer(
+        () => confirmAction(state, form),
+        () => ({ error: NO_ANSWER_EMPTY }),
+      ),
+    {},
+  );
 
   if (confirm.done && start.backupCodes)
     return (

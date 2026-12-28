@@ -195,7 +195,7 @@ export default async function ResourcePage({
                   key={version.id}
                   className="flex min-h-tap items-center justify-between gap-16 py-12"
                 >
-                  <div>
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
                     <strong>Version {version.version}</strong>
                     <p className="text-ink-muted">
                       By {version.writtenBy}, {momentText(version.createdAt)}

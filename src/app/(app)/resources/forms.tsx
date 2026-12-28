@@ -1,7 +1,8 @@
 "use client";
 
+import { useForm } from "@/app/use-form";
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FormState } from "@/app/form-state";
 import { useRun } from "@/app/use-run";
 import { Button } from "@/components/ui/button";
@@ -30,18 +31,15 @@ export function NewResourceForm({
 }: {
   batches: { id: string; name: string }[];
 }) {
-  const [{ errors, values }, action, pending] = useActionState(
-    createResourceAction,
-    {
-      errors: {},
-      values: {
-        batchId: batches.length === 1 ? batches[0]!.id : "",
-        title: "",
-        level: "",
-        description: "",
-      },
-    } satisfies FormState as FormState,
-  );
+  const [{ errors, values }, action, pending] = useForm(createResourceAction, {
+    errors: {},
+    values: {
+      batchId: batches.length === 1 ? batches[0]!.id : "",
+      title: "",
+      level: "",
+      description: "",
+    },
+  } satisfies FormState as FormState);
   return (
     <form action={action} className="flex max-w-[40rem] flex-col gap-24">
       <Select
@@ -102,7 +100,7 @@ export function DetailsForm({
   title: string;
   level: string;
 }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     changeResourceAction.bind(null, id),
     { errors: {}, values: { title, level } } satisfies FormState as FormState,
   );

@@ -63,7 +63,7 @@ export function FeedbackPanel({
           <span className="text-ink-muted">{ai.note}</span>
         </p>
       )}
-      <div className="flex justify-between gap-12">
+      <div className="flex flex-wrap justify-between gap-x-12">
         <h3 className="font-text text-16">{title}</h3>
         {date && <span className="flex-none text-ink-muted">{date}</span>}
       </div>

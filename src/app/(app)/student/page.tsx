@@ -6,7 +6,6 @@ import { TextLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { dayText } from "@/lib/dates";
 import { listOwnBatches } from "@/modules/batches";
-import { listOwnFeedback } from "@/modules/evaluations/student";
 import { readTodo } from "@/modules/todo";
 import { NewAnnouncements } from "../announcements/list";
 import { count, teachersText } from "../batches/text";
@@ -22,9 +21,10 @@ const NEW_SHOWN = 3;
 
 export default async function StudentHome() {
   const access = await requireAccess("home.student");
-  const batches = await listOwnBatches(access);
-  const feedback = await listOwnFeedback(access);
-  const { todos, newMaterial } = await readTodo(access);
+  const [batches, { todos, newMaterial, feedback }] = await Promise.all([
+    listOwnBatches(access),
+    readTodo(access),
+  ]);
   // The activity whose feedback came last. A student's own step comes before their group's.
   const fresh = feedback
     .filter((one) => one.activityId === feedback[0]?.activityId)

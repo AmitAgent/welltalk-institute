@@ -113,7 +113,7 @@ export const Section = ({
 }) => (
   <section className="flex min-w-0 flex-col gap-12">
     <div className="flex flex-wrap items-baseline justify-between gap-x-16 gap-y-4">
-      <h2 className="text-22">{title}</h2>
+      <h2 className="max-w-full min-w-0 text-22">{title}</h2>
       {end}
     </div>
     {children}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Errors } from "@/app/form-state";
+import { NO_ANSWER } from "@/lib/no-answer";
 import { Button } from "@/components/ui/button";
 import { FeedbackPanel } from "@/components/ui/feedback-panel";
 import { TextArea, TextField } from "@/components/ui/field";
@@ -82,7 +83,7 @@ export function FeedbackForm({
         if (Object.keys(result).length === 0) toast(done);
       } catch {
         setErrors({
-          form: "It did not arrive. Your words are still here: check the connection and try again.",
+          form: NO_ANSWER,
         });
       }
     });

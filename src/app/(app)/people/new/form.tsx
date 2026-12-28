@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useForm } from "@/app/use-form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CopyText } from "@/components/ui/copy-text";
 import { FormError } from "@/components/ui/form-error";
@@ -14,7 +14,7 @@ const START: NewPersonState = {
 };
 
 export function NewPersonForm({ today }: { today: string }) {
-  const [{ errors, values, created }, action, pending] = useActionState(
+  const [{ errors, values, created }, action, pending] = useForm(
     createPersonAction,
     START,
   );

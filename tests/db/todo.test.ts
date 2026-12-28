@@ -91,7 +91,11 @@ describe("To do", () => {
   let due: string;
 
   it("is empty when nothing waits", async () => {
-    expect(await readTodo(asha)).toEqual({ todos: [], newMaterial: [] });
+    expect(await readTodo(asha)).toEqual({
+      todos: [],
+      newMaterial: [],
+      feedback: [],
+    });
   });
 
   it("holds open quizzes, given practice and unopened feedback, and what closes first comes first", async () => {
@@ -202,7 +206,10 @@ describe("To do", () => {
       (one) => one.personId === bala.membershipId,
     )!;
     await endPlace(group.director, "student", place.id);
-    expect(await readTodo(bala)).toEqual({ todos: [], newMaterial: [] });
+    const left = await readTodo(bala);
+    expect(left).toMatchObject({ todos: [], newMaterial: [] });
+    // What the teacher said to them stays theirs to read.
+    expect(left.feedback).toHaveLength(1);
     // The feedback itself stays theirs.
     expect(await listOwnFeedback(bala)).toHaveLength(1);
   });

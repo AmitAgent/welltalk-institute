@@ -7,16 +7,21 @@ import { TextArea } from "@/components/ui/field";
 import { RowList } from "@/components/ui/person-row";
 import { dayText } from "@/lib/dates";
 import { plainLines } from "@/lib/lines";
+import { NO_ANSWER, orNoAnswer } from "@/lib/no-answer";
 import type { ImportRow } from "@/modules/people";
 import { count } from "../../batches/text";
 import { importAction, type ImportState } from "./actions";
 
 export function ImportForm() {
+  const [text, setLines] = useState("");
   const [state, action, pending] = useActionState<ImportState, FormData>(
-    importAction,
+    (state, form) =>
+      orNoAnswer(
+        () => importAction(state, form),
+        () => ({ text, error: NO_ANSWER }),
+      ),
     { text: "" },
   );
-  const [text, setLines] = useState("");
   const setText = (next: string) => setLines(plainLines(next));
   const [fileError, setFileError] = useState("");
 

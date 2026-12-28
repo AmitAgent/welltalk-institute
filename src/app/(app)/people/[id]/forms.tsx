@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useForm } from "@/app/use-form";
 import { Button } from "@/components/ui/button";
 import { ActionButton, ConfirmButton } from "@/components/ui/confirm-button";
 import { CopyText } from "@/components/ui/copy-text";
@@ -21,7 +21,7 @@ export function InvitationForm({
   /** They were invited before, so this replaces that link. */
   again: boolean;
 }) {
-  const [state, action, pending] = useActionState(() => invitationAction(id), {
+  const [state, action, pending] = useForm(() => invitationAction(id), {
     errors: {},
   });
   if (state.url)
@@ -46,7 +46,7 @@ export function InvitationForm({
 }
 
 export function ResetForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(() => resetLinkAction(id), {
+  const [state, action, pending] = useForm(() => resetLinkAction(id), {
     errors: {},
   });
   if (state.url)

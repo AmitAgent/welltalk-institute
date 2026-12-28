@@ -48,8 +48,11 @@ function Continue({ activity }: { activity: ActivitySummary }) {
 
 export default async function TeacherHome() {
   const access = await requireAccess("home.teacher");
-  const batches = await listTaughtBatches(access);
-  const activities = (await listActivities(access)).filter((a) => !a.archived);
+  const [batches, all] = await Promise.all([
+    listTaughtBatches(access),
+    listActivities(access),
+  ]);
+  const activities = all.filter((a) => !a.archived);
   const started = activities.filter(
     (a) => a.status === "in_progress" || a.status === "completed",
   );

@@ -20,12 +20,14 @@ const CHANGES = 5;
 /** Three questions, in this order: what needs me, what is happening, what changed. */
 export default async function DirectorHome() {
   const access = await requireAccess("home.director");
-  const overview = await readOverview(access);
+  const [overview, { entries }] = await Promise.all([
+    readOverview(access),
+    listActivity(access, undefined, {
+      actions: IMPORTANT_ACTIONS,
+      limit: CHANGES,
+    }),
+  ]);
   const { batches } = overview;
-  const { entries } = await listActivity(access, undefined, {
-    actions: IMPORTANT_ACTIONS,
-    limit: CHANGES,
-  });
   const needs = (Object.keys(NEEDS) as Need[])
     .map((need) => ({ need, size: NEEDS[need].size(overview) }))
     .filter(({ size }) => size > 0);

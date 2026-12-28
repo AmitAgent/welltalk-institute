@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useForm } from "@/app/use-form";
 import { Button } from "@/components/ui/button";
 import { Select, TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
@@ -31,7 +31,7 @@ export function ConsentForm({
   today: string;
   wordingVersion: string;
 }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     consentAction.bind(null, id, event, wordingVersion),
     {
       errors: {},

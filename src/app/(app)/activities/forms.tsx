@@ -1,7 +1,9 @@
 "use client";
 
+import { useForm } from "@/app/use-form";
+import { NO_ANSWER, orNoAnswer } from "@/lib/no-answer";
 import { useActionState, useId, useState } from "react";
-import type { FormState } from "@/app/form-state";
+import type { Errors, FormState } from "@/app/form-state";
 import { Button } from "@/components/ui/button";
 import { ActionButton, ConfirmButton } from "@/components/ui/confirm-button";
 import { Select, TextArea, TextField } from "@/components/ui/field";
@@ -41,7 +43,7 @@ export function ActivityForm({
   suggestions: string[];
   initial: ActivityValues;
 }) {
-  const [{ errors, values }, action, pending] = useActionState(
+  const [{ errors, values }, action, pending] = useForm(
     saveActivityAction.bind(null, id ?? null),
     { errors: {}, values: initial } satisfies FormState as FormState,
   );
@@ -168,15 +170,19 @@ export function PeopleForm({
   const [made, setMade] = useState(0);
   const [errors, action, pending] = useActionState(
     () =>
-      savePeopleAction(id, {
-        groups,
-        people: people.map(({ id, groupId, presenter, absent }) => ({
-          id,
-          group: groupId,
-          presenter,
-          absent,
-        })),
-      }),
+      orNoAnswer<Errors>(
+        () =>
+          savePeopleAction(id, {
+            groups,
+            people: people.map(({ id, groupId, presenter, absent }) => ({
+              id,
+              group: groupId,
+              presenter,
+              absent,
+            })),
+          }),
+        () => ({ form: NO_ANSWER }),
+      ),
     {},
   );
   const change = (personId: string, next: Partial<Participant>) =>

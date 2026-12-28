@@ -18,7 +18,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-block rounded-control drawn-line bg-surface px-8 text-14 font-medium whitespace-nowrap ${TONES[tone]}`}
+      className={`inline-block rounded-control drawn-line bg-surface px-8 text-14 font-medium ${TONES[tone]}`}
     >
       {children}
     </span>
