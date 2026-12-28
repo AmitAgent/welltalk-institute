@@ -31,6 +31,7 @@
 | The app and tests connect as a restricted database role, and the institute scope is set per transaction | Row-level security then really applies and cannot leak between requests. Phase 1 plan approved 28 December 2026 |
 | One person can hold several roles | Phase 1 plan approved 28 December 2026 |
 | Audit entries hold ids and names of changed fields, never values | The log cannot collect personal data. Phase 1 Part A, 28 December 2026 |
+| Sharing parts with Institute OS is reviewed after the pilot. Until then WellTalk shows no "Powered by Institute OS" label | Decided by the product owner, 28 December 2026 |
 | Colours come from the WellTalk logo | Requested by the product owner, 28 December 2026 |
 
 ## Assumed: easy to change
