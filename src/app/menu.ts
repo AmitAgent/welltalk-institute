@@ -35,6 +35,7 @@ export function menuFor(access: Access): MenuItem[] {
       { href: "/activities", label: "Activities" },
       { href: "/resources", label: "Material" },
       { href: "/quizzes", label: "Quizzes" },
+      { href: "/practice", label: "Practice" },
     );
   // After the student's home.
   const mine = (label: string) =>
@@ -43,6 +44,7 @@ export function menuFor(access: Access): MenuItem[] {
     items.push(
       { href: "/learn", label: mine("Material") },
       { href: "/my-quizzes", label: mine("Quizzes") },
+      { href: "/my-practice", label: mine("Practice") },
     );
   if (can(access, "activity.read"))
     items.push({ href: "/activity", label: "Activity log" });

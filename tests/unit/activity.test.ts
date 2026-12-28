@@ -57,6 +57,17 @@ it("every action the code writes has words on the activity screen", () => {
   ])
     written.add(`quiz.${action}`);
   for (const action of [
+    "created",
+    "changed",
+    "opened",
+    "closed",
+    "archived",
+    "restored",
+    "assigned",
+    "unassigned",
+  ])
+    written.add(`practice.${action}`);
+  for (const action of [
     "enrollment.moved",
     "consent.given",
     "consent.withdrawn",

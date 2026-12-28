@@ -269,6 +269,26 @@ describe("writing across institutes", () => {
          values ($1, $2, $3, $3, '2026-01-01', 'x', 'right')`,
         [b.tenantId, b.batchId, b.membershipId],
       ],
+      [
+        `insert into practice_tasks (tenant_id, course_id, created_by_membership_id, kind, title, topic, items)
+         values ($1, $2, $3, 'grammar', 'x', 'x', '[]')`,
+        [b.tenantId, b.courseId, b.membershipId],
+      ],
+      [
+        `insert into practice_assignments (tenant_id, task_id, batch_id, membership_id, assigned_by_membership_id)
+         values ($1, $2, $3, $4, $4)`,
+        [b.tenantId, b.taskId, b.batchId, b.membershipId],
+      ],
+      [
+        `insert into practice_attempts (id, tenant_id, task_id, membership_id, items, answers)
+         values (gen_random_uuid(), $1, $2, $3, '[]', '{}')`,
+        [b.tenantId, b.taskId, b.membershipId],
+      ],
+      [
+        `insert into practice_ai_feedback (tenant_id, attempt_id, usage_id, model, prompt_version, points, try_next)
+         values ($1, $2, $3, 'x', 'x', '[]', '')`,
+        [b.tenantId, b.practiceAttemptId, b.usageId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

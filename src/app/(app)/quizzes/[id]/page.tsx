@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { hideRefusal, requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
+import { TextLink } from "@/components/ui/button";
 import { PersonRow, RowList } from "@/components/ui/person-row";
 import { EmptyState } from "@/components/ui/states";
 import { localTime } from "@/lib/dates";
@@ -72,6 +73,14 @@ export default async function QuizPage({ params }: PageProps<"/quizzes/[id]">) {
                     key={topic.topic}
                     name={topic.topic}
                     detail={`${topic.right} of ${topic.asked} answers right`}
+                    end={
+                      <TextLink
+                        href={`/practice/new?course=${quiz.courseId}&topic=${encodeURIComponent(topic.topic)}`}
+                      >
+                        Make practice
+                        <span className="sr-only"> about {topic.topic}</span>
+                      </TextLink>
+                    }
                   />
                 ))}
               </RowList>

@@ -24,6 +24,7 @@ const ROLE_PERMISSIONS = {
     "activities.manage",
     "resources.manage",
     "quizzes.manage",
+    "practice.manage",
   ],
   student: [
     "home.student",
@@ -31,6 +32,7 @@ const ROLE_PERMISSIONS = {
     "feedback.read_own",
     "resources.read_published",
     "quizzes.take",
+    "practice.do",
   ],
 } as const satisfies Record<Role, readonly string[]>;
 

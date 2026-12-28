@@ -136,12 +136,7 @@ export default async function ResourcePage({
                 aiSources={aiSources}
               />
             ))}
-            <AddSection
-              key={draft?.sections.length ?? 0}
-              id={id}
-              aiSources={aiSources}
-              aiText={aiText}
-            />
+            <AddSection id={id} aiSources={aiSources} aiText={aiText} />
             {draft && (
               <div className="flex flex-col gap-12 tablet:flex-row tablet:items-start">
                 <div>

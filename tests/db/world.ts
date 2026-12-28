@@ -23,6 +23,10 @@ import {
   membershipRoles,
   memberships,
   oralQuestions,
+  practiceAiFeedback,
+  practiceAssignments,
+  practiceAttempts,
+  practiceTasks,
   questionKeys,
   questions,
   quizAnswers,
@@ -69,6 +73,9 @@ export type Institute = {
   quizId: string;
   variantId: string;
   attemptId: string;
+  taskId: string;
+  practiceAttemptId: string;
+  usageId: string;
 };
 
 /** One institute with a row in every tenant table. */
@@ -89,6 +96,9 @@ export async function createInstitute(
   let quizId = "";
   let variantId = "";
   let attemptId = "";
+  let taskId = "";
+  const practiceAttemptId = randomUUID();
+  const usageId = randomUUID();
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -317,6 +327,52 @@ export async function createInstitute(
         result: "right",
         askedByMembershipId: membershipId,
       });
+      const [task] = await tx
+        .insert(practiceTasks)
+        .values({
+          tenantId,
+          courseId,
+          kind: "speaking",
+          title: "Sample practice",
+          topic: "Sample",
+          seconds: 60,
+          items: [],
+          createdByMembershipId: membershipId,
+        })
+        .returning();
+      taskId = task!.id;
+      await tx.insert(practiceAssignments).values({
+        tenantId,
+        taskId,
+        batchId,
+        assignedByMembershipId: membershipId,
+      });
+      await tx.insert(practiceAttempts).values({
+        id: practiceAttemptId,
+        tenantId,
+        taskId,
+        membershipId,
+        items: [],
+        answers: {},
+      });
+      await tx.insert(aiUsage).values({
+        id: usageId,
+        tenantId,
+        practiceAttemptId,
+        requestedByMembershipId: membershipId,
+        model: "sample",
+        promptVersion: "sample",
+        reservedCost: 0,
+      });
+      await tx.insert(practiceAiFeedback).values({
+        tenantId,
+        attemptId: practiceAttemptId,
+        usageId,
+        model: "sample",
+        promptVersion: "sample",
+        points: [],
+        tryNext: "",
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -343,6 +399,9 @@ export async function createInstitute(
     quizId,
     variantId,
     attemptId,
+    taskId,
+    practiceAttemptId,
+    usageId,
   };
 }
 

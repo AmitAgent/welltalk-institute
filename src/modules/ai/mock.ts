@@ -63,6 +63,40 @@ function material({ kind, pages }: MaterialAsked) {
   };
 }
 
+type PracticeAsked = { answers: { prompt: string; answer: string }[] };
+/** One point about the start of each answer, and three that must be removed. */
+function practice({ answers }: PracticeAsked) {
+  const quote = (text: string) =>
+    text.trim().split(/\s+/).slice(0, 4).join(" ");
+  return {
+    points: [
+      ...answers
+        .filter(({ answer }) => answer.trim())
+        .map(({ answer }) => ({
+          about: "structure",
+          text: "This beginning is easy to follow.",
+          quote: quote(answer),
+        })),
+      {
+        about: "grammar",
+        text: "Say this in the past tense.",
+        quote: "words that nobody wrote",
+      },
+      {
+        about: "structure",
+        text: "You sound confident.",
+        quote: quote(answers[0]!.answer),
+      },
+      {
+        about: "vocabulary",
+        text: "I give this 8 out of 10.",
+        quote: quote(answers[0]!.answer),
+      },
+    ],
+    try_next: "Add one example from your own day.",
+  };
+}
+
 /**
  * Stands in for a real model in tests and on a developer's machine. It only sorts the parts of what it gets, and it
  * always adds one point that is not there, so that removing such points can be seen working.
@@ -70,9 +104,14 @@ function material({ kind, pages }: MaterialAsked) {
 export const mockProvider: TextProvider = {
   model: "mock",
   async complete({ system, user }) {
-    const asked = JSON.parse(user) as { note: string } | MaterialAsked;
+    const asked = JSON.parse(user) as
+      { note: string } | MaterialAsked | PracticeAsked;
     const text = JSON.stringify(
-      "pages" in asked ? material(asked) : feedback(asked.note),
+      "pages" in asked
+        ? material(asked)
+        : "answers" in asked
+          ? practice(asked)
+          : feedback(asked.note),
     );
     return {
       text,

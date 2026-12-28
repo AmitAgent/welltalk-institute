@@ -5,13 +5,12 @@ import { getDatabase, type TenantScope } from "@/db";
 import {
   batches,
   courses,
-  memberships,
-  membershipRoles,
   SECTION_KINDS,
   type ResourceSection,
 } from "@/db/schema";
 import { AccessError, requirePermission, type Access } from "@/modules/access";
 import { ask, hasBudget, refuse, reserve } from "@/modules/ai/budget";
+import { namesOfEveryone } from "@/modules/ai/everyone";
 import {
   MATERIAL_PROMPT,
   materialRequest,
@@ -56,18 +55,8 @@ const askSchema = z.object({
 export type AskInput = z.input<typeof askSchema>;
 
 /** A lesson should not hold anyone's name. If it does, the names of everyone at the institute are taken out. */
-async function loadPrivate({ tenantId, tx }: TenantScope, resource: Resource) {
-  const people = await tx
-    .select({ name: memberships.name, role: membershipRoles.role })
-    .from(memberships)
-    .innerJoin(
-      membershipRoles,
-      and(
-        eq(membershipRoles.tenantId, memberships.tenantId),
-        eq(membershipRoles.membershipId, memberships.id),
-      ),
-    )
-    .where(eq(memberships.tenantId, tenantId));
+async function loadPrivate(scope: TenantScope, resource: Resource) {
+  const { tenantId, tx } = scope;
   const [place] = await tx
     .select({ course: courses.name })
     .from(batches)
@@ -81,13 +70,8 @@ async function loadPrivate({ tenantId, tx }: TenantScope, resource: Resource) {
     .where(
       and(eq(batches.tenantId, tenantId), eq(batches.id, resource.batchId)),
     );
-  const named = (student: boolean) =>
-    people
-      .filter((person) => (person.role === "student") === student)
-      .map((person) => person.name);
   return {
-    students: named(true),
-    teachers: named(false),
+    ...(await namesOfEveryone(scope)),
     places: [resource.batchName, place!.course],
   };
 }

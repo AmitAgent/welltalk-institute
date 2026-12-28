@@ -899,6 +899,7 @@ export const aiUsage = pgTable(
     /** What it was for. Exactly one of these is set. */
     evaluationId: uuid("evaluation_id"),
     resourceId: uuid("resource_id"),
+    practiceAttemptId: uuid("practice_attempt_id"),
     requestedByMembershipId: uuid("requested_by_membership_id").notNull(),
     model: text("model").notNull(),
     promptVersion: text("prompt_version").notNull(),
@@ -925,9 +926,14 @@ export const aiUsage = pgTable(
       columns: [t.tenantId, t.resourceId],
       foreignColumns: [learningResources.tenantId, learningResources.id],
     }),
+    foreignKey({
+      name: "ai_usage_practice_attempt_fk",
+      columns: [t.tenantId, t.practiceAttemptId],
+      foreignColumns: [practiceAttempts.tenantId, practiceAttempts.id],
+    }),
     check(
       "ai_usage_purpose_check",
-      sql`num_nonnulls(${t.evaluationId}, ${t.resourceId}) = 1`,
+      sql`num_nonnulls(${t.evaluationId}, ${t.resourceId}, ${t.practiceAttemptId}) = 1`,
     ),
     authorFk("ai_usage_requested_by_fk", t, t.requestedByMembershipId),
     index("ai_usage_month_idx").on(t.tenantId, t.createdAt),
@@ -1506,6 +1512,187 @@ export const oralQuestions = pgTable(
       "oral_questions_withdrawn_check",
       sql`(${t.withdrawnAt} is null) = (${t.withdrawnReason} is null)`,
     ),
+    tenantIsolation(),
+  ],
+);
+
+/** "speaking": a prompt with a countdown, answered in writing. The others are checked against the teacher's answers. */
+export const PRACTICE_KINDS = [
+  "sentence",
+  "grammar",
+  "vocabulary",
+  "speaking",
+] as const;
+export type PracticeKind = (typeof PRACTICE_KINDS)[number];
+
+export type PracticeItem = {
+  id: string;
+  prompt: string;
+  /** Only for vocabulary. */
+  choices: string[] | null;
+  /** The answers the teacher has checked. Empty for a speaking prompt. */
+  accepted: string[];
+  /** A good answer written by the teacher, for a speaking prompt. */
+  example: string;
+  explanation: string;
+};
+
+/** A short practice of one kind. It belongs to a course, and its teachers share it. */
+export const practiceTasks = pgTable(
+  "practice_tasks",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    courseId: uuid("course_id").notNull(),
+    kind: text("kind", { enum: PRACTICE_KINDS }).notNull(),
+    title: text("title").notNull(),
+    /** The same words as in quizzes, so that a next step can be found. */
+    topic: text("topic").notNull(),
+    /** The countdown for each speaking prompt. Null for the other kinds. */
+    seconds: smallint("seconds"),
+    items: jsonb("items").$type<PracticeItem[]>().notNull(),
+    /** Goes up with every change, so nobody is checked against words they did not see. */
+    rev: integer("rev").notNull().default(1),
+    /** From here on every student of the course may choose it. */
+    openedAt: moment("opened_at"),
+    archivedAt: moment("archived_at"),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("practice_tasks_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "practice_tasks_course_fk",
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [courses.tenantId, courses.id],
+    }),
+    authorFk("practice_tasks_created_by_fk", t, t.createdByMembershipId),
+    index("practice_tasks_course_idx").on(t.tenantId, t.courseId),
+    check(
+      "practice_tasks_kind_check",
+      sql`${t.kind} in ('sentence', 'grammar', 'vocabulary', 'speaking')`,
+    ),
+    check(
+      "practice_tasks_seconds_check",
+      sql`(${t.kind} = 'speaking') = (${t.seconds} is not null) and (${t.seconds} is null or ${t.seconds} between 15 and 600)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** Given to a whole batch, or to one student of it. */
+export const practiceAssignments = pgTable(
+  "practice_assignments",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    /** Null for the whole batch. */
+    membershipId: uuid("membership_id"),
+    dueOn: date("due_on"),
+    /** For the student. */
+    note: text("note").notNull().default(""),
+    assignedByMembershipId: uuid("assigned_by_membership_id").notNull(),
+    endedAt: moment("ended_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("practice_assignments_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "practice_assignments_task_fk",
+      columns: [t.tenantId, t.taskId],
+      foreignColumns: [practiceTasks.tenantId, practiceTasks.id],
+    }),
+    foreignKey({
+      name: "practice_assignments_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("practice_assignments_student_fk", t, t.membershipId),
+    authorFk("practice_assignments_by_fk", t, t.assignedByMembershipId),
+    uniqueIndex("practice_assignments_one_key")
+      .on(
+        t.tenantId,
+        t.taskId,
+        t.batchId,
+        sql`coalesce(${t.membershipId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      )
+      .where(sql`${t.endedAt} is null`),
+    tenantIsolation(),
+  ],
+);
+
+/** What a student handed in, with the task as they saw it. Append-only: a retry is a new attempt. */
+export const practiceAttempts = pgTable(
+  "practice_attempts",
+  {
+    /** Made by the browser, so handing in twice on a bad connection is one attempt. */
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    items: jsonb("items").$type<PracticeItem[]>().notNull(),
+    /** By item id. */
+    answers: jsonb("answers").$type<Record<string, string>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("practice_attempts_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "practice_attempts_task_fk",
+      columns: [t.tenantId, t.taskId],
+      foreignColumns: [practiceTasks.tenantId, practiceTasks.id],
+    }),
+    authorFk("practice_attempts_student_fk", t, t.membershipId),
+    index("practice_attempts_student_idx").on(
+      t.tenantId,
+      t.membershipId,
+      t.createdAt,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const PRACTICE_AI_ABOUT = [
+  "relevance",
+  "structure",
+  "grammar",
+  "vocabulary",
+] as const;
+export type PracticeAiPoint = {
+  about: (typeof PRACTICE_AI_ABOUT)[number];
+  text: string;
+  /** The student's own words that it is about. */
+  quote: string;
+};
+
+/** Written by AI about one attempt. In its own table: it is never a teacher's feedback, a mark or a result. */
+export const practiceAiFeedback = pgTable(
+  "practice_ai_feedback",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    attemptId: uuid("attempt_id").notNull(),
+    usageId: uuid("usage_id").notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    points: jsonb("points").$type<PracticeAiPoint[]>().notNull(),
+    tryNext: text("try_next").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.attemptId] }),
+    foreignKey({
+      name: "practice_ai_feedback_attempt_fk",
+      columns: [t.tenantId, t.attemptId],
+      foreignColumns: [practiceAttempts.tenantId, practiceAttempts.id],
+    }),
+    foreignKey({
+      name: "practice_ai_feedback_usage_fk",
+      columns: [t.tenantId, t.usageId],
+      foreignColumns: [aiUsage.tenantId, aiUsage.id],
+    }),
     tenantIsolation(),
   ],
 );

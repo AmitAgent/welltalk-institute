@@ -116,6 +116,13 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Written answers are marked right, partly right or not right, by a teacher only. There is no AI suggestion. A changed mark is a new version with a reason | The rule for notes. Leaving the suggestion out is the safer choice. 29 December 2026 |
 | Results are counts, such as "2 of 3 right", without percentages. A topic is listed "to explain again" when fewer than 7 of 10 answers were right (`RIGHT_OF_TEN`) | A plain rule that a teacher can check. The number is our choice and easy to change. 29 December 2026 |
 | Questions asked in class have their own table and are seen by teachers of the batch only | They are not marks and not quiz results. Whether students should see them is for WellTalk to say. 29 December 2026 |
+| Practice belongs to a course and is shared by its teachers. Students see it when it is given to them or their batch, or offered to the whole course | The same rule as the question bank. Phase 4 Part B, 29 December 2026 |
+| Four kinds, all without recordings: build a sentence, grammar, vocabulary in context, and written answers to speaking prompts with a countdown | No microphone, sound or video before D3 and D5. 29 December 2026 |
+| The countdown in practice is a guide. Nothing is cut off when it ends | Practice is not an exam. Quizzes keep the server's limit. 29 December 2026 |
+| A typed answer that is not on the teacher's list is called "Not one of the checked answers", not wrong. Capitals, spaces and the full stop do not count | It may still be good English. 29 December 2026 |
+| AI practice feedback covers only written answers to speaking prompts, only when the student asks, and after they have seen the text that is sent. At most 5 times a day for each student (`PER_DAY`) | It has its own module and table. The under-18 rule for teacher's notes applies here too. One student cannot use up the budget. 29 December 2026 |
+| AI points without the student's own words, about the person (confidence, accent, effort), or with a score are removed. If none is left, the student is told that there is no feedback | Never a judgement of personality and never a default. 29 December 2026 |
+| Teachers of a student's batches can read what the student handed in, with AI feedback labelled. The student is told so on the page | Assigned practice needs to be seen. 29 December 2026 |
 
 ## Assumed: easy to change
 

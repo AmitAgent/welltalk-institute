@@ -195,7 +195,7 @@ test.describe("with the mock AI", () => {
     await page.getByLabel("Heading").fill("My rules");
     await page.getByLabel("Item 1", { exact: true }).fill("Say please");
     await page.getByRole("button", { name: "Save the section" }).click();
-    await expect(page.getByText("Say please")).toBeVisible();
+    // At once, before the saved section arrives: what is open must stay open.
 
     await page.getByRole("button", { name: "Draft a section with AI" }).click();
     await page.getByLabel("First page").fill("2");

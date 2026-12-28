@@ -49,7 +49,10 @@ export const hasBudget = async (scope: TenantScope, settings: AiSettings) =>
 
 /** What a request is for. Exactly one is set. */
 type Purpose = Partial<
-  Pick<typeof aiUsage.$inferInsert, "evaluationId" | "resourceId">
+  Pick<
+    typeof aiUsage.$inferInsert,
+    "evaluationId" | "resourceId" | "practiceAttemptId"
+  >
 >;
 
 /** Someone pressed twice. After this long the first request has certainly ended. */
@@ -82,7 +85,7 @@ export async function reserve(
       gte(aiUsage.createdAt, new Date(Date.now() - RUNNING_MS)),
     ),
   );
-  if (running > 0) refuse("A draft is already being written. Wait a moment.");
+  if (running > 0) refuse("A text is already being written. Wait a moment.");
   if (
     (await spentThisMonth({ tenantId, tx })) + reservedCost >
     settings.monthlyBudget
