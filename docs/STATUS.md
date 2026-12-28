@@ -4,11 +4,24 @@ Update after every part. Newest first.
 
 | Item | Value |
 | --- | --- |
-| Current phase | Phase 1, Part D built, waiting for review. It completes Phase 1 |
-| Next step | Review and merge the Part D pull request, close Phase 1, then plan Phase 2 |
+| Current phase | Phase 2, Parts A to D, on the branch `phase-2/feedback-loop`. Phase 1 is finished |
+| Next step | The first step below that is not done |
 | Working today | Sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
 | Deployed | No |
 | Real data | None, sample data only |
+
+Phase 1 Part D is merged. The product owner is still testing it by hand.
+
+## Phase 2 progress
+
+The whole of Parts A to D is built on one branch and one pull request, agreed for this time only.
+
+- [x] Step 0: documents
+- [ ] Step 1: speaking activities (Part A)
+- [ ] Step 2: notes, marks and manual feedback (Part B)
+- [ ] Step 3: AI feedback draft (Part C)
+- [ ] Step 4: student view, history and Director progress (Part D)
+- [ ] Closing checks: the whole workflow with AI off and with the mock, broken protections, migrations, pictures, "done when" list
 
 ## Known limits after Part D
 
@@ -40,6 +53,7 @@ Update after every part. Newest first.
 
 ## Log
 
+- 28 December 2026: Phase 1 finished and merged. Eight phases instead of seven: a Short Video and Story Editor is the new Phase 7.
 - 28 December 2026: Phase 1 Part D built. D2 decided; D3 partly answered: some students are under 18.
 - 28 December 2026: Phase 1 Part C built.
 - 28 December 2026: Phase 1 Part B built. Sharing parts with Institute OS will be reviewed after the pilot.

@@ -1,6 +1,6 @@
 # WellTalk implementation phases
 
-Seven large phases. Each one ends with a complete workflow that can be shown to WellTalk, not with scaffolding.
+Eight large phases. Each one ends with a complete workflow that can be shown to WellTalk, not with scaffolding.
 
 | Phase | Delivers | Demo at the end | Roadmap phase in VISION.md |
 | --- | --- | --- | --- |
@@ -8,11 +8,12 @@ Seven large phases. Each one ends with a complete workflow that can be shown to 
 | 2 | Teacher feedback loop, first deployment | Teacher notes a debate, approves feedback, student reads it on a phone | 1 |
 | 3 | Learning material and quizzes | Teacher turns a lesson PDF into approved practice and a five-minute quiz | 2, first half |
 | 4 | Practice Lab and growth profile | Student records an answer, gets labelled AI feedback, sees progress by source | 2, second half |
-| 5 | Institute operations, enquiries and public showcase | A website enquiry becomes an admitted student; Director sees it all | 3, first half |
-| 6 | Promotion Studio and publishing | Staff approve a promo video and it is published with a confirmed link | 3, second half |
-| 7 | Optimise and scale from real use | Reliability, cost and value report, with features kept or removed | 4 |
+| 5 | Institute operations, enquiries, achievements, and media with consent | A website enquiry becomes an admitted student; an approved achievement is shown and withdrawn | 3, first half |
+| 6 | Batch campaigns and publishing | Staff approve a finished video for a new batch and it is published with a confirmed link | 3, second half |
+| 7 | Short Video and Story Editor | Staff turn a raw recording into an approved vertical short | 3, second half |
+| 8 | Optimise and scale from real use | Reliability, cost and value report, with features kept or removed | 4 |
 
-Order: 1, 2, 3, 4 in sequence. Phase 5 needs only Phase 2. Phase 6 needs only the public content consent work in Phase 5. **Run the pilot after Phase 2 and before starting Phase 4**, so real teachers shape the practice features.
+Order: 1, 2, 3, 4 in sequence. Phase 5 needs only Phase 2. Phase 6 needs only the public content consent work in Phase 5. Phase 7 needs Phase 6 and a finished pilot, and starts only if staff want to edit inside WellTalk. **Run the pilot after Phase 2 and before starting Phase 4**, so real teachers shape the practice features.
 
 ---
 
@@ -178,11 +179,11 @@ Not in this phase: tab-switch or cheating signals.
 
 ---
 
-## Phase 5: Institute operations, enquiries and showcase
+## Phase 5: Institute operations, enquiries, achievements and media
 
 **Goal:** WellTalk runs its daily work and handles new enquiries here.
 **Read in VISION.md:** sections 5.3 (rankings), 5.4, 5.5.
-**Blocked until decided:** D6 (approved course and fee information), D7 (who handles enquiries).
+**Blocked until decided:** D3 and D5 (consent, recordings and how long they are kept), D6 (approved course and fee information), D7 (who handles enquiries).
 
 ### Part A: daily operations
 - Announcements to a batch or everyone, light attendance if WellTalk wants it, schedule view.
@@ -199,34 +200,44 @@ Not in this phase: tab-switch or cheating signals.
 - Assistant in Hindi and English that answers only from the knowledge base, says it is automated, and hands over to staff when unsure.
 - At least 40 test questions, including fee questions with no approved answer. It must never invent one.
 
-### Part D: events, showcase and recognition
-- Events, achievements, alumni stories, certificates.
-- Nothing public without staff approval and recorded permission from the person. Withdrawal removes it.
+### Part D: achievements, events and showcase
+- Achievements: a teacher nominates, authorised staff approve, reject or ask for changes. The private record is stored apart from any public story.
+- Never guess a student's personal journey, difficulty or result from a photo or clip. Only facts given and approved by staff.
+- Events, alumni stories, certificates.
+- Nothing public without staff approval and recorded permission from the person. Withdrawal removes it. Saying no never affects teaching or feedback.
 - Activity ranking from teacher marks on the same activity or the same rubric only, showing how many assessments it rests on. Off by default.
 
-**Phase 5 is done when** an enquiry becomes an admitted student in one run, an unknown fee question goes to staff, and removing permission takes a story off the site.
+### Part E: media and consent library
+- Photos, clips and posters with owner, source event, date, intended use and approval state.
+- Consent for learning use and consent for public use are two separate records. One never implies the other.
+- Withdrawal, retention and deletion rules, and an audit trail of access, approval, publication and removal.
+- File size and type checks, and a malware scan, before anyone else can open a file. Private storage with short-lived links.
+
+**Phase 5 is done when** an enquiry becomes an admitted student in one run, an unknown fee question goes to staff, removing permission takes a story off the site, and media with learning consent only cannot be used in public.
 
 ---
 
-## Phase 6: Promotion Studio and publishing
+## Phase 6: Batch campaigns and publishing
 
-**Goal:** approved promotion with honest publishing status.
-**Read in VISION.md:** sections 5.4 and 6.
+**Goal:** approved promotion with honest publishing status. No video editing here.
+**Read in VISION.md:** section 5.4, except the parts about AI CarryON, which `docs/DECISIONS.md` replaces.
 **Blocked until decided:** D8 (social accounts and who approves).
 
-### Part A: audit and upload flow
-- Inspect the promo Shorts module in Institute OS and the AI CarryON repositories. Report what to reuse. Do not merge their platforms.
-- Upload a finished video, title, caption, thumbnail, preview, approve, download.
+### Part A: batch campaigns
+- A campaign for a new batch, workshop or event, built only from approved facts: course, dates, time, place, contact.
+- Reusable announcement templates and captions. The official logo is used unchanged.
+- Refuse invented numbers, seats, urgency, discounts and claims such as guarantees.
+- Campaigns stay apart from learning records. An achievement is linked only when staff approve that use and consent for public use is recorded.
 
-### Part B: generated promo video
-- Campaign goal, audience, language, length and approved facts only.
-- Script draft, render in a separate worker with retry and lease, staff edit and approve the exact version they watched.
-- Refuse invented numbers and claims such as guarantees.
+### Part B: upload and approval
+- Upload a finished video, title, caption, thumbnail, preview for each place, approve, download.
+- Consent for public use is checked before approval and again before publishing.
+- Staff approve the exact version they watched.
 
 ### Part C: calendar and publishing
 - One-off, daily, weekly and fortnightly, with pause and edit.
 - Statuses: draft, awaiting approval, scheduled, publishing, published, failed.
-- Official YouTube and Instagram APIs only. Never a username and password login.
+- Official YouTube and Meta APIs only. Never a username and password login, never browser automation.
 - Tokens encrypted, with disconnect. "Published" only after the platform confirms, with the link saved. Manual fallback always available.
 - Basic performance figures only where the platform provides them.
 
@@ -234,7 +245,42 @@ Not in this phase: tab-switch or cheating signals.
 
 ---
 
-## Phase 7: Optimise and scale
+## Phase 7: Short Video and Story Editor
+
+**Goal:** staff turn a raw recording into a short vertical video without leaving WellTalk. Vertical 9:16 only.
+**Read in VISION.md:** section 5.4, except the parts about AI CarryON.
+**Blocked until decided:** D9 (Remotion or FFmpeg alone, after checking the licence and cost).
+**Starts only** after the pilot, and only if staff want to edit inside WellTalk.
+
+Rules for the whole phase: original files are never changed. Licensed music only. The logo is used unchanged. Consent for public use is checked before approval and again before publishing.
+
+### Part A: media and render worker
+- Upload clips and photos into the Phase 5 library, with preview.
+- Render in a separate worker in our own stack, with progress, retry, clear failure and size limits.
+
+### Part B: Quick Story Creator
+- One photo or short clip, an approved template, text and music, ready to share.
+
+### Part C: Promotional Short Editor
+- Trim, split, join and arrange clips; crop to 9:16; sound and speed.
+- Titles, subtitles checked by staff, music, simple transitions, intro and outro.
+- Saved versions, so unfinished work can be continued.
+
+### Part D: AI-assisted drafts
+- Script, structure, titles and captions from approved facts only, as an editable draft.
+- Staff change and approve everything. AI never publishes and never invents achievements, claims, fees or offers.
+
+### Part E: exports
+- Versions for YouTube Shorts, Instagram Reels and Stories, and Facebook Reels and Stories, published through Phase 6.
+- WhatsApp Status is shared by hand.
+
+Not in this phase: long videos, several cameras, cinematic effects, or replacing professional editing software.
+
+**Phase 7 is done when** a staff member turns a raw recording into an approved short with subtitles and the logo, the original file is unchanged, and a video without consent for public use cannot be approved or published.
+
+---
+
+## Phase 8: Optimise and scale
 
 **Goal:** keep what helps, fix what does not, remove what is unused.
 **Read in VISION.md:** sections 9 (Phase 4), 10 and 15.
@@ -252,7 +298,7 @@ Not in this phase: tab-switch or cheating signals.
 - Load tests, background jobs, caching where measured, alerts, token expiry handling.
 - Second restore drill, dependency and access review, retention and consent review, AI cost per student.
 
-**Phase 7 is done when** the report on value, cost, reliability and data handling is accepted, and the next roadmap is based on it.
+**Phase 8 is done when** the report on value, cost, reliability and data handling is accepted, and the next roadmap is based on it.
 
 ---
 

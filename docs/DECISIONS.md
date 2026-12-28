@@ -10,6 +10,7 @@
 | D6 | Approved course, batch, duration, fee and location details | Phase 5 | | |
 | D7 | Who answers enquiries and follow-ups? | Phase 5 | | |
 | D8 | Which social accounts, and who approves public content? | Phase 6 | | |
+| D9 | Remotion with FFmpeg, or FFmpeg alone? Check Remotion's licence and cost for WellTalk's staff size first. | Phase 7 | | |
 
 ## Open: build configurable, do not wait
 
@@ -17,6 +18,36 @@
 - Can a teacher change feedback after the student has read it? Until answered: yes, as a new version with a reason.
 - Real course and batch names. Until answered: only marked sample data.
 - Monthly limit for hosting and AI. Until answered: AI is off.
+
+## Open: to ask WellTalk
+
+These do not block Phase 2. Where one touches a decision above, its number is given.
+
+**Teaching and feedback**
+
+- What does each teacher write down after an activity today?
+- Is there one shared set of criteria, or does each activity have its own?
+- How are marks out of 10 used today, and which activities can be compared?
+- What happens when a student cannot answer questions about the shared material?
+- Which batch levels and learning goals are official?
+- Which activities are most common, and which help students most?
+- Do students hand in answers or recordings today, or practise on their own?
+- What may students see at once, and what must a teacher approve first? (D4)
+
+**Recordings, consent and achievements**
+
+- Which student recordings may be stored, for how long, and who may open them? (D5)
+- What information and consent are needed before an alumni story is published?
+- What consent is collected today for photos, videos, names, voices and testimonials, and can it be withdrawn? (D3)
+- Does WellTalk want a record of student achievements with nominations, and who approves them?
+
+**Operations and promotion**
+
+- Which enquiry, admission and office tasks cause real trouble today? (D7)
+- Who makes posters, videos and WhatsApp statuses today, and how are they requested, approved and published?
+- How are start dates, timings, course descriptions and free seats confirmed before they are advertised? (D6)
+- Which channels are really used, and who may publish on each account? (D8)
+- Does WellTalk need to know which campaign, poster or video an enquiry came from?
 
 ## Decided
 
@@ -30,7 +61,8 @@
 | The app and tests connect as a restricted database role, and the institute scope is set per transaction | Row-level security then really applies and cannot leak between requests. Phase 1 plan approved 28 December 2026 |
 | One person can hold several roles | Phase 1 plan approved 28 December 2026 |
 | Audit entries hold ids and names of changed fields, never values | The log cannot collect personal data. Phase 1 Part A, 28 December 2026 |
-| Sharing parts with Institute OS is reviewed after the pilot. Until then WellTalk shows no "Powered by Institute OS" label | Decided by the product owner, 28 December 2026 |
+| WellTalk is fully independent. Institute OS and AI CarryON are references for ideas only: no copied code, no shared database and no connection, unless the product owner changes this. It replaces "sharing is reviewed after the pilot" and the reuse described in VISION.md sections 5.4, 6 and 9 | Decided by the product owner, 28 December 2026 |
+| Video rendering will run in a separate worker inside our own stack, not in a second backend | Decided by the product owner, 28 December 2026 |
 | D2: students have both an email and a phone. Sign-in is by email and password; the phone is for contact only | Decided by the product owner, 28 December 2026. It replaces "a student without email can have a record and no login" from Part C |
 | Two-factor is required for a Director. Without it they are signed in but may do nothing. Only a script on the server can remove it | Requested by the product owner, 28 December 2026 |
 | A Director cannot make a reset link for another Director | One Director must not be able to take over another's login. Requested by the product owner, 28 December 2026 |
@@ -44,14 +76,14 @@
 | Colours come from the WellTalk logo | Requested by the product owner, 28 December 2026 |
 | A student under 18, or with no date of birth, cannot be invited, use a link or sign in until the age and any needed consent are recorded. Withdrawing consent ends their sessions | Decided by the product owner, 28 December 2026 |
 | Consent records are only ever added, never changed. A withdrawal is a new record | Decided by the product owner, 28 December 2026 |
-| Teachers see the names of students in their own current batches, and no contact details, dates of birth, parent details or consent | Decided by the product owner, 28 December 2026. Leaving out email and phone as well is our choice: nothing a teacher does yet needs them |
-| A Director's email can be changed only by that Director once they have a login, and nobody can take away their own Director role | One Director must not be able to take over another's login. Phase 1 Part D, 28 December 2026 |
+| Teachers see the names of students in their own current batches, and no contact details, dates of birth, parent details or consent | Decided by the product owner, 28 December 2026. Leaving out email and phone as well is our choice: nothing a teacher does yet needs them. Confirmed by the product owner, 28 December 2026 |
+| A Director's email can be changed only by that Director once they have a login, and nobody can take away their own Director role | One Director must not be able to take over another's login. Confirmed by the product owner, 28 December 2026 |
 | There is no `teacher_profiles` table, although PHASES.md lists it | A teacher has nothing to store beyond name, email, roles and batches. It is added when a real field needs it. Phase 1 Part D, 28 December 2026 |
 
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.
-- Ways to receive consent in the list: signed form, in person, phone call, written message. Relationships: mother, father, legal guardian. Legal advice may change both.
+- Ways to receive consent in the list: signed form, in person, phone call, written message. Relationships: mother, father, legal guardian. Both lists stay until WellTalk has checked them, and legal advice may change them.
 - A parent's name and phone are kept only while the student is under 18. The consent record keeps the parent's name.
 - Importing students adds records only. The Director makes each invitation link afterwards.
 
