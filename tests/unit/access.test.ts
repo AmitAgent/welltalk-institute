@@ -19,7 +19,12 @@ it("each role has its own home and only the pages it may open", () => {
   expect(homeOf(access(["director"]))).toBe("/director");
   expect(homeOf(access(["teacher"]))).toBe("/teacher");
   expect(homeOf(access(["student"]))).toBe("/student");
-  expect(labels(["director"])).toEqual(["Overview", "People", "Account"]);
+  expect(labels(["director"])).toEqual([
+    "Overview",
+    "Batches",
+    "People",
+    "Account",
+  ]);
   expect(labels(["teacher"])).toEqual(["Today", "Account"]);
   expect(labels(["student"])).toEqual(["Home", "Account"]);
 });
@@ -27,6 +32,7 @@ it("each role has its own home and only the pages it may open", () => {
 it("several roles add up", () => {
   expect(labels(["director", "teacher"])).toEqual([
     "Director home",
+    "Batches",
     "People",
     "Teacher home",
     "Account",
@@ -41,5 +47,5 @@ it("a Director without two-factor may do nothing, not even as a teacher", () => 
   const waiting = access(["director", "teacher"], false);
   expect(waiting.needsTwoFactor).toBe(true);
   expect([...waiting.permissions]).toEqual([]);
-  expect(access(["teacher"], false).permissions.size).toBe(1);
+  expect(can(access(["teacher"], false), "home.teacher")).toBe(true);
 });

@@ -9,9 +9,11 @@ const ROLE_PERMISSIONS = {
     "people.invite",
     "people.reset_password",
     "people.change_access",
+    "batches.read",
+    "batches.manage",
   ],
-  teacher: ["home.teacher"],
-  student: ["home.student"],
+  teacher: ["home.teacher", "batches.read_assigned"],
+  student: ["home.student", "batches.read_enrolled"],
 } as const satisfies Record<Role, readonly string[]>;
 
 export type Permission = (typeof ROLE_PERMISSIONS)[Role][number];

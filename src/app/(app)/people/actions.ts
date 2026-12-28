@@ -1,29 +1,15 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { ZodError } from "zod";
-import { hideRefusal, requireAccess } from "@/app/access";
+import { requireAccess } from "@/app/access";
+import { toErrors, type Errors } from "@/app/form-state";
 import {
   createInvitation,
   createPerson,
   createResetLink,
-  PeopleError,
   removeAccess,
   restoreAccess,
 } from "@/modules/people";
-
-type Errors = { name?: string; email?: string; roles?: string; form?: string };
-
-function toErrors(error: unknown): Errors {
-  if (error instanceof PeopleError) return { [error.field]: error.message };
-  if (error instanceof ZodError) {
-    const errors: Record<string, string> = {};
-    for (const issue of error.issues)
-      errors[String(issue.path[0] ?? "form")] ??= issue.message;
-    return errors;
-  }
-  return hideRefusal(error);
-}
 
 export type NewPersonState = {
   errors: Errors;

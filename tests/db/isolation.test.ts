@@ -145,6 +145,18 @@ describe("writing across institutes", () => {
         "insert into access_links (tenant_id, membership_id, purpose, token_hash, expires_at) values ($1, $2, 'invitation', 'x', now())",
         [b.tenantId, b.membershipId],
       ],
+      [
+        "insert into courses (tenant_id, name) values ($1, 'x') returning $2::uuid",
+        [b.tenantId, b.membershipId],
+      ],
+      [
+        "insert into batch_enrollments (tenant_id, membership_id, batch_id, starts_on) values ($1, $2, $3, '2026-01-01')",
+        [b.tenantId, b.membershipId, b.batchId],
+      ],
+      [
+        "insert into teacher_assignments (tenant_id, membership_id, batch_id, starts_on) values ($1, $2, $3, '2026-01-01')",
+        [b.tenantId, b.membershipId, b.batchId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

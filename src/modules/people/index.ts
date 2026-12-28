@@ -9,6 +9,7 @@ import {
   sessions,
   type Role,
 } from "@/db/schema";
+import { InputError } from "@/lib/input-error";
 import {
   AccessError,
   can,
@@ -30,16 +31,6 @@ export type Person = {
   roles: Role[];
   status: PersonStatus;
 };
-
-/** A problem the person can fix, in words they can read. */
-export class PeopleError extends Error {
-  constructor(
-    readonly field: "email" | "form",
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 async function loadPeople(
   { tenantId, tx }: TenantScope,
@@ -132,7 +123,7 @@ const createSchema = z
     message: "A Director needs an email to sign in.",
   });
 
-const EMAIL_USED = new PeopleError(
+const EMAIL_USED = new InputError(
   "email",
   "Someone in People already uses this email.",
 );
@@ -251,16 +242,16 @@ export async function createInvitation(
     return await getDatabase().withTenant(access.tenantId, async (scope) => {
       const person = await lockPerson(scope, access, id);
       if (person.endedAt)
-        throw new PeopleError("form", "Give this person access again first.");
+        throw new InputError("form", "Give this person access again first.");
       if (person.userId)
-        throw new PeopleError(
+        throw new InputError(
           "form",
           "This person already has a login. An invitation cannot change it.",
         );
       if (!person.email) {
         const parsed = emailSchema.safeParse(email ?? "");
         if (!parsed.success)
-          throw new PeopleError("email", parsed.error.issues[0]!.message);
+          throw new InputError("email", parsed.error.issues[0]!.message);
         await scope.tx
           .update(memberships)
           .set({ email: parsed.data })
@@ -289,12 +280,12 @@ export async function createResetLink(
     const person = await lockPerson(scope, access, id);
     const [current] = await loadPeople(scope, id);
     if (current!.roles.includes("director"))
-      throw new PeopleError(
+      throw new InputError(
         "form",
         "A Director's password can only be reset on the server.",
       );
     if (!person.userId || person.endedAt)
-      throw new PeopleError("form", "This person has no working login.");
+      throw new InputError("form", "This person has no working login.");
     const link = await createLink(scope, {
       membershipId: id,
       purpose: "password_reset",
@@ -317,7 +308,7 @@ async function requireAnotherDirector(
     (p) => p.status === "active" && p.roles.includes("director"),
   );
   if (active.length === 1 && active[0]!.id === person.id)
-    throw new PeopleError(
+    throw new InputError(
       "form",
       "This is the only Director who can sign in. Add another Director first.",
     );
@@ -327,7 +318,7 @@ async function requireAnotherDirector(
 export async function removeAccess(access: Access, id: string) {
   requirePermission(access, "people.change_access");
   if (id === access.membershipId)
-    throw new PeopleError(
+    throw new InputError(
       "form",
       "You cannot remove your own access. Another Director can do it.",
     );

@@ -18,6 +18,17 @@ const schema = z.object({
     .string()
     .regex(/^[a-z0-9-]+$/i)
     .optional(),
+  /** Decides which day it is, for ages and for first and last days in a batch. */
+  TIME_ZONE: z
+    .string()
+    .refine((zone) => {
+      try {
+        return !!new Intl.DateTimeFormat("en", { timeZone: zone });
+      } catch {
+        return false;
+      }
+    })
+    .default("Asia/Kolkata"),
 });
 
 export type Env = z.infer<typeof schema>;

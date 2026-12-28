@@ -19,8 +19,14 @@ export function menuFor(access: Access): MenuItem[] {
       ? { href, label }
       : { href, label: `${role} home`, short: role },
   );
+  // After the Director's home, which is always the first.
   if (can(access, "people.read"))
-    items.splice(1, 0, { href: "/people", label: "People" });
+    items.splice(
+      1,
+      0,
+      { href: "/batches", label: "Batches" },
+      { href: "/people", label: "People" },
+    );
   return [...items, { href: "/account", label: "Account" }];
 }
 
