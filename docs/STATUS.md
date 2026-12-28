@@ -21,7 +21,14 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 - [x] Step 2: notes, marks and manual feedback (Part B)
 - [x] Step 3: AI feedback draft (Part C)
 - [x] Step 4: student view, history and Director progress (Part D)
-- [ ] Closing checks: the whole workflow with AI off and with the mock, broken protections, migrations, pictures, "done when" list
+- [x] Closing checks: the whole workflow with AI off and with the mock, four protections broken on purpose, Phase 1 records through the migrations, pictures
+
+| Phase 2 is done when | State |
+| --- | --- |
+| The eight-step workflow passes in Playwright at phone and desktop size | Yes, with AI off and with the mock AI |
+| With AI switched off, a teacher still shares feedback | Yes |
+| A group note never appears as a member's individual note | Yes, tested in the database and in the browser |
+| One real teacher completes the loop alone | **No.** It needs a real teacher, and Part E for the pilot |
 
 ## Known limits after Phase 2 Parts A to D
 
