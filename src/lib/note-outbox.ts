@@ -15,7 +15,9 @@ export type SendResult =
   /** Another device was first. Nothing was written. */
   | { ok: false; theirs: ServerNote }
   /** Asking again will not help. */
-  | { ok: false; refused: string };
+  | { ok: false; refused: string }
+  /** The sign-in ran out. The note stays on the device until the same person is back. */
+  | { ok: false; signedOut: true };
 
 export type NoteAddress = {
   activityId: string;
@@ -28,8 +30,8 @@ export type OutNote = {
   base: number;
   finish: boolean;
   state: "waiting" | "sending" | "conflict" | "refused";
-  /** Set when a try failed, so the screen can say that there is no connection. */
-  failed?: boolean;
+  /** Why the last try did not arrive. It stays until one does. */
+  failed?: "connection" | "signed_out";
   theirs?: ServerNote;
   message?: string;
 };
@@ -170,7 +172,7 @@ export class NoteOutbox {
     } catch {
       const now = this.snapshot.notes.get(key);
       if (!now) return;
-      this.put(key, { ...now, state: "waiting", failed: true });
+      this.put(key, { ...now, state: "waiting", failed: "connection" });
       this.schedule(key, RETRY_MS);
       return;
     }
@@ -185,25 +187,27 @@ export class NoteOutbox {
         {
           ...now,
           state: "waiting",
-          failed: false,
+          failed: undefined,
           base: result.saved.revision,
         },
         result.saved,
       );
       return this.schedule(key, now.finish ? 0 : TYPING_MS);
     }
-    if ("theirs" in result)
+    if ("signedOut" in result)
+      this.put(key, { ...now, state: "waiting", failed: "signed_out" });
+    else if ("theirs" in result)
       this.put(key, {
         ...now,
         state: "conflict",
-        failed: false,
+        failed: undefined,
         theirs: result.theirs,
       });
     else
       this.put(key, {
         ...now,
         state: "refused",
-        failed: false,
+        failed: undefined,
         message: result.refused,
       });
   }

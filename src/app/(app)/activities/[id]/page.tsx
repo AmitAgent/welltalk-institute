@@ -2,14 +2,26 @@ import type { Metadata } from "next";
 import { hideRefusal, requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { ButtonLink, TextLink } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Facts } from "@/components/ui/facts";
 import { PersonRow, RowList } from "@/components/ui/person-row";
+import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/states";
 import { today } from "@/lib/today";
-import { readActivity, type Participant } from "@/modules/activities";
+import {
+  readActivity,
+  type Participant,
+  type TargetState,
+} from "@/modules/activities";
 import { count } from "../../batches/text";
 import { StatusButton, UpdateListButton } from "../forms";
-import { kindAndDay, STATUS_TEXT } from "../text";
+import {
+  kindAndDay,
+  progressOf,
+  STATUS_TEXT,
+  STEP_TEXT,
+  stepOf,
+} from "../text";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -25,6 +37,49 @@ const People = ({ people }: { people: Participant[] }) => (
   </RowList>
 );
 
+/** Leads to the next thing to do: the note first, then its feedback. */
+function Target({
+  activityId,
+  archived,
+  target,
+}: {
+  activityId: string;
+  archived: boolean;
+  target: TargetState;
+}) {
+  const { state, kind, id } = target;
+  const step = stepOf(target);
+  const noted = state && state.noteVersion > 0;
+  return (
+    <PersonRow
+      name={target.name}
+      detail={target.detail}
+      href={
+        noted
+          ? `/activities/${activityId}/feedback/${state.id}`
+          : archived
+            ? undefined
+            : `/activities/${activityId}/notes?for=${kind}:${id}`
+      }
+      end={
+        <Badge
+          tone={
+            step === "shared"
+              ? "approved"
+              : step === "draft"
+                ? "draft"
+                : "neutral"
+          }
+        >
+          {step === "no_note" && !target.expected
+            ? "Optional"
+            : STEP_TEXT[step]}
+        </Badge>
+      }
+    />
+  );
+}
+
 export default async function ActivityPage({
   params,
 }: PageProps<"/activities/[id]">) {
@@ -36,6 +91,8 @@ export default async function ActivityPage({
   const planned = status === "draft" || status === "ready";
   const grouped = activity.mode === "group";
   const without = people.filter((person) => !person.groupId);
+  const absent = people.filter((person) => person.absent);
+  const { total, noted, shared } = progressOf(activity.targets);
   const old = listIsOld.toAdd + listIsOld.toRemove > 0;
   return (
     <>
@@ -72,6 +129,15 @@ export default async function ActivityPage({
                 <StatusButton id={id} to="ready" />
               </div>
             )}
+            {!planned && total > 0 && (
+              <ButtonLink
+                wide
+                variant={noted < total ? "primary" : "secondary"}
+                href={`/activities/${id}/notes`}
+              >
+                {noted < total ? "Write notes" : "Open the notes"}
+              </ButtonLink>
+            )}
             {status === "in_progress" && (
               <div className="tablet:w-auto">
                 <StatusButton id={id} to="completed" />
@@ -85,7 +151,11 @@ export default async function ActivityPage({
           </div>
         )}
         <Section
-          title={count(people.length, "student")}
+          title={
+            planned || total === 0
+              ? count(people.length, "student")
+              : `${noted} of ${total} notes written`
+          }
           end={
             !activity.archived &&
             people.length > 0 && (
@@ -114,6 +184,31 @@ export default async function ActivityPage({
             <EmptyState title="Nobody is on the list">
               Nobody is in the batch on that day.
             </EmptyState>
+          ) : !planned ? (
+            <>
+              {total > 0 && (
+                <Progress
+                  done={shared}
+                  total={total}
+                  text={`${shared} of ${total} shared`}
+                />
+              )}
+              <RowList>
+                {activity.targets.map((target) => (
+                  <Target
+                    key={target.id}
+                    activityId={id}
+                    archived={activity.archived}
+                    target={target}
+                  />
+                ))}
+              </RowList>
+              {absent.length > 0 && (
+                <p className="text-ink-muted">
+                  Absent: {absent.map((person) => person.name).join(", ")}.
+                </p>
+              )}
+            </>
           ) : grouped ? (
             <>
               {groups.map((group) => (

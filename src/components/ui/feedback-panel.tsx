@@ -59,7 +59,9 @@ export function FeedbackPanel({
         {parts.map(([label, text]) => (
           <div key={label}>
             <dt className="text-14 text-ink-muted">{label}</dt>
-            <dd>{text}</dd>
+            <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {text}
+            </dd>
           </div>
         ))}
       </dl>

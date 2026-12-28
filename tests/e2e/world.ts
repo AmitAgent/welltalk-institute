@@ -10,7 +10,8 @@ import { confirmTwoFactor, startTwoFactor } from "@/modules/identity/account";
 import { getAuth } from "@/modules/identity/auth";
 import { redeemLink } from "@/modules/identity/links";
 import { today } from "@/lib/today";
-import { createActivity } from "@/modules/activities";
+import { createActivity, setActivityStatus } from "@/modules/activities";
+import { readNotes, saveNote } from "@/modules/evaluations/notes";
 import { addPlaces, createBatch, createCourse } from "@/modules/batches";
 import { createPerson } from "@/modules/people";
 import { takePicture } from "../../scripts/lib/picture";
@@ -139,6 +140,29 @@ export const addActivity = (
     criteria: "",
     maxMark: "10",
   });
+
+/** Starts the activity if needed and saves a finished note about this student or group. Returns the evaluation's id. */
+export async function addNote(
+  teacher: { id: string; name: string },
+  activityId: string,
+  about: string,
+  note: string,
+  mark: number | null = null,
+) {
+  const access = accessOf(teacher, "teacher");
+  await setActivityStatus(access, activityId, "in_progress").catch(() => {});
+  const target = (await readNotes(access, activityId)).targets.find(
+    (t) => t.name === about,
+  )!;
+  const result = await saveNote(
+    access,
+    { activityId, kind: target.kind, targetId: target.id },
+    { note, tags: [], mark },
+    { base: target.saved.revision, finish: true },
+  );
+  if (!result.ok) throw new Error("The note was not saved.");
+  return result.saved.evaluationId!;
+}
 
 export type Login = {
   id: string;

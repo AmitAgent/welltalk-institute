@@ -75,7 +75,7 @@ it("without a connection keeps the note, says so, and tries again", async () => 
   const box = outbox();
   box.write(one, value("Good"), 0, true);
   await vi.advanceTimersByTimeAsync(0);
-  expect(noteOf(box)).toMatchObject({ state: "waiting", failed: true });
+  expect(noteOf(box)).toMatchObject({ state: "waiting", failed: "connection" });
   expect(store.data.size).toBe(1);
   await vi.advanceTimersByTimeAsync(10_000);
   expect(send).toHaveBeenCalledTimes(2);
@@ -189,4 +189,17 @@ it("says so when the browser refuses to keep anything, and still sends", async (
   expect(box.getSnapshot().keeps).toBe(false);
   await vi.advanceTimersByTimeAsync(0);
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("waits without asking again when the sign-in has run out", async () => {
+  send.mockResolvedValueOnce({ ok: false, signedOut: true });
+  const box = outbox();
+  box.write(one, value("Good"), 0, true);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(noteOf(box)).toMatchObject({ state: "waiting", failed: "signed_out" });
+  expect(store.data.size).toBe(1);
+  outbox().sendAll();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(store.data.size).toBe(0);
 });

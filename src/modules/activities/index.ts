@@ -58,6 +58,7 @@ export type ActivitySummary = Activity & {
   /** Everyone on the list, also the absent. */
   people: number;
   targets: TargetState[];
+  hasNotes: boolean;
 };
 
 function withStates(targets: Target[], states: EvaluationState[]) {
@@ -88,6 +89,7 @@ export async function listActivities(
       return {
         ...activity,
         people: mine.length,
+        hasNotes: states.some(here),
         targets: withStates(
           targetsOf({
             ...activity,

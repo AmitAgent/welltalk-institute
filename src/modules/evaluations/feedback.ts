@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import {
@@ -41,6 +42,8 @@ export type FeedbackVersion = FeedbackWords & {
   status: "draft" | "approved" | "rejected" | "replaced";
   by: string;
   at: Date;
+  /** Who approved or rejected it. Not always who wrote it. */
+  decidedBy: string | null;
   /** Set when students can see it, or could until a newer version was shared. */
   sharedAt: Date | null;
 };
@@ -59,10 +62,12 @@ export async function loadFeedback(
   evaluationIds: string[],
 ): Promise<(FeedbackVersion & { evaluationId: string })[]> {
   if (evaluationIds.length === 0) return [];
+  const decider = alias(memberships, "decider");
   const rows = await tx
     .select({
       version: feedbackVersions,
       by: memberships.name,
+      decidedBy: decider.name,
       sharedAt: feedbackShares.createdAt,
     })
     .from(feedbackVersions)
@@ -71,6 +76,13 @@ export async function loadFeedback(
       and(
         eq(memberships.tenantId, feedbackVersions.tenantId),
         eq(memberships.id, feedbackVersions.writtenByMembershipId),
+      ),
+    )
+    .leftJoin(
+      decider,
+      and(
+        eq(decider.tenantId, feedbackVersions.tenantId),
+        eq(decider.id, feedbackVersions.decidedByMembershipId),
       ),
     )
     .leftJoin(
@@ -87,7 +99,7 @@ export async function loadFeedback(
       ),
     )
     .orderBy(asc(feedbackVersions.version));
-  return rows.map(({ version: row, by, sharedAt }) => ({
+  return rows.map(({ version: row, by, decidedBy, sharedAt }) => ({
     id: row.id,
     evaluationId: row.evaluationId,
     version: row.version,
@@ -101,6 +113,7 @@ export async function loadFeedback(
     status: row.status,
     by,
     at: row.createdAt,
+    decidedBy,
     sharedAt,
   }));
 }
