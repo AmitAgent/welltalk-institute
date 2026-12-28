@@ -6,6 +6,7 @@ import {
   activityParticipants,
   evaluationNotes,
   evaluations,
+  feedbackOpenings,
   feedbackVersions,
 } from "@/db/schema";
 import type { Day } from "@/lib/dates";
@@ -20,7 +21,10 @@ import { loadLatestShares, type FeedbackWords } from "./feedback";
 /** Everything a student may know. Notes, drafts, reasons, quotes and removed points have no place in this type. */
 export type OwnFeedback = FeedbackWords & {
   id: string;
+  /** This version of it. A corrected one has another. */
+  shareId: string;
   activityId: string;
+  batchId: string;
   title: string;
   type: string;
   heldOn: Day;
@@ -45,6 +49,7 @@ export async function loadShared(
     .select({
       id: evaluations.id,
       activityId: activities.id,
+      batchId: activities.batchId,
       title: activities.title,
       type: activities.type,
       heldOn: activities.heldOn,
@@ -127,6 +132,7 @@ export async function loadShared(
       return [
         {
           ...row,
+          shareId: share.id,
           didWell,
           workOn,
           nextStep,
@@ -144,10 +150,37 @@ export async function loadShared(
     .sort((a, b) => b.sharedAt.getTime() - a.sharedAt.getTime());
 }
 
-export async function listOwnFeedback(access: Access): Promise<OwnFeedback[]> {
+/** With whether they have opened it: for the student only, never for a teacher. */
+export type FeedbackForMe = OwnFeedback & { opened: boolean };
+
+export async function loadOwnFeedback(
+  scope: TenantScope,
+  { membershipId }: Pick<Access, "membershipId">,
+): Promise<FeedbackForMe[]> {
+  const { tenantId, tx } = scope;
+  const shared = await loadShared(scope, membershipId);
+  if (shared.length === 0) return [];
+  const opened = await tx
+    .select({ id: feedbackOpenings.shareId })
+    .from(feedbackOpenings)
+    .where(
+      and(
+        eq(feedbackOpenings.tenantId, tenantId),
+        eq(feedbackOpenings.membershipId, membershipId),
+      ),
+    );
+  return shared.map((one) => ({
+    ...one,
+    opened: opened.some((share) => share.id === one.shareId),
+  }));
+}
+
+export async function listOwnFeedback(
+  access: Access,
+): Promise<FeedbackForMe[]> {
   requirePermission(access, "feedback.read_own");
   return getDatabase().withTenant(access.tenantId, (scope) =>
-    loadShared(scope, access.membershipId),
+    loadOwnFeedback(scope, access),
   );
 }
 
@@ -155,7 +188,7 @@ export async function listOwnFeedback(access: Access): Promise<OwnFeedback[]> {
 export async function readOwnFeedback(
   access: Access,
   id: string,
-): Promise<{ feedback: OwnFeedback; other: OwnFeedback[] }> {
+): Promise<{ feedback: FeedbackForMe; other: FeedbackForMe[] }> {
   if (!can(access, "feedback.read_own")) throw new AccessError("not_found");
   const all = await listOwnFeedback(access);
   const feedback = all.find((one) => one.id === id);
@@ -166,4 +199,25 @@ export async function readOwnFeedback(
       (one) => one !== feedback && one.activityId === feedback.activityId,
     ),
   };
+}
+
+/** The browser says which versions it has shown. One that was corrected in the meantime stays unopened. */
+export async function markFeedbackOpened(access: Access, shareIds: string[]) {
+  requirePermission(access, "feedback.read_own");
+  await getDatabase().withTenant(access.tenantId, async (scope) => {
+    const seen = (await loadOwnFeedback(scope, access)).filter(
+      (one) => !one.opened && shareIds.includes(one.shareId),
+    );
+    if (seen.length === 0) return;
+    await scope.tx
+      .insert(feedbackOpenings)
+      .values(
+        seen.map(({ shareId }) => ({
+          tenantId: scope.tenantId,
+          shareId,
+          membershipId: access.membershipId,
+        })),
+      )
+      .onConflictDoNothing();
+  });
 }

@@ -861,6 +861,7 @@ export const feedbackShares = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    unique("feedback_shares_tenant_id_id_key").on(t.tenantId, t.id),
     unique("feedback_shares_version_key").on(t.tenantId, t.feedbackVersionId),
     foreignKey({
       name: "feedback_shares_approved_version_fk",
@@ -883,6 +884,33 @@ export const feedbackShares = pgTable(
       "feedback_shares_approved_check",
       sql`${t.versionStatus} = 'approved'`,
     ),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * A student opened what was shared with them, so it can leave their list "To do". A corrected version is a new share
+ * and waits again. Only the student is ever shown this.
+ */
+export const feedbackOpenings = pgTable(
+  "feedback_openings",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    shareId: uuid("share_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({
+      name: "feedback_openings_pk",
+      columns: [t.tenantId, t.membershipId, t.shareId],
+    }),
+    foreignKey({
+      name: "feedback_openings_share_fk",
+      columns: [t.tenantId, t.shareId],
+      foreignColumns: [feedbackShares.tenantId, feedbackShares.id],
+    }),
+    authorFk("feedback_openings_student_fk", t, t.membershipId),
     tenantIsolation(),
   ],
 );

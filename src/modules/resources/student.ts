@@ -51,7 +51,7 @@ export const ownBatchIds = async (
     .filter((place) => place.when === "now" && !place.batchArchived)
     .map((place) => place.batchId);
 
-async function loadMaterial(scope: TenantScope, access: Access) {
+export async function loadMaterial(scope: TenantScope, access: Access) {
   const resources = (
     await loadResources(scope, { batchIds: await ownBatchIds(scope, access) })
   ).filter((resource) => !resource.archived);

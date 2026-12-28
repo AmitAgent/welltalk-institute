@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { dayText } from "@/lib/dates";
 import { readOwnFeedback } from "@/modules/evaluations/student";
 import { Feedback } from "../../feedback-text";
+import { MarkOpened } from "./mark-opened";
 
 export const metadata: Metadata = { title: "Feedback" };
 
@@ -24,6 +25,11 @@ export default async function OwnFeedbackPage({
         after={`${feedback.type}, ${dayText(feedback.heldOn)}`}
       />
       <PageBody>
+        <MarkOpened
+          shareIds={[feedback, ...other]
+            .filter((one) => !one.opened)
+            .map((one) => one.shareId)}
+        />
         <Section title={feedback.group ? "For your group" : "For you alone"}>
           <Feedback feedback={feedback} />
         </Section>

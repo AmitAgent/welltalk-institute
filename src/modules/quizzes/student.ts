@@ -145,6 +145,26 @@ async function loadOwn(scope: TenantScope, access: Access) {
   };
 }
 
+/** Quizzes that wait for this student now, in a batch they are still in. */
+export async function loadOpenQuizzes(
+  scope: TenantScope,
+  access: Access,
+  now: Date,
+): Promise<OwnQuiz[]> {
+  const { quizzes, attempts, current } = await loadOwn(scope, access);
+  return quizzes
+    .filter((quiz) => current.has(quiz.id))
+    .map((quiz) =>
+      describe(
+        quiz,
+        attempts.filter((attempt) => attempt.quizId === quiz.id),
+        now,
+        true,
+      ),
+    )
+    .filter(({ state }) => state === "can_start" || state === "writing");
+}
+
 export async function listOwnQuizzes(
   access: Access,
   now = new Date(),

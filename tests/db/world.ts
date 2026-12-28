@@ -16,6 +16,7 @@ import {
   evaluationNotes,
   evaluations,
   feedbackAiDetails,
+  feedbackOpenings,
   feedbackShares,
   feedbackVersions,
   guardianConsents,
@@ -228,12 +229,18 @@ export async function createInstitute(
         points: [],
         removed: [],
       });
-      await tx.insert(feedbackShares).values({
-        tenantId,
-        evaluationId,
-        feedbackVersionId: version!.id,
-        sharedByMembershipId: membershipId,
-      });
+      const [share] = await tx
+        .insert(feedbackShares)
+        .values({
+          tenantId,
+          evaluationId,
+          feedbackVersionId: version!.id,
+          sharedByMembershipId: membershipId,
+        })
+        .returning();
+      await tx
+        .insert(feedbackOpenings)
+        .values({ tenantId, shareId: share!.id, membershipId });
       const [resource] = await tx
         .insert(learningResources)
         .values({

@@ -2,27 +2,38 @@ import type { Metadata } from "next";
 import { requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { PersonRow, RowList } from "@/components/ui/person-row";
+import { TextLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { dayText } from "@/lib/dates";
 import { listOwnBatches } from "@/modules/batches";
 import { listOwnFeedback } from "@/modules/evaluations/student";
+import { readTodo } from "@/modules/todo";
 import { count, teachersText } from "../batches/text";
 import { aboutText, Feedback } from "./feedback-text";
+import { TodoRows } from "./todo-rows";
 
 export const metadata: Metadata = { title: "Home" };
 
 /** A longer next step is shown in its panel, not as a headline. */
 const HEADLINE = 140;
+const SHOWN = 5;
+const NEW_SHOWN = 3;
 
 export default async function StudentHome() {
   const access = await requireAccess("home.student");
   const batches = await listOwnBatches(access);
   const feedback = await listOwnFeedback(access);
+  const { todos, newMaterial } = await readTodo(access);
   // The activity whose feedback came last. A student's own step comes before their group's.
   const fresh = feedback
     .filter((one) => one.activityId === feedback[0]?.activityId)
     .sort((a, b) => Number(!!a.group) - Number(!!b.group));
-  const earlier = feedback.filter((one) => !fresh.includes(one));
+  // What waits to be opened is in the list. Once opened, the newest is shown here in full.
+  const newest = fresh.filter((one) => one.opened);
+  const waiting = new Set(todos.map((one) => one.id));
+  const earlier = feedback.filter(
+    (one) => !newest.includes(one) && !waiting.has(one.id),
+  );
   const step = fresh.find((one) => one.nextStep);
   const short = !!step && step.nextStep.length <= HEADLINE;
   return (
@@ -52,15 +63,46 @@ export default async function StudentHome() {
         }
       />
       <PageBody>
-        {fresh.length > 0 && (
-          <Section title="New feedback">
-            {fresh.map((one) => (
+        {(batches.length > 0 || todos.length > 0) && (
+          <Section
+            title="To do"
+            end={
+              todos.length > SHOWN && (
+                <TextLink href="/student/todo">
+                  {`See all ${todos.length}`}
+                </TextLink>
+              )
+            }
+          >
+            <TodoRows todos={todos.slice(0, SHOWN)} />
+          </Section>
+        )}
+        {newest.length > 0 && (
+          <Section title="Your newest feedback">
+            {newest.map((one) => (
               <Feedback key={one.id} feedback={one} />
             ))}
           </Section>
         )}
+        {newMaterial.length > 0 && (
+          <Section
+            title="New to read"
+            end={<TextLink href="/learn">See all material</TextLink>}
+          >
+            <RowList>
+              {newMaterial.slice(0, NEW_SHOWN).map((one) => (
+                <PersonRow
+                  key={one.id}
+                  name={one.title}
+                  href={`/learn/${one.id}`}
+                  detail={`From ${one.by}, ${dayText(one.publishedOn)}.`}
+                />
+              ))}
+            </RowList>
+          </Section>
+        )}
         {earlier.length > 0 && (
-          <Section title="Earlier">
+          <Section title={newest.length > 0 ? "Earlier" : "Your feedback"}>
             <RowList>
               {earlier.map((one) => (
                 <PersonRow
@@ -81,11 +123,6 @@ export default async function StudentHome() {
           )
         ) : (
           <>
-            {feedback.length === 0 && (
-              <EmptyState title="No feedback yet">
-                It appears here when your teacher shares it after an activity.
-              </EmptyState>
-            )}
             <Section
               title={batches.length === 1 ? "Your batch" : "Your batches"}
             >

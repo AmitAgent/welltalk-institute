@@ -370,6 +370,7 @@ export async function loadLatestShares(
   if (evaluationIds.length === 0) return [];
   return tx
     .selectDistinctOn([feedbackShares.evaluationId], {
+      id: feedbackShares.id,
       evaluationId: feedbackShares.evaluationId,
       versionId: feedbackShares.feedbackVersionId,
       sharedAt: feedbackShares.createdAt,

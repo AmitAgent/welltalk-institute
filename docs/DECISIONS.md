@@ -134,6 +134,10 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Compared are only: marks for the same type of activity out of the same highest mark, quiz topics of the same difficulty with 3 or more questions, and the same practice on another day | "Compare only similar tasks." Without two such days it says "Not enough evidence yet". 29 December 2026 |
 | Every teacher of a batch the student is in today sees the whole profile, also what came from another batch. The Director sees numbers for the institute only | The approved scope: the student and the teachers of their batches. 29 December 2026 |
 
+| The student's home has one list "To do": quizzes that are open, practice a teacher gave, and feedback not opened yet. What closes first comes first, five are shown, and nothing is counted, coloured or rewarded | Asked for by the product owner, 29 December 2026. It is worked out from the records each time, so finished work leaves by itself |
+| WellTalk remembers that a student opened a piece of feedback, only to take it off that list. Nobody else is shown it. A corrected version waits again | The least that is needed. Whether teachers should see it is for WellTalk to say. 29 December 2026 |
+| Work from a batch the student has left is not in the list. Feedback from there stays under "Your feedback" | They cannot do that work any more, but what was said to them stays theirs. 29 December 2026 |
+
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.

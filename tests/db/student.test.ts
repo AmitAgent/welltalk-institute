@@ -88,7 +88,10 @@ describe("a student", () => {
     expect(seen).toEqual({
       ...WORDS,
       id,
+      shareId: expect.any(String) as string,
       activityId,
+      batchId: group.batchId,
+      opened: false,
       title: "Phones in class",
       type: "Debate",
       heldOn: today(),

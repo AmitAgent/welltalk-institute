@@ -183,6 +183,20 @@
       "when": 1798488817961,
       "tag": "0025_growth_steps_access",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798492350253,
+      "tag": "0026_feedback_openings",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798492351008,
+      "tag": "0027_feedback_openings_access",
+      "breakpoints": true
     }
   ]
 }
