@@ -157,6 +157,10 @@ describe("writing across institutes", () => {
         "insert into teacher_assignments (tenant_id, membership_id, batch_id, starts_on) values ($1, $2, $3, '2026-01-01')",
         [b.tenantId, b.membershipId, b.batchId],
       ],
+      [
+        "insert into student_profiles (tenant_id, membership_id, phone) values ($1, $2, '0000000000')",
+        [b.tenantId, b.membershipId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import { accessLinks, membershipRoles, memberships } from "@/db/schema";
 import { InputError } from "@/lib/input-error";
+import { today } from "@/lib/today";
 import {
   AccessError,
   can,
@@ -12,18 +13,26 @@ import {
 import { rolesOf } from "@/modules/access/roles";
 import { createLink, type NewLink } from "@/modules/identity/links";
 import {
+  changedDetails,
+  loadDetails,
+  personSchema,
+  saveDetails,
+  type PersonInput,
+  type StudentDetails,
+} from "./details";
+import {
   EMAIL_USED,
   endSessions,
   isDuplicate,
   loadPeople,
   lockPerson,
-  personFields,
   record,
   requireDirectorLeft,
   type Person,
 } from "./records";
 
 export { editPerson } from "./edit";
+export type { PersonInput, StudentDetails } from "./details";
 export type { Person, PersonStatus } from "./records";
 
 export async function listPeople(access: Access): Promise<Person[]> {
@@ -34,25 +43,29 @@ export async function listPeople(access: Access): Promise<Person[]> {
 }
 
 /** Someone who may not read it gets the same answer as for a record that does not exist. */
-export async function readPerson(access: Access, id: string): Promise<Person> {
+export async function readPerson(
+  access: Access,
+  id: string,
+): Promise<Person & { student: StudentDetails | null }> {
   if (!can(access, "people.read")) throw new AccessError("not_found");
   if (!z.uuid().safeParse(id).success) throw new AccessError("not_found");
-  const [person] = await getDatabase().withTenant(access.tenantId, (scope) =>
-    loadPeople(scope, id),
-  );
-  if (!person) throw new AccessError("not_found");
-  return person;
+  return getDatabase().withTenant(access.tenantId, async (scope) => {
+    const [person] = await loadPeople(scope, id);
+    if (!person) throw new AccessError("not_found");
+    const student = person.roles.includes("student")
+      ? await loadDetails(scope, id)
+      : null;
+    return { ...person, student };
+  });
 }
-
-const createSchema = z.object(personFields);
 
 /** The invitation is made at once. */
 export async function createPerson(
   access: Access,
-  input: { name: string; email: string; roles: string[] },
+  input: PersonInput,
 ): Promise<{ id: string; link: NewLink }> {
   requirePermission(access, "people.create");
-  const { name, email, roles } = createSchema.parse(input);
+  const { name, email, roles, student } = personSchema(today()).parse(input);
   try {
     return await getDatabase().withTenant(access.tenantId, async (scope) => {
       const { tenantId, tx } = scope;
@@ -64,10 +77,12 @@ export async function createPerson(
       await tx
         .insert(membershipRoles)
         .values(roles.map((role) => ({ tenantId, membershipId: id, role })));
+      if (student) await saveDetails(scope, id, student);
       await record(scope, access, "person.created", id, [
         "name",
         "email",
         "roles",
+        ...(student ? changedDetails(null, student) : []),
       ]);
       return { id, link: await invite(scope, access, id) };
     });

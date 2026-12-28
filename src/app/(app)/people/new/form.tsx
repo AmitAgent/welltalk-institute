@@ -6,13 +6,14 @@ import { CopyText } from "@/components/ui/copy-text";
 import { FormError } from "@/components/ui/form-error";
 import { createPersonAction, type NewPersonState } from "../actions";
 import { PersonFields } from "../person-fields";
+import { NO_VALUES } from "../person-values";
 
 const START: NewPersonState = {
   errors: {},
-  values: { name: "", email: "", roles: [] },
+  values: NO_VALUES,
 };
 
-export function NewPersonForm() {
+export function NewPersonForm({ today }: { today: string }) {
   const [{ errors, values, created }, action, pending] = useActionState(
     createPersonAction,
     START,
@@ -37,6 +38,7 @@ export function NewPersonForm() {
         values={values}
         errors={errors}
         emailHint="They sign in with it."
+        today={today}
       />
       <FormError>{errors.form}</FormError>
       <div>

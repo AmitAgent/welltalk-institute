@@ -23,8 +23,8 @@ import {
   readCourse,
   readPlace,
   readTaughtBatch,
-  today,
 } from "@/modules/batches";
+import { today } from "@/lib/today";
 import { removeAccess } from "@/modules/people";
 import {
   addMember,

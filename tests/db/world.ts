@@ -11,6 +11,7 @@ import {
   courses,
   membershipRoles,
   memberships,
+  studentProfiles,
   teacherAssignments,
   tenants,
   users,
@@ -80,6 +81,9 @@ export async function createInstitute(
       const place = { tenantId, batchId, membershipId, startsOn: "2026-01-01" };
       await tx.insert(teacherAssignments).values(place);
       await tx.insert(batchEnrollments).values(place);
+      await tx
+        .insert(studentProfiles)
+        .values({ tenantId, membershipId, phone: "0000000000" });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",

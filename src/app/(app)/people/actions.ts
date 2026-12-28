@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/app/access";
-import { toErrors, type Errors } from "@/app/form-state";
+import { toErrors, valuesOf, type Errors } from "@/app/form-state";
 import {
   createInvitation,
   createPerson,
@@ -12,11 +12,10 @@ import {
   removeAccess,
   restoreAccess,
 } from "@/modules/people";
-import type { PersonValues } from "./person-fields";
+import { PERSON_TEXT_FIELDS, type PersonValues } from "./person-values";
 
 const personValues = (form: FormData): PersonValues => ({
-  name: String(form.get("name") ?? ""),
-  email: String(form.get("email") ?? "").trim(),
+  ...(valuesOf(form, PERSON_TEXT_FIELDS) as Omit<PersonValues, "roles">),
   roles: form.getAll("roles").map(String),
 });
 

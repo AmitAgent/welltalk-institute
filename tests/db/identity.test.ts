@@ -39,6 +39,7 @@ import {
 import { totpFrom } from "../totp";
 import {
   accessWith,
+  ADULT,
   cookieFor,
   from,
   joinAs,
@@ -157,6 +158,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const url = new URL(link!.url);
     expect(url.pathname + url.search).toBe("/invitation");
@@ -173,6 +175,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const results = await Promise.all(
       [PASSWORD, NEW_PASSWORD].map((password) =>
@@ -195,6 +198,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const { id } = await getDatabase().withTenant(tenantId, async ({ tx }) => {
       const [row] = await tx
@@ -215,6 +219,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const newer = await createInvitation(director, id);
     expect(await checkLink("invitation", tokenOf(link), from())).toEqual({
@@ -263,6 +268,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: login!.email,
       roles: ["student"],
+      ...ADULT,
     });
     expect(
       await redeemLink("invitation", tokenOf(link), PASSWORD, from()),
@@ -282,6 +288,7 @@ describe("people", () => {
         name: "Copy",
         email: email.toUpperCase(),
         roles: ["student"],
+        ...ADULT,
       }),
     ).rejects.toThrow(/already in use/);
     await expect(
@@ -314,7 +321,7 @@ describe("people", () => {
       expect(access.roles).toEqual([role]);
       await expect(readPerson(access, target.id)).rejects.toThrow("not_found");
       await expect(listPeople(access)).rejects.toThrow("forbidden");
-      const input = { name: "X", email: newEmail(), roles: ["student"] };
+      const input = { name: "X", email: newEmail(), roles: ["teacher"] };
       await expect(createPerson(access, input)).rejects.toThrow("forbidden");
       for (const work of [
         createInvitation,

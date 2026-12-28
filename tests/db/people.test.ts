@@ -11,8 +11,8 @@ import {
   createCourse,
   endPlace,
   readBatch,
-  today,
 } from "@/modules/batches";
+import { today } from "@/lib/today";
 import {
   createInvitation,
   createPerson,
@@ -24,6 +24,7 @@ import {
 } from "@/modules/people";
 import {
   accessWith,
+  ADULT,
   cookieFor,
   from,
   joinAs,
@@ -46,8 +47,17 @@ async function edit(
   change: Partial<Parameters<typeof editPerson>[2]>,
   as = director,
 ) {
-  const { name, email, roles } = await readPerson(director, id);
-  return editPerson(as, id, { name, email: email!, roles, ...change });
+  const { name, email, roles, student } = await readPerson(director, id);
+  return editPerson(as, id, {
+    name,
+    email: email!,
+    roles,
+    phone: student?.phone ?? ADULT.phone,
+    dateOfBirth: student?.dateOfBirth ?? "",
+    guardianName: student?.guardianName ?? "",
+    guardianPhone: student?.guardianPhone ?? "",
+    ...change,
+  });
 }
 
 beforeAll(async () => {
@@ -225,5 +235,71 @@ describe("editing a person", () => {
         roles: ["teacher"],
       }),
     ).rejects.toThrow("not_found");
+  });
+});
+
+describe("student details", () => {
+  const student = (change: object) =>
+    createPerson(director, {
+      name: "Sample Student",
+      email: newEmail(),
+      roles: ["student"],
+      ...ADULT,
+      ...change,
+    });
+  const child = {
+    dateOfBirth: `${Number(today().slice(0, 4)) - 15}-01-31`,
+    guardianName: "Sample Parent",
+    guardianPhone: "+91 00000-00001",
+  };
+
+  it("need an email and a phone, and a real date of birth when there is one", async () => {
+    for (const [change, message] of [
+      [{ email: "" }, /Enter an email/],
+      [{ phone: "" }, /phone number/],
+      [{ phone: "12345" }, /10 to 15 digits/],
+      [{ phone: "9.87654E+09" }, /10 to 15 digits/],
+      [{ dateOfBirth: "2010-02-30" }, /real date/],
+      [{ dateOfBirth: "17/05/1990" }, /real date/],
+      [{ dateOfBirth: today() }, /Check the year/],
+      [{ dateOfBirth: "0990-05-17" }, /Check the year/],
+    ] as const)
+      await expect(student(change), JSON.stringify(change)).rejects.toThrow(
+        message,
+      );
+  });
+
+  it("under 18 also need a parent's name and phone", async () => {
+    for (const missing of ["guardianName", "guardianPhone"])
+      await expect(student({ ...child, [missing]: " " })).rejects.toThrow(
+        /Under 18/,
+      );
+    const { id } = await student(child);
+    expect((await readPerson(director, id)).student).toEqual({
+      phone: ADULT.phone,
+      dateOfBirth: child.dateOfBirth,
+      guardianName: "Sample Parent",
+      guardianPhone: "+910000000001",
+    });
+  });
+
+  it("a parent's details are not kept for an adult", async () => {
+    const { id } = await student({ ...child, ...ADULT });
+    expect((await readPerson(director, id)).student).toMatchObject({
+      guardianName: null,
+      guardianPhone: null,
+    });
+  });
+
+  it("are recorded by field name only", async () => {
+    const { id } = await student(child);
+    await edit(id, { phone: "0000000009" });
+    const entries = await getDatabase().withTenant(tenantId, ({ tx }) =>
+      tx.select().from(auditLogs).where(eq(auditLogs.resourceId, id)),
+    );
+    expect(
+      entries.find((e) => e.action === "person.changed")!.changedFields,
+    ).toEqual(["phone"]);
+    expect(JSON.stringify(entries)).not.toMatch(/00000|Sample Parent/);
   });
 });

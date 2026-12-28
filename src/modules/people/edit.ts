@@ -1,23 +1,27 @@
 import { and, eq, or } from "drizzle-orm";
-import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import { membershipRoles, memberships, users, type Role } from "@/db/schema";
 import { InputError } from "@/lib/input-error";
+import { today } from "@/lib/today";
 import { requirePermission, type Access } from "@/modules/access";
 import { rolesOf } from "@/modules/access/roles";
 import { loadPlaces } from "@/modules/batches/places";
+import {
+  changedDetails,
+  loadDetails,
+  personSchema,
+  saveDetails,
+  type PersonInput,
+} from "./details";
 import {
   EMAIL_USED,
   endSessions,
   isDuplicate,
   lockPerson,
-  personFields,
   record,
   requireDirectorLeft,
   revokeLinksFor,
 } from "./records";
-
-const editSchema = z.object(personFields);
 
 /** Someone who still has a place in a batch as a teacher or student cannot lose that role: the batch would keep them. */
 async function refuseLosingBatches(
@@ -45,10 +49,10 @@ async function refuseLosingBatches(
 export async function editPerson(
   access: Access,
   id: string,
-  input: { name: string; email: string; roles: string[] },
+  input: PersonInput,
 ) {
   requirePermission(access, "people.edit");
-  const { name, email, roles } = editSchema.parse(input);
+  const { name, email, roles, student } = personSchema(today()).parse(input);
   try {
     await getDatabase().withTenant(access.tenantId, async (scope) => {
       const { tenantId, tx } = scope;
@@ -77,6 +81,9 @@ export async function editPerson(
         ...(name === person.name ? [] : ["name"]),
         ...(newEmail ? ["email"] : []),
         ...(lost.length + gained.length > 0 ? ["roles"] : []),
+        ...(student
+          ? changedDetails(await loadDetails(scope, id), student)
+          : []),
       ];
       if (changed.length === 0) return;
 
@@ -103,6 +110,8 @@ export async function editPerson(
         await tx
           .insert(membershipRoles)
           .values(gained.map((role) => ({ tenantId, membershipId: id, role })));
+
+      if (student) await saveDetails(scope, id, student);
 
       if (before.includes("director")) await requireDirectorLeft(scope);
       if (newEmail) await revokeLinksFor(scope, id);

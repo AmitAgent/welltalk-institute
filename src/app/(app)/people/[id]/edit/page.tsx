@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { hideRefusal, requireAccess } from "@/app/access";
 import { PageBody, PageHeader } from "@/components/shell/app-shell";
+import { today } from "@/lib/today";
 import { readPerson } from "@/modules/people";
 import { EditPersonForm } from "./form";
 
@@ -21,7 +22,12 @@ export default async function EditPersonPage({
             name: person.name,
             email: person.email ?? "",
             roles: person.roles,
+            phone: person.student?.phone ?? "",
+            dateOfBirth: person.student?.dateOfBirth ?? "",
+            guardianName: person.student?.guardianName ?? "",
+            guardianPhone: person.student?.guardianPhone ?? "",
           }}
+          today={today()}
         />
       </PageBody>
     </>

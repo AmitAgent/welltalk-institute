@@ -411,3 +411,36 @@ export const batchEnrollments = pgTable(
     tenantIsolation(),
   ],
 );
+
+/**
+ * What is known about a student beyond name and email. A student from before this table has no row, which counts as no
+ * date of birth. Only a Director reads it.
+ */
+export const studentProfiles = pgTable(
+  "student_profiles",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    /** For contact only, never for signing in (decision D2). Digits, with or without a leading "+". */
+    phone: text("phone").notNull(),
+    dateOfBirth: date("date_of_birth"),
+    /** Kept only while the student is under 18. */
+    guardianName: text("guardian_name"),
+    guardianPhone: text("guardian_phone"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.membershipId] }),
+    foreignKey({
+      name: "student_profiles_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    check(
+      "student_profiles_guardian_check",
+      sql`(${t.guardianName} is null) = (${t.guardianPhone} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);

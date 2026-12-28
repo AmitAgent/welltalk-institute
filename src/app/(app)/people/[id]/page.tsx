@@ -4,6 +4,9 @@ import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PersonRow, RowList } from "@/components/ui/person-row";
+import { Facts } from "@/components/ui/facts";
+import { dayText, isUnder18 } from "@/lib/dates";
+import { today } from "@/lib/today";
 import { placesOfPerson, type Place } from "@/modules/batches";
 import { readPerson } from "@/modules/people";
 import { datesText } from "../../batches/text";
@@ -49,6 +52,8 @@ export default async function PersonPage({
   const person = await readPerson(access, id).catch(hideRefusal);
   const { teaches, studies } = await placesOfPerson(access, id);
   const self = person.id === access.membershipId;
+  const born = person.student?.dateOfBirth;
+  const under18 = !!born && isUnder18(born, today());
   const removed = person.status === "removed";
   const active = person.status === "active";
   return (
@@ -87,6 +92,25 @@ export default async function PersonPage({
             ))}
           {self && <p>This is you. Change your password in Account.</p>}
         </Section>
+        {person.roles.includes("student") && (
+          <Section title="Details">
+            <Facts
+              facts={[
+                ["Phone", person.student?.phone],
+                [
+                  "Date of birth",
+                  born && `${dayText(born)}${under18 ? ", under 18" : ""}`,
+                ],
+                ...(under18
+                  ? ([
+                      ["Parent's name", person.student?.guardianName],
+                      ["Parent's phone", person.student?.guardianPhone],
+                    ] as const)
+                  : []),
+              ]}
+            />
+          </Section>
+        )}
         <Batches title="Teaches" kind="teachers" places={teaches} />
         <Batches title="Batches" kind="students" places={studies} />
         {!self && (

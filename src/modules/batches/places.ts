@@ -9,9 +9,9 @@ import {
   memberships,
   teacherAssignments,
 } from "@/db/schema";
-import { addDays, dayIn, type Day } from "@/lib/dates";
-import { getEnv } from "@/lib/env";
+import { addDays, type Day } from "@/lib/dates";
 import { InputError } from "@/lib/input-error";
+import { today } from "@/lib/today";
 import { AccessError, requirePermission, type Access } from "@/modules/access";
 import { writeAudit } from "@/modules/audit";
 
@@ -24,8 +24,6 @@ const tableOf = (kind: PlaceKind) =>
     ? teacherAssignments
     : (batchEnrollments as unknown as typeof teacherAssignments);
 const RESOURCE = { teacher: "teacher_assignment", student: "enrollment" };
-
-export const today = () => dayIn(getEnv().TIME_ZONE);
 
 export type Place = {
   id: string;
