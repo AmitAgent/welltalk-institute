@@ -2,6 +2,7 @@
 
 import { requireAccess } from "@/app/access";
 import { toErrors } from "@/app/form-state";
+import { plainLines } from "@/lib/lines";
 import {
   checkImport,
   importStudents,
@@ -21,7 +22,7 @@ export async function importAction(
   form: FormData,
 ): Promise<ImportState> {
   const access = await requireAccess();
-  const text = String(form.get("text") ?? "");
+  const text = plainLines(String(form.get("text") ?? ""));
   try {
     if (form.get("step") !== "save")
       return { text, check: await checkImport(access, text) };

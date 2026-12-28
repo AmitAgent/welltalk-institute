@@ -1,9 +1,11 @@
+import { plainLines } from "@/lib/lines";
+
 /**
  * Reads pasted cells or a CSV file. Spreadsheets paste with tabs and save with commas or semicolons, so the first line
  * decides. A quoted cell may hold the separator, a line break or a doubled quote.
  */
 export function readTable(text: string): { line: number; cells: string[] }[] {
-  const source = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const source = plainLines(text.replace(/^\uFEFF/, ""));
   const first = source.slice(0, source.indexOf("\n") + 1 || undefined);
   const separator = ["\t", ";", ","].find((mark) => first.includes(mark));
   const rows: { line: number; cells: string[] }[] = [];

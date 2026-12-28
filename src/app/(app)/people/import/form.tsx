@@ -6,6 +6,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { TextArea } from "@/components/ui/field";
 import { RowList } from "@/components/ui/person-row";
 import { dayText } from "@/lib/dates";
+import { plainLines } from "@/lib/lines";
 import type { ImportRow } from "@/modules/people";
 import { count } from "../../batches/text";
 import { importAction, type ImportState } from "./actions";
@@ -15,7 +16,8 @@ export function ImportForm() {
     importAction,
     { text: "" },
   );
-  const [text, setText] = useState("");
+  const [text, setLines] = useState("");
+  const setText = (next: string) => setLines(plainLines(next));
   const [fileError, setFileError] = useState("");
 
   if (state.saved !== undefined)
