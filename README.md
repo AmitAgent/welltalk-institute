@@ -1,108 +1,108 @@
-# Deployment Runbook
+<p align="center">
+  <img src="docs/design/welltalk-logo.png" alt="WellTalk, Institute of English Language" width="320">
+</p>
 
-Deploy target: **Cloud Run** (per the SAD, Ch.17 — GitHub → Actions → Docker →
-Cloud Run → load balancer → FastAPI). Railway is documented in `deploy.yml` as
-a fallback but is not the chosen path.
+<h3 align="center">A learning platform for an English communication institute</h3>
 
-## One-time GCP setup
+<p align="center">
+  <a href="https://github.com/AmitAgent/welltalk-institute/actions/workflows/ci.yml"><img src="https://github.com/AmitAgent/welltalk-institute/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
 
-1. Create (or reuse) a GCP project. Note the project ID — it's `GCP_PROJECT_ID`.
-2. Enable APIs: Cloud Run, Artifact Registry (or keep using `ghcr.io`, which
-   Cloud Run can pull from directly), Secret Manager.
-3. Create a deploy service account:
-   ```
-   gcloud iam service-accounts create ai-carryon-deployer \
-     --display-name="AI CarryON CI deployer"
-   ```
-4. Grant it the two roles it needs:
-   ```
-   gcloud projects add-iam-policy-binding $PROJECT_ID \
-     --member="serviceAccount:ai-carryon-deployer@$PROJECT_ID.iam.gserviceaccount.com" \
-     --role="roles/run.admin"
+WellTalk helps students speak better English, and helps teachers give useful feedback without extra paperwork.
 
-   gcloud projects add-iam-policy-binding $PROJECT_ID \
-     --member="serviceAccount:ai-carryon-deployer@$PROJECT_ID.iam.gserviceaccount.com" \
-     --role="roles/iam.serviceAccountUser"
+A teacher watches a student in a debate or presentation and writes a short note on a phone. AI helps turn that note into clear feedback. The teacher checks it, approves it, and only then does the student see it.
 
-   gcloud projects add-iam-policy-binding $PROJECT_ID \
-     --member="serviceAccount:ai-carryon-deployer@$PROJECT_ID.iam.gserviceaccount.com" \
-     --role="roles/secretmanager.secretAccessor"
-   ```
-5. Create and download its key:
-   ```
-   gcloud iam service-accounts keys create key.json \
-     --iam-account=ai-carryon-deployer@$PROJECT_ID.iam.gserviceaccount.com
-   ```
-6. In the GitHub repo → Settings → Secrets and variables → Actions, add:
-   - `GCP_PROJECT_ID` — the project ID from step 1
-   - `GCP_SA_KEY` — the full contents of `key.json`
-   Delete `key.json` locally once it's pasted in — don't commit it.
+> **Status: in active development.** Nothing is live and there is no real student data. The [status table](#status) shows what exists today and what is only planned.
 
-## Moving `.env` values into Secret Manager
+## The idea
 
-Every variable in `.env.example` that isn't build-time config becomes a
-Secret Manager secret, then gets wired into the Cloud Run revision via
-`--set-secrets` (already in `deploy.yml`'s `secrets:` block). To create them:
-
-```
-for VAR in FIREBASE_SERVICE_ACCOUNT_JSON UPSTASH_REDIS_REST_URL \
-  UPSTASH_REDIS_REST_TOKEN QDRANT_URL QDRANT_API_KEY \
-  CHANNEL_SECRETS_ENCRYPTION_KEY GEMINI_API_KEY GROQ_API_KEY \
-  OPENAI_API_KEY YOUTUBE_CLIENT_SECRETS_B64 YOUTUBE_TOKEN_B64 \
-  ELEVENLABS_API_KEY CELERY_BROKER_URL INTERNAL_SCHEDULER_TOKEN; do
-    printf '%s' "${!VAR}" | gcloud secrets create "$VAR" --data-file=-
-done
+```mermaid
+flowchart LR
+  Teach --> Practise --> Perform --> Evaluate --> Improve --> Teach
 ```
 
-(Run this from a shell that has your real local `.env` sourced — never
-paste real secret values into a commit, an issue, or this file.)
+Most of this already happens in a good classroom. What gets lost is the record: what the teacher noticed, what the student should practise next, and whether it helped.
 
-`FIREBASE_PROJECT_ID` and `RATE_LIMIT_REQUESTS_PER_MINUTE` are non-secret
-config and can stay as plain `--set-env-vars` if the app needs them at
-runtime — add them to the `deploy.yml` flags line if so, rather than
-Secret Manager.
+## What we are building
 
-### Rotating a key in production
+**For teachers**
+- Create any speaking activity: debate, presentation, role-play, storytelling, podcast, group discussion
+- Record quick notes for a student or a group, with an optional mark
+- Review, edit and approve feedback before it is shared
+- Turn a lesson or PDF into practice material and short quizzes
 
-1. Create a new version of the secret: `gcloud secrets versions add VAR_NAME --data-file=-`
-2. Redeploy (push to `main`, or `gcloud run services update <service> --region <region>`
-   with no image change — Cloud Run picks up `:latest` secret versions on
-   new revisions only, so a redeploy is required, not just the secret update).
-3. Confirm `/health` still returns 200 before considering the rotation done.
-4. Disable (don't delete) the old secret version once you've confirmed the
-   new one works, in case of rollback.
+**For students**
+- One clear next step after each activity
+- Teacher feedback and history in one place
+- Speaking, grammar and vocabulary practice between classes
+- Progress built from real evidence, with the source and date shown
 
-## Confirming Redis/Qdrant reachability from Cloud Run
+**For the Director**
+- Courses, batches, teachers and students
+- Which students have received feedback, and what needs attention
+- Enquiries, admissions, events and approved promotion
 
-Both Upstash Redis and Qdrant Cloud are public REST/TLS endpoints reachable
-over the internet — Cloud Run's default egress (no VPC connector) can reach
-them with no extra networking config. After the first deploy, confirm with:
+## Rules the product keeps
 
-```
-curl https://<cloud-run-url>/health
-```
+1. **The teacher evaluates.** AI helps with wording. It does not grade classroom performance.
+2. **AI-drafted classroom feedback needs a teacher's approval** before a student can see it.
+3. **The original note is never overwritten.** A correction is a new version with a reason.
+4. **You can always see who said it.** Teacher feedback and AI practice feedback look different and are stored separately.
+5. **No invented facts or scores.** If there is not enough evidence, the product says so.
+6. **It works without AI.** If AI is off or fails, teachers can still finish their work.
 
-and check the health response includes passing Redis and Qdrant checks (the
-Health Agent from Ch.18 covers this ongoing, once Phase 10 is built — for now,
-`/health` returning 200 is the Phase 9 bar).
+## How it looks
 
-## Rollback
+The screens below use sample data.
 
-Cloud Run keeps prior revisions automatically. To roll back without a new
-deploy:
+| Teacher | Student |
+| --- | --- |
+| <img src="docs/screenshots/phase-1-part-b/teacher-desktop.png" alt="Teacher home with an unfinished activity and drafts to approve, sample data" width="560"> | <img src="docs/screenshots/phase-1-part-b/student-phone.png" alt="Student home on a phone with the next step and new feedback, sample data" width="220"> |
 
-```
-gcloud run services update-traffic ai-carryon-gateway \
-  --region asia-south1 \
-  --to-revisions=<previous-revision-name>=100
-```
+## Status
 
-List revisions with `gcloud run revisions list --service ai-carryon-gateway --region asia-south1`.
+| Phase | What it delivers | State |
+| --- | --- | --- |
+| 1 | Foundation, design system, sign-in, people and batches | **In progress** |
+| 2 | Teacher feedback loop and first pilot | Planned |
+| 3 | Learning material and quizzes | Planned |
+| 4 | Practice Lab and growth profile | Planned |
+| 5 | Institute operations, enquiries and showcase | Planned |
+| 6 | Promotion Studio and publishing | Planned |
+| 7 | Improvements from real use | Planned |
 
-## Cloud Run vs Railway — why Cloud Run
+**Phase 1 so far:** the foundation and design system are finished. Sign-in and permissions are being built. People and batches come next. Day-to-day progress is in [docs/STATUS.md](docs/STATUS.md).
 
-Railway was the short-term option while no GCP project existed yet. Now that
-GCP is set up (Firebase already lives there from Phase 1), Cloud Run keeps
-everything in one ecosystem, scales to zero for this system's bursty/
-scheduled workload (per Ch.17), and is what the architecture doc specifies.
-The Railway block stays in `deploy.yml`, commented, in case that ever changes.
+## Technology
+
+Next.js, React and TypeScript, with PostgreSQL 16 and Drizzle. Tested with Vitest and Playwright on every pull request.
+
+Some decisions behind it:
+
+- **Data isolation in the database.** Row-level security separates each institute's data, and the app connects with a restricted role, so a mistake in the code is not the only thing protecting it.
+- **Append-only audit log.** Records cannot be changed or removed, even by the table owner.
+- **Permissions on the server.** Hiding a button is never treated as security.
+- **Accessible by default.** Contrast, keyboard use and small screens are covered by tests.
+
+## Privacy
+
+Some students are under 18, so privacy is part of the design. Planned before any real data is used: consent records, limited data collection, retention rules and private storage. Voice recordings, planned for Phase 4, will need separate consent.
+
+## Run it locally
+
+You need Node.js 22 and Docker. Follow [docs/SETUP.md](docs/SETUP.md), then open `http://localhost:3000`.
+
+## Documents
+
+| Document | What it covers |
+| --- | --- |
+| [Vision](docs/VISION.md) | The full product idea |
+| [Phases](docs/PHASES.md) | What each phase includes and when it is done |
+| [Design](docs/DESIGN.md) | Colours, type and screen rules |
+| [Decisions](docs/DECISIONS.md) | What is decided and what is still open |
+
+## Ownership
+
+Built by [Amit](https://github.com/AmitAgent). The WellTalk name and logo belong to WellTalk Institute.
+
+The code is public to read. No licence is given to copy, reuse or redistribute it.
