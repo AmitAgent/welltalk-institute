@@ -34,10 +34,12 @@ export type Access = {
   permissions: ReadonlySet<Permission>;
   /** A Director who has not set up two-factor: signed in, but with no permissions at all. */
   needsTwoFactor: boolean;
+  /** True for anyone who has it on, also someone who is no longer a Director. */
+  hasTwoFactor: boolean;
 };
 
 export function buildAccess(
-  person: Omit<Access, "permissions" | "needsTwoFactor"> & {
+  person: Omit<Access, "permissions" | "needsTwoFactor" | "hasTwoFactor"> & {
     twoFactorEnabled: boolean;
   },
 ): Access {
@@ -46,6 +48,7 @@ export function buildAccess(
   return {
     ...rest,
     needsTwoFactor,
+    hasTwoFactor: twoFactorEnabled,
     permissions: new Set(
       needsTwoFactor ? [] : rest.roles.flatMap((r) => ROLE_PERMISSIONS[r]),
     ),

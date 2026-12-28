@@ -123,21 +123,37 @@ export async function confirmTwoFactor(
   return { ok: true };
 }
 
-/** The old codes stop working. */
+/**
+ * For anyone with two-factor. The current code is asked as well, so a stolen password on an open computer is not enough
+ * to get codes that open the account elsewhere. The new codes replace the old ones in one write.
+ */
 export async function renewBackupCodes(
   access: Access,
-  password: string,
+  input: { password: string; code: string },
   request: Headers,
-) {
-  requireDirector(access);
-  if (access.needsTwoFactor) throw new AccessError("forbidden");
-  const outcome = await withPassword(access, async () => {
-    const { backupCodes } = await getAuth().api.generateBackupCodes({
-      body: { password },
-      headers: request,
+): Promise<Outcome<{ backupCodes: string[] }> | { ok: false; why: "code" }> {
+  if (!access.hasTwoFactor) throw new AccessError("forbidden");
+  const { api } = getAuth();
+  const { password } = input;
+  try {
+    // Wrong passwords and wrong codes count together: the library does not limit codes from someone signed in.
+    const outcome = await withPassword(access, async () => {
+      await api.verifyPassword({ body: { password }, headers: request });
+      await api.verifyTOTP({
+        body: { code: input.code.replace(/\s/g, "") },
+        headers: request,
+      });
+      const { backupCodes } = await api.generateBackupCodes({
+        body: { password },
+        headers: request,
+      });
+      return { backupCodes };
     });
-    return { backupCodes };
-  });
-  if (outcome.ok) await audit(access, "two_factor.backup_codes_renewed");
-  return outcome;
+    if (outcome.ok) await audit(access, "two_factor.backup_codes_renewed");
+    return outcome;
+  } catch (error) {
+    if (refusalCode(error) === "INVALID_CODE")
+      return { ok: false, why: "code" };
+    throw error;
+  }
 }

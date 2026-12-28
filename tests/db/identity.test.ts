@@ -109,6 +109,7 @@ beforeAll(async () => {
   director = {
     ...locked,
     needsTwoFactor: false,
+    hasTwoFactor: true,
     permissions: buildAccess({ ...locked, twoFactorEnabled: true }).permissions,
   };
 });
@@ -670,22 +671,71 @@ describe("two-factor", () => {
     );
   });
 
-  it("gives new backup codes for the password, and the old ones stop working", async () => {
+  const signedInDirector = async () => {
     const { headers } = await getAuth().api.verifyTOTP({
       body: { code: totpFrom(directorUri) },
       headers: from(await pending()),
       returnHeaders: true,
     });
-    const signedIn = from(headers.getSetCookie().join("; "));
-    expect(
-      await renewBackupCodes(director, "wrong password", signedIn),
-    ).toEqual({ ok: false, why: "wrong" });
-    const renewed = await renewBackupCodes(director, PASSWORD, signedIn);
-    if (!renewed.ok) throw new Error(renewed.why);
+    return from(headers.getSetCookie().join("; "));
+  };
+
+  it("gives new backup codes for the password and a current code, and the old ones stop at once", async () => {
+    const request = await signedInDirector();
+    const renew = (password: string, code: string) =>
+      renewBackupCodes(director, { password, code }, request);
     const enter = async (code: string) =>
       signInWithCode({ code, backup: true }, from(await pending()));
-    expect(await enter(backupCodes[1]!)).toBe("wrong");
+    // Someone who has reached the second step with an old code in hand.
+    const waiting = from(await pending());
+
+    expect(await renew("wrong password", totpFrom(directorUri))).toEqual({
+      ok: false,
+      why: "wrong",
+    });
+    for (const code of ["000000", "", backupCodes[1]!])
+      expect(await renew(PASSWORD, code)).toEqual({ ok: false, why: "code" });
+    expect(await audited(director.membershipId)).not.toContain(
+      "two_factor.backup_codes_renewed",
+    );
+
+    const renewed = await renew(PASSWORD, totpFrom(directorUri));
+    if (!renewed.ok) throw new Error(renewed.why);
+    expect(renewed.backupCodes).toHaveLength(10);
+    expect(
+      await signInWithCode({ code: backupCodes[1]!, backup: true }, waiting),
+    ).toBe("wrong");
+    for (const old of backupCodes.slice(1, 3))
+      expect(await enter(old)).toBe("wrong");
     expect(await enter(renewed.backupCodes[0]!)).toBe("signed_in");
+    expect(await audited(director.membershipId)).toContain(
+      "two_factor.backup_codes_renewed",
+    );
+  });
+
+  it("limits wrong codes for new backup codes, even with the right password", async () => {
+    const request = await signedInDirector();
+    const renew = (code: string) =>
+      renewBackupCodes(director, { password: PASSWORD, code }, request);
+    for (let n = 0; n < LIMITS.confirm; n++)
+      expect(await renew("000000")).toEqual({ ok: false, why: "code" });
+    expect(await renew(totpFrom(directorUri))).toEqual({
+      ok: false,
+      why: "limited",
+    });
+  });
+
+  it("new backup codes are refused to someone without two-factor", async () => {
+    const { email } = await join(["teacher"]);
+    const cookie = await cookieFor(email);
+    const access = (await accessWith(cookie))!;
+    await expect(
+      renewBackupCodes(
+        access,
+        { password: PASSWORD, code: "000000" },
+        from(cookie),
+      ),
+    ).rejects.toThrow("forbidden");
   });
 
   it("locks after five wrong codes, even across new sign-ins", async () => {

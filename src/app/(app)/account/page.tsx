@@ -30,7 +30,7 @@ export default async function AccountPage() {
         <Section title="Password">
           <PasswordForm />
         </Section>
-        {access.roles.includes("director") && (
+        {access.hasTwoFactor && (
           <Section title="Backup codes">
             <BackupCodesForm />
           </Section>

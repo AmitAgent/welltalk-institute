@@ -10,8 +10,11 @@ import {
   startTwoFactor,
 } from "@/modules/identity/account";
 
+const WRONG_CODE =
+  "That code is not right. Wait for the next one in your app and try again.";
 const WHY = {
   wrong: "That password is not right.",
+  code: WRONG_CODE,
   limited: "Too many tries. Wait 15 minutes, then try again.",
 };
 
@@ -52,10 +55,7 @@ export async function confirmAction(
   ).catch(hideRefusal);
   if (result.ok) return { done: true };
   return {
-    error:
-      result.why === "wrong"
-        ? "That code is not right. Wait for the next one in your app and try again."
-        : WHY.limited,
+    error: result.why === "wrong" ? WRONG_CODE : WHY.limited,
   };
 }
 
@@ -65,7 +65,10 @@ export async function renewCodesAction(
 ): Promise<StartState> {
   const result = await renewBackupCodes(
     await signedIn(),
-    String(form.get("password") ?? ""),
+    {
+      password: String(form.get("password") ?? ""),
+      code: String(form.get("code") ?? ""),
+    },
     await headers(),
   ).catch(hideRefusal);
   return result.ok
