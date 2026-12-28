@@ -151,12 +151,12 @@ test.describe("with the mock AI", () => {
     await screen(page, "student-practice-prompt");
     await page
       .getByLabel(/Tell us about your morning/)
-      .fill("I wake up at seven and call 9876543210.");
+      .fill("I wake up at seven and call 0000000000.");
     await page.getByRole("button", { name: "Hand in" }).click();
     await page.getByRole("button", { name: "Show me what is sent" }).click();
     const text = page.getByRole("region", { name: "Text to send" });
     await expect(text).toContainText("I wake up at seven");
-    await expect(text).not.toContainText("9876543210");
+    await expect(text).not.toContainText("0000000000");
     await screen(page, "student-practice-ai-text");
     await page.getByRole("button", { name: "Send it" }).click();
     await expect(

@@ -4,8 +4,9 @@ Update after every part. Newest first.
 
 | Item | Value |
 | --- | --- |
-| Current phase | Phase 2 is in pull request 6 (`phase-2/feedback-loop`). Phase 3 and parts of Phase 4 are being built on `phase-3/learning`. Phase 1 is finished |
-| Next step | The product owner tests and reviews the pull request. Then Phase 2 Part E: deployment and pilot |
+| Current phase | Phase 2 Parts A to D and the preparation of Part E are in draft pull request 6 (`phase-2/feedback-loop`). Phase 3 and parts of Phase 4 are in draft pull request 7 (`phase-3/learning`), which builds on it. Phase 1 is merged |
+| Next step | The product owner tests and merges pull request 6, then 7. Then the rest of Phase 2 Part E: deployment and pilot |
+| Built, not yet tested by the product owner | Lesson material from a PDF or description, quizzes, practice without recordings, growth profile (pull request 7). |
 | Working today | Speaking activities, notes and marks that survive a lost connection, feedback by hand, AI drafts (off by default), student feedback, history, Director progress. From Phase 1: sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
 | Deployed | No |
 | Real data | None, sample data only |
@@ -41,7 +42,32 @@ Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), 
 - [x] Step 5: quizzes: question bank, sets, time limit, saved answers, one try, marking, topics to explain again, questions asked in class
 - [x] Step 6: practice without recordings: four kinds, given or chosen, retry and history, labelled AI feedback on written answers
 - [x] Step 7: growth profile: one timeline by source, similar tasks compared, at most three next steps a teacher can change, numbers only for the Director
-- [ ] Closing checks
+- [x] Closing checks: the whole story in the browser with AI off and with the mock, four protections broken on purpose, Phase 1 and 2 records through the new migrations and back, pictures in `docs/screenshots/phase-3`
+
+| Phase 3 is done when | State |
+| --- | --- |
+| From PDF to approved material to a five-minute quiz to a list of topics to revisit, in one Playwright run | Yes, at phone, tablet and desktop size, with AI off and with the mock AI (`tests/e2e/story.spec.ts`) |
+| No student can obtain an answer key early | Yes, as far as tests can show: not in a page, a refusal, a direct call of a service or anything the browser received. When the check is taken out, a test fails |
+
+Phase 4 is **not** done. Built: Part B without recordings, and Part D without the portfolio. Not built: consent for recordings, storing them, "speak and record", speech to text (Parts A and C). They wait for decisions D3 and D5. The agreed order was a pilot before Phase 4; that was set aside for this work only, and the practice screens should be judged again after the pilot.
+
+## Known limits after Phase 3 and the first parts of Phase 4
+
+- **No real AI provider has been called.** Drafts of material and AI practice feedback were tested with a mock that only cuts up the text it gets. How useful real answers are is unknown.
+- AI practice feedback is checked by a list of words: points about confidence, accent or effort, and scores, are removed. A model can say such a thing in words that are not on the list.
+- A question that is used again in a later quiz may be known, because students see the answers when the first quiz has closed. The bank shows how often a question was used, and the least used come first.
+- Students of one batch can tell each other the questions while a quiz is open. Different sets make that harder, not impossible.
+- "Similar difficulty" is what the teacher wrote on each question. Nobody has measured it.
+- A teacher marks each written answer by hand. AI does not suggest a mark and does not draft questions.
+- The answers of a quiz cannot be corrected after it is published. Close it, correct the question in the bank and make a new quiz.
+- A student without a connection can go on writing in an open quiz, but the clock does not stop, and answers that arrive too late do not count.
+- The numbers 7 of 10, 60 days, 3 questions and 3 next steps are our choice, not an educational standard.
+- A retry of the same practice shows known answers. The profile says so next to the comparison.
+- PDFs are not scanned for viruses, and students can open a PDF that a teacher shares. Text in a scan is not read. Hindi read from a PDF can have letters in the wrong order.
+- Uploaded files are in a folder on the server. Storage in the cloud is not built.
+- The question bank, practice list and growth profile have no search.
+- Students get no message about a new quiz or practice.
+- Everything was tested in Chromium. No real phone, classroom Wi-Fi or screen reader was tried, and nobody but the developer has used these screens.
 
 ## Known limits after Phase 2 Parts A to D
 
@@ -87,6 +113,7 @@ Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), 
 
 ## Log
 
+- 29 December 2026: Preparation of Phase 2 Part E, Phase 3, and parts of Phase 4 built on two branches, not merged.
 - 28 December 2026: Phase 2 Parts A to D built on one branch, not merged.
 - 28 December 2026: Phase 1 finished and merged. Eight phases instead of seven: a Short Video and Story Editor is the new Phase 7.
 - 28 December 2026: Phase 1 Part D built. D2 decided; D3 partly answered: some students are under 18.

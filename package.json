@@ -18,7 +18,7 @@
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
     "screenshots": "tsx scripts/screenshots.ts",
-    "screenshots:app": "SCREENSHOTS=docs/screenshots/phase-2 playwright test activities.spec.ts feedback.spec.ts ai.spec.ts workflow.spec.ts --project=phone-390 --project=desktop",
+    "screenshots:app": "SCREENSHOTS=docs/screenshots/phase-3 playwright test resources.spec.ts quizzes.spec.ts practice.spec.ts growth.spec.ts story.spec.ts --project=phone-390 --project=desktop",
     "ai:check": "tsx scripts/ai-check.ts",
     "env:create": "tsx scripts/create-env.ts",
     "db:up": "docker compose up -d --wait",

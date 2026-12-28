@@ -18,6 +18,10 @@
 - Can a teacher change feedback after the student has read it? Until answered: yes, as a new version with a reason.
 - Real course and batch names. Until answered: only marked sample data.
 - Monthly limit for hosting and AI, and which provider. Until answered: AI is off.
+- When is a topic explained again? Until answered: when fewer than 7 of 10 answers were right.
+- May students see the record of questions they were asked in class? Until answered: no, teachers only.
+- May students themselves send their written practice to an AI? Until answered: only adults, only when AI is switched on, after seeing the text, 5 times a day.
+- Do all teachers of a course share one question bank and one list of practice? Until answered: yes.
 
 ## Open: to ask WellTalk
 

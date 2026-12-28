@@ -280,7 +280,7 @@ describe("AI practice feedback", () => {
     monthlyBudget: 1_000_000_000,
     under18: false,
   };
-  const ANSWER = "I get up at six with Bala and call 9876543210.";
+  const ANSWER = "I get up at six with Bala and call 0000000000.";
   let taskId: string;
   let tryId: string;
   beforeEach(async () => {
@@ -307,7 +307,7 @@ describe("AI practice feedback", () => {
   it("sends what the student saw, without names or numbers, and keeps only points about their words", async () => {
     const { text } = await previewPracticeForAi(asha, tryId, settings);
     expect(text).toContain("I get up at six");
-    expect(text).not.toMatch(/Bala|9876543210|Asha/);
+    expect(text).not.toMatch(/Bala|0000000000|Asha/);
     await expect(
       askPracticeFeedback(asha, tryId, `${text} more`, settings),
     ).rejects.toThrow("has changed");
