@@ -1,0 +1,29 @@
+import type { Route } from "next";
+import type { MenuItem } from "@/components/shell/menu";
+import { can, type Access } from "@/modules/access";
+
+const HOMES = [
+  ["home.director", "/director", "Overview", "Director"],
+  ["home.teacher", "/teacher", "Today", "Teacher"],
+  ["home.student", "/student", "Home", "Student"],
+] as const satisfies [string, Route, string, string][];
+
+/**
+ * One menu for everything a person may do. Someone with several roles sees each home by role name and needs no switch,
+ * because all their permissions always apply.
+ */
+export function menuFor(access: Access): MenuItem[] {
+  const homes = HOMES.filter(([permission]) => can(access, permission));
+  const items: MenuItem[] = homes.map(([, href, label, role]) =>
+    homes.length === 1
+      ? { href, label }
+      : { href, label: `${role} home`, short: role },
+  );
+  if (can(access, "people.read"))
+    items.splice(1, 0, { href: "/people", label: "People" });
+  return [...items, { href: "/account", label: "Account" }];
+}
+
+/** The first of a person's homes: Director, then teacher, then student. */
+export const homeOf = (access: Access): Route =>
+  HOMES.find(([permission]) => can(access, permission))?.[1] ?? "/account";

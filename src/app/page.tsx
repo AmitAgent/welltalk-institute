@@ -1,9 +1,7 @@
-import { PlainPage } from "@/components/shell/plain-page";
+import { redirect } from "next/navigation";
+import { homeOf } from "@/app/menu";
+import { requireAccess } from "@/app/access";
 
-export default function HomePage() {
-  return (
-    <PlainPage title="WellTalk">
-      <p>The foundation is running. Sign-in is not built yet.</p>
-    </PlainPage>
-  );
+export default async function StartPage() {
+  redirect(homeOf(await requireAccess()));
 }

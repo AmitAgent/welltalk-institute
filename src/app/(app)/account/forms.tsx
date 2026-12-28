@@ -1,0 +1,74 @@
+"use client";
+
+import { useActionState } from "react";
+import { renewCodesAction } from "@/app/two-factor/actions";
+import { BackupCodes } from "@/app/two-factor/backup-codes";
+import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+import { PasswordField } from "@/components/ui/password-field";
+import { changePasswordAction } from "./actions";
+
+const FORM = "flex max-w-[32rem] flex-col items-start gap-16 [&>div]:w-full";
+
+export function PasswordForm() {
+  const [state, action, pending] = useActionState(changePasswordAction, {});
+  return (
+    <form action={action} className={FORM}>
+      <PasswordField
+        label="Current password"
+        name="current"
+        autoComplete="current-password"
+        error={state.current}
+      />
+      <PasswordField
+        label="New password"
+        hint="At least 10 characters."
+        name="new"
+        autoComplete="new-password"
+        error={state.next}
+      />
+      <p role="status" className="font-semibold empty:hidden">
+        {state.done &&
+          !pending &&
+          "Password changed. Other devices are signed out."}
+      </p>
+      <Button
+        type="submit"
+        variant="secondary"
+        wide
+        pending={pending && "Saving"}
+      >
+        Change password
+      </Button>
+    </form>
+  );
+}
+
+export function BackupCodesForm() {
+  const [state, action, pending] = useActionState(renewCodesAction, {});
+  if (state.backupCodes)
+    return (
+      <div className={FORM}>
+        <BackupCodes codes={state.backupCodes} />
+      </div>
+    );
+  return (
+    <form action={action} className={FORM}>
+      <p>Two-factor is on. New codes replace all your old ones.</p>
+      <PasswordField
+        label="Your password"
+        name="password"
+        autoComplete="current-password"
+      />
+      <FormError>{state.error}</FormError>
+      <Button
+        type="submit"
+        variant="secondary"
+        wide
+        pending={pending && "Making codes"}
+      >
+        Make new backup codes
+      </Button>
+    </form>
+  );
+}
