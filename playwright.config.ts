@@ -1,20 +1,18 @@
 import { defineConfig } from "@playwright/test";
-import { loadEnvFile, requireSetting } from "./scripts/lib/env";
+import { DEV_PORT, PORT as port, SETTINGS as env } from "./tests/e2e/settings";
 
-loadEnvFile();
-const port = 3105;
-const DEV_PORT = 3106;
-const env = { DATABASE_URL: requireSetting("E2E_DATABASE_URL") };
 const chromium = { browserName: "chromium" } as const;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: { baseURL: `http://127.0.0.1:${port}`, trace: "retain-on-failure" },
   projects: [
     {
       name: "phone-390",
+      testIgnore: "security.spec.ts",
       use: {
         ...chromium,
         viewport: { width: 390, height: 844 },
@@ -23,6 +21,7 @@ export default defineConfig({
     },
     {
       name: "tablet",
+      testIgnore: "security.spec.ts",
       use: { ...chromium, viewport: { width: 820, height: 1180 } },
     },
     {
