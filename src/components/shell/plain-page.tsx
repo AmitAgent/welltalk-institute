@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Logo } from "./app-shell";
 
-/** For pages outside the app shell: start, not found, error, and sign-in later. */
+/** For pages outside the app shell: sign-in, links, not found and error. */
 export const PlainPage = ({
   title,
   children,

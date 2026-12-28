@@ -61,13 +61,17 @@ export function PageHeader({
   after,
   context,
   action,
+  actionAfterMain,
 }: {
   title: string;
   before?: string;
   after?: string;
   /** Right side of the phone's top line, such as the batch. */
   context?: string;
+  /** On phones it sits directly under the red header, so use an outline button. */
   action?: ReactNode;
+  /** Hides the action on phones. The page shows it again below its main task. */
+  actionAfterMain?: boolean;
 }) {
   return (
     <header className="flex flex-col tablet:flex-row tablet:flex-wrap tablet:items-end tablet:justify-between tablet:gap-16 tablet:px-24 tablet:pt-40 desktop:px-40">
@@ -83,7 +87,11 @@ export function PageHeader({
         {after && <p className="tablet:text-ink-muted">{after}</p>}
       </div>
       {action && (
-        <div className="px-16 pt-24 tablet:flex-none tablet:p-0">{action}</div>
+        <div
+          className={`px-16 pt-24 tablet:block tablet:flex-none tablet:p-0 ${actionAfterMain ? "hidden" : ""}`}
+        >
+          {action}
+        </div>
       )}
     </header>
   );

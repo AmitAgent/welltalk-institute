@@ -56,15 +56,27 @@ const TwoColumns = ({ children }: { children: ReactNode }) => (
   <div className="grid gap-40 desktop:grid-cols-2">{children}</div>
 );
 
+const SAMPLE_BATCHES = [
+  { batch: "A", teacher: 1, done: 8, total: 14 },
+  { batch: "B", teacher: 1, done: 12, total: 13 },
+  { batch: "C", teacher: 2, done: 10, total: 12 },
+];
+const sum = (key: "done" | "total") =>
+  SAMPLE_BATCHES.reduce((all, batch) => all + batch[key], 0);
+
 function DirectorHome() {
   return (
     <>
       <PageHeader
         context="Sample data"
         before="This week, 22 to 28 December"
-        title="Feedback is reaching most students"
+        title={`${sum("done")} of ${sum("total")} students have feedback`}
         action={
-          <ButtonLink wide href={preview("/dev/shells/director/students")}>
+          <ButtonLink
+            wide
+            variant="secondary"
+            href={preview("/dev/shells/director/students")}
+          >
             Add student
           </ButtonLink>
         }
@@ -86,11 +98,7 @@ function DirectorHome() {
           }
         >
           <ul className="flex flex-col gap-24 desktop:gap-16">
-            {[
-              { batch: "A", teacher: 1, done: 8, total: 14 },
-              { batch: "B", teacher: 1, done: 12, total: 13 },
-              { batch: "C", teacher: 2, done: 10, total: 12 },
-            ].map(({ batch, teacher, done, total }) => (
+            {SAMPLE_BATCHES.map(({ batch, teacher, done, total }) => (
               <li
                 key={batch}
                 className="grid gap-x-24 gap-y-8 desktop:grid-cols-[13.5rem_1fr] desktop:items-center"
@@ -154,21 +162,23 @@ function DirectorHome() {
 }
 
 function TeacherHome() {
+  const newActivity = (
+    <ButtonLink
+      wide
+      variant="secondary"
+      href={preview("/dev/shells/teacher/activities")}
+    >
+      New activity
+    </ButtonLink>
+  );
   return (
     <>
       <PageHeader
         context="Sample data"
         before="Monday, 28 December"
         title="6 students still need feedback"
-        action={
-          <ButtonLink
-            wide
-            variant="secondary"
-            href={preview("/dev/shells/teacher/activities")}
-          >
-            New activity
-          </ButtonLink>
-        }
+        action={newActivity}
+        actionAfterMain
       />
       <PageBody>
         <section
@@ -194,6 +204,7 @@ function TeacherHome() {
             Continue notes
           </ButtonLink>
         </section>
+        <div className="tablet:hidden">{newActivity}</div>
         <TwoColumns>
           <Section
             title="Drafts to approve"
