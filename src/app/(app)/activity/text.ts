@@ -76,6 +76,9 @@ export const ACTION_TEXT: Record<string, string> = {
   "practice.restored": "Practice restored",
   "practice.assigned": "Practice given to students",
   "practice.unassigned": "Practice taken back",
+  "growth_step.changed": "Suggested next step changed",
+  "growth_step.removed": "Suggested next step removed",
+  "growth_step.restored": "Suggested next step put back",
   "oral_question.recorded": "Question asked in class recorded",
   "oral_question.withdrawn": "Question asked in class struck out",
 };

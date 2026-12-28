@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/states";
 import { dayText } from "@/lib/dates";
 import { listCoursesAndBatches, listPlacesNow } from "@/modules/batches";
 import { PROGRESS_DAYS, readProgress } from "@/modules/evaluations/history";
+import { COUNT_DAYS, readGrowthCounts } from "@/modules/growth";
 import { listPeople } from "@/modules/people";
 import { count, teachersText } from "../batches/text";
 import { statusText } from "../people/text";
@@ -35,6 +36,7 @@ export default async function DirectorHome() {
     (person) => person.needs || person.status !== "active",
   );
   const progress = await readProgress(access);
+  const learning = await readGrowthCounts(access);
   const total = { shared: 0, total: 0 };
   for (const batch of progress.batches.values()) {
     total.shared += batch.shared;
@@ -110,6 +112,23 @@ export default async function DirectorHome() {
                 );
               })}
             </ul>
+          </Section>
+        )}
+        {learning.quizStudents + learning.practiceStudents > 0 && (
+          <Section title={`Quizzes and practice, last ${COUNT_DAYS} days`}>
+            <ul className="divide-y divide-line border-y border-line">
+              <li className="py-12">
+                {count(learning.quizStudents, "student")} took a quiz
+              </li>
+              <li className="py-12">
+                {count(learning.practiceStudents, "student")} practised,{" "}
+                {count(learning.practices, "time")} in all
+              </li>
+            </ul>
+            <p className="text-ink-muted">
+              Only numbers. Answers and results stay with the students and their
+              teachers.
+            </p>
           </Section>
         )}
         {nothing && (

@@ -123,6 +123,12 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | AI practice feedback covers only written answers to speaking prompts, only when the student asks, and after they have seen the text that is sent. At most 5 times a day for each student (`PER_DAY`) | It has its own module and table. The under-18 rule for teacher's notes applies here too. One student cannot use up the budget. 29 December 2026 |
 | AI points without the student's own words, about the person (confidence, accent, effort), or with a score are removed. If none is left, the student is told that there is no feedback | Never a judgement of personality and never a default. 29 December 2026 |
 | Teachers of a student's batches can read what the student handed in, with AI feedback labelled. The student is told so on the page | Assigned practice needs to be seen. 29 December 2026 |
+| The growth profile shows feedback, marks, quiz results, practice and AI practice feedback as separate entries with source and date. Nothing is added up | Product principle. Phase 4 Part D, 29 December 2026 |
+| Next steps come from fixed rules in `src/modules/growth/rules.ts`, without AI: practice a teacher gave, the newest feedback's next step, a topic below 7 of 10 right in its newest quiz, then practice below 7 of 10. At most 3, from the last 60 days | Each reason can be said in one sentence. The numbers are our choice and easy to change. 29 December 2026 |
+| Practising a topic after a quiz ends the suggestion about it | The next quiz has to show whether it helped. 29 December 2026 |
+| A teacher's change or removal belongs to one piece of evidence. New evidence gives a new suggestion | A removal must not hide a later problem. 29 December 2026 |
+| Compared are only: marks for the same type of activity out of the same highest mark, quiz topics of the same difficulty with 3 or more questions, and the same practice on another day | "Compare only similar tasks." Without two such days it says "Not enough evidence yet". 29 December 2026 |
+| Every teacher of a batch the student is in today sees the whole profile, also what came from another batch. The Director sees numbers for the institute only | The approved scope: the student and the teachers of their batches. 29 December 2026 |
 
 ## Assumed: easy to change
 

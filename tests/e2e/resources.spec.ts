@@ -166,7 +166,8 @@ test("material stays readable when the teacher starts a new version", async ({
   await page.getByLabel("Item 1", { exact: true }).fill("Good night");
   await page.getByRole("button", { name: "Save the section" }).click();
   await expect(page.getByText("Good night")).toBeVisible();
-  await expect(page.getByText("Good evening")).toBeVisible();
+  // Only in the published version. Counting also waits for the page that comes back.
+  await expect(page.getByText("Good evening")).toHaveCount(1);
   await expect(page.getByText(/^Students see version 1/)).toBeVisible();
   await screen(page, "material-new-version");
 });

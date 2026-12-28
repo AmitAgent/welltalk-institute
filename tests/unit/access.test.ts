@@ -39,6 +39,7 @@ it("each role has its own home and only the pages it may open", () => {
     "Material",
     "Quizzes",
     "Practice",
+    "My growth",
     "Account",
   ]);
 });

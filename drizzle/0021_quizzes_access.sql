@@ -41,8 +41,10 @@ BEGIN
 END
 $$;--> statement-breakpoint
 CREATE TRIGGER quizzes_published BEFORE UPDATE ON "quizzes" FOR EACH ROW
-  WHEN (OLD.published_at IS NOT NULL AND (OLD.published_at, OLD.batch_id, OLD.minutes, OLD.parts, OLD.title)
-    IS DISTINCT FROM (NEW.published_at, NEW.batch_id, NEW.minutes, NEW.parts, NEW.title))
+  -- Column by column, because PostgreSQL writes a comparison of rows differently after a backup and restore.
+  WHEN (OLD.published_at IS NOT NULL AND (OLD.published_at IS DISTINCT FROM NEW.published_at
+    OR OLD.batch_id IS DISTINCT FROM NEW.batch_id OR OLD.minutes IS DISTINCT FROM NEW.minutes
+    OR OLD.parts IS DISTINCT FROM NEW.parts OR OLD.title IS DISTINCT FROM NEW.title))
   EXECUTE FUNCTION quizzes_keep_published();--> statement-breakpoint
 CREATE FUNCTION quiz_answers_keep_late() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

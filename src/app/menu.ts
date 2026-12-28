@@ -45,6 +45,7 @@ export function menuFor(access: Access): MenuItem[] {
       { href: "/learn", label: mine("Material") },
       { href: "/my-quizzes", label: mine("Quizzes") },
       { href: "/my-practice", label: mine("Practice") },
+      { href: "/growth", label: "My growth" },
     );
   if (can(access, "activity.read"))
     items.push({ href: "/activity", label: "Activity log" });

@@ -36,7 +36,7 @@ export type OwnFeedback = FeedbackWords & {
 };
 
 /** Newest first. Chosen in the query itself, so nothing about anyone else is ever read. */
-async function loadOwn(
+export async function loadShared(
   scope: TenantScope,
   membershipId: string,
 ): Promise<OwnFeedback[]> {
@@ -147,7 +147,7 @@ async function loadOwn(
 export async function listOwnFeedback(access: Access): Promise<OwnFeedback[]> {
   requirePermission(access, "feedback.read_own");
   return getDatabase().withTenant(access.tenantId, (scope) =>
-    loadOwn(scope, access.membershipId),
+    loadShared(scope, access.membershipId),
   );
 }
 

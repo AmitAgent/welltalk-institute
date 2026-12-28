@@ -22,6 +22,7 @@ import {
   learningResources,
   membershipRoles,
   memberships,
+  growthStepChanges,
   oralQuestions,
   practiceAiFeedback,
   practiceAssignments,
@@ -326,6 +327,13 @@ export async function createInstitute(
         topic: "Sample",
         result: "right",
         askedByMembershipId: membershipId,
+      });
+      await tx.insert(growthStepChanges).values({
+        tenantId,
+        membershipId,
+        key: "sample",
+        change: "removed",
+        changedByMembershipId: membershipId,
       });
       const [task] = await tx
         .insert(practiceTasks)

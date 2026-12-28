@@ -69,7 +69,10 @@ const tryOf = (attempt: PracticeAttempt): OwnTry => ({
 });
 
 /** What this student may do today: given to them or their batch, or open to the course of their batch. */
-async function loadOwn(scope: TenantScope, access: Access) {
+async function loadOwn(
+  scope: TenantScope,
+  access: Pick<Access, "membershipId">,
+) {
   const batchIds = await ownBatchIds(scope, access);
   if (batchIds.length === 0) return { tasks: [], assignments: [] };
   const courses = await scope.tx
@@ -99,7 +102,7 @@ async function loadOwn(scope: TenantScope, access: Access) {
 /** Assigned practice comes first, and what was not done yet before the rest. Used by the growth profile too. */
 export async function loadOwnPractice(
   scope: TenantScope,
-  access: Access,
+  access: Pick<Access, "membershipId">,
 ): Promise<OwnPractice> {
   const { tasks, assignments } = await loadOwn(scope, access);
   const attempts = await loadPractised(scope, {

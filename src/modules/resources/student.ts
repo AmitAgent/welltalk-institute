@@ -39,7 +39,10 @@ export type Material = {
 };
 
 /** The batches this person studies in today. */
-export const ownBatchIds = async (scope: TenantScope, access: Access) =>
+export const ownBatchIds = async (
+  scope: TenantScope,
+  access: Pick<Access, "membershipId">,
+) =>
   (
     await loadPlaces(scope, "student", (t) =>
       eq(t.membershipId, access.membershipId),

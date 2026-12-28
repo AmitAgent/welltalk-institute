@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { startTransition, useState, useTransition } from "react";
 import type { Errors } from "@/app/form-state";
 import { useToast } from "@/components/ui/toast";
 
@@ -21,7 +21,8 @@ export function useRun() {
         setErrors(result);
         if (Object.keys(result).length > 0) return;
         if (done) toast(done);
-        then?.();
+        // Together with the new page, so a closing form never shows the old one for a moment.
+        startTransition(() => then?.());
       } catch (error) {
         // Next.js moves to another page by throwing.
         if (String((error as { digest?: string }).digest).startsWith("NEXT_"))

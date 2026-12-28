@@ -96,7 +96,7 @@ async function stateOf(
   return (await hasBudget(scope, settings)) ? "ready" : "over_budget";
 }
 
-async function loadFeedback(
+export async function loadPracticeAi(
   { tenantId, tx }: TenantScope,
   attemptIds: string[],
 ): Promise<Map<string, PracticeAiFeedback>> {
@@ -125,7 +125,8 @@ export async function readPracticeAi(
   settings: AiSettings | null = aiSettings(),
 ): Promise<{ feedback: PracticeAiFeedback | null; state: PracticeAiState }> {
   return getDatabase().withTenant(access.tenantId, async (scope) => ({
-    feedback: (await loadFeedback(scope, [attempt.id])).get(attempt.id) ?? null,
+    feedback:
+      (await loadPracticeAi(scope, [attempt.id])).get(attempt.id) ?? null,
     state:
       attempt.studentId === access.membershipId && attempt.kind === "speaking"
         ? await stateOf(scope, access, attempt, settings)
@@ -196,7 +197,7 @@ export async function askPracticeFeedback(
     access.tenantId,
     async (scope) => {
       const attempt = await requireOwnSpeaking(scope, access, attemptId);
-      if ((await loadFeedback(scope, [attemptId])).size > 0) return null;
+      if ((await loadPracticeAi(scope, [attemptId])).size > 0) return null;
       const state = await stateOf(scope, access, attempt, settings);
       if (state !== "ready") return refuse(SAY[state]);
       const { safe, sent } = await prepare(scope, attempt);

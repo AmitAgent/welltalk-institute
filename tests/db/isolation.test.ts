@@ -270,6 +270,11 @@ describe("writing across institutes", () => {
         [b.tenantId, b.batchId, b.membershipId],
       ],
       [
+        `insert into growth_step_changes (tenant_id, membership_id, key, change, changed_by_membership_id)
+         values ($1, $2, 'x', 'removed', $2)`,
+        [b.tenantId, b.membershipId],
+      ],
+      [
         `insert into practice_tasks (tenant_id, course_id, created_by_membership_id, kind, title, topic, items)
          values ($1, $2, $3, 'grammar', 'x', 'x', '[]')`,
         [b.tenantId, b.courseId, b.membershipId],

@@ -1696,3 +1696,40 @@ export const practiceAiFeedback = pgTable(
     tenantIsolation(),
   ],
 );
+
+/**
+ * What a teacher did with a suggested next step. The suggestions themselves are worked out from the records each time,
+ * so only this is stored. Append-only: the newest row for a key counts.
+ */
+export const growthStepChanges = pgTable(
+  "growth_step_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    /** The student. */
+    membershipId: uuid("membership_id").notNull(),
+    /** What the suggestion rests on, such as "quiz:<id>:<topic>". */
+    key: text("key").notNull(),
+    change: text("change", {
+      enum: ["changed", "removed", "restored"],
+    }).notNull(),
+    /** The teacher's words, when it was changed. */
+    text: text("text"),
+    changedByMembershipId: uuid("changed_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    authorFk("growth_step_changes_student_fk", t, t.membershipId),
+    authorFk("growth_step_changes_by_fk", t, t.changedByMembershipId),
+    index("growth_step_changes_student_idx").on(
+      t.tenantId,
+      t.membershipId,
+      t.createdAt,
+    ),
+    check(
+      "growth_step_changes_change_check",
+      sql`${t.change} in ('changed', 'removed', 'restored') and (${t.change} = 'changed') = (${t.text} is not null)`,
+    ),
+    tenantIsolation(),
+  ],
+);

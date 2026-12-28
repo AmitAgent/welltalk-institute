@@ -169,6 +169,20 @@
       "when": 1798487978995,
       "tag": "0023_practice_access",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798488812565,
+      "tag": "0024_growth_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798488817961,
+      "tag": "0025_growth_steps_access",
+      "breakpoints": true
     }
   ]
 }

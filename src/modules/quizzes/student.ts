@@ -1,7 +1,12 @@
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
-import { quizAnswers, quizAttempts, type QuestionKind } from "@/db/schema";
+import {
+  quizAnswers,
+  quizAttempts,
+  type Difficulty,
+  type QuestionKind,
+} from "@/db/schema";
 import { InputError } from "@/lib/input-error";
 import {
   AccessError,
@@ -60,6 +65,7 @@ export type OwnQuestion = {
 export type OwnAnswers = Record<string, string | number>;
 export type OwnResult = OwnQuestion & {
   topic: string;
+  difficulty: Difficulty;
   answer: string | null;
   outcome: Outcome;
   /** Null while the same question is still open in another quiz. */
@@ -174,6 +180,7 @@ async function resultOf(
     return {
       ...asked(question),
       topic: question.topic,
+      difficulty: question.difficulty,
       answer: isChoice(question.kind)
         ? (question.choices![answer?.choice ?? -1] ?? null)
         : (answer?.text ?? null),
@@ -197,6 +204,45 @@ async function resultOf(
     answers: results,
     tries: own.filter((attempt) => attempt.startedAt).length,
   };
+}
+
+export type ClosedResult = {
+  quizId: string;
+  title: string;
+  at: Date;
+  counts: Tally;
+  answers: Pick<OwnResult, "topic" | "difficulty" | "outcome">[];
+};
+/** One student's results in quizzes that have closed, the newest first. For the growth profile. */
+export async function loadClosedResults(
+  scope: TenantScope,
+  studentId: string,
+  now = new Date(),
+): Promise<ClosedResult[]> {
+  const attempts = await loadAttempts(scope, { studentId });
+  const quizzes = (
+    await loadQuizzes(scope, {
+      ids: [...new Set(attempts.map((attempt) => attempt.quizId))],
+    })
+  ).filter((quiz) => stateAt(quiz, now) === "closed" && !quiz.archived);
+  const results: ClosedResult[] = [];
+  for (const quiz of quizzes) {
+    const own = attempts.filter((attempt) => attempt.quizId === quiz.id);
+    const result = await resultOf(scope, quiz, own, now);
+    if (!result) continue;
+    results.push({
+      quizId: quiz.id,
+      title: quiz.title,
+      at: own.findLast((attempt) => attempt.startedAt)!.startedAt!,
+      counts: result.counts,
+      answers: result.answers.map(({ topic, difficulty, outcome }) => ({
+        topic,
+        difficulty,
+        outcome,
+      })),
+    });
+  }
+  return results.sort((a, b) => b.at.getTime() - a.at.getTime());
 }
 
 export async function readOwnQuiz(
