@@ -23,6 +23,8 @@ services:
       - ./docker/production/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
       - ./scripts/ops:/ops:ro
       - ${BACKUP_FOLDER:?missing in .env.production}:/backups
+      # Only so that the backup can read them.
+      - files:/files:ro
     healthcheck:
       test:
         [
@@ -46,6 +48,7 @@ services:
     read_only: true
     tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
     cap_drop: [ALL]
+    volumes: ["files:/files"]
     # Listed one by one, so the owner's password never reaches the app.
     environment:
       DATABASE_URL: postgresql://welltalk_app:${DB_APP_PASSWORD}@db:5432/welltalk
@@ -53,6 +56,7 @@ services:
       APP_URL: https://${SITE_ADDRESS:?missing in .env.production}
       INSTITUTE_ID: ${INSTITUTE_ID:?missing in .env.production}
       CLIENT_IP_HEADER: x-visitor-address
+      FILES_FOLDER: /files
       TIME_ZONE: ${TIME_ZONE:-Asia/Kolkata}
       AI_TEXT_PROVIDER: ${AI_TEXT_PROVIDER:-off}
       AI_TEXT_BASE_URL: ${AI_TEXT_BASE_URL:-}
@@ -88,4 +92,5 @@ services:
 
 volumes:
   database:
+  files:
   certificates:

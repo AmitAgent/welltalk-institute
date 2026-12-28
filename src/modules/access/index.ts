@@ -18,8 +18,18 @@ const ROLE_PERMISSIONS = {
     "batches.manage",
     "feedback.progress",
   ],
-  teacher: ["home.teacher", "batches.read_assigned", "activities.manage"],
-  student: ["home.student", "batches.read_enrolled", "feedback.read_own"],
+  teacher: [
+    "home.teacher",
+    "batches.read_assigned",
+    "activities.manage",
+    "resources.manage",
+  ],
+  student: [
+    "home.student",
+    "batches.read_enrolled",
+    "feedback.read_own",
+    "resources.read_published",
+  ],
 } as const satisfies Record<Role, readonly string[]>;
 
 export type Permission = (typeof ROLE_PERMISSIONS)[Role][number];

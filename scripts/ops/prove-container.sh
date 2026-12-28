@@ -50,6 +50,20 @@ dc run --rm tools npm run -s db:migrate | grep -q "up to date" || fail "migrate"
 dc run --rm tools npm run -s director:create -- --name "Sample Director" --email director@example.com \
   --institute "Sample institute" >"$work/link"
 grep -q "https://localhost/invitation#" "$work/link" || fail "first Director"
+dc exec -T app sh -c 'mkdir -p /files/proof && echo sample > /files/proof/one' || fail "it cannot keep an uploaded file"
+# The parts that are read from their folder and not packed by the build: PDF writer, Hindi font, PDF reader.
+dc exec -T app node -e '
+  const PDF = require("pdfkit");
+  const pdf = new PDF({ font: "src/assets/fonts/NotoSansDevanagari_400Regular.ttf" });
+  const parts = [];
+  pdf.on("data", (part) => parts.push(part)).on("end", async () => {
+    const reader = await import("/app/node_modules/pdfjs-dist/legacy/build/pdf.mjs");
+    const file = await reader.getDocument({ data: new Uint8Array(Buffer.concat(parts)), verbosity: 0 }).promise;
+    const { items } = await (await file.getPage(1)).getTextContent();
+    process.exit(items.map((item) => item.str).join("").includes("शब्दावली") ? 0 : 1);
+  });
+  pdf.text("शब्दावली").end();' >/dev/null 2>&1 || fail "PDFs cannot be written or read in the image"
+echo "ok  it can keep uploaded files, and write and read a PDF with Hindi"
 echo "ok  one command migrates, one creates the first Director"
 ask "$site/api/health" | grep -q '"ok"' || fail "health"
 ask -D "$work/head" "$site/sign-in" >"$work/page"
@@ -69,6 +83,6 @@ if dc logs app web | grep -q "director@example.com"; then fail "an email is in t
 BACKUP_KEY_PASS=proof scripts/ops/backup-key.sh "$work/key" >/dev/null 2>&1
 cp "$work/key/backup-public.pem" "$work/backups/"
 chmod 644 "$work/backups/backup-public.pem"
-dc exec -T db bash /ops/backup.sh welltalk /backups /backups/backup-public.pem | grep -q "Wrote" || fail "backup"
+dc exec -T db bash /ops/backup.sh welltalk /backups /backups/backup-public.pem /files | grep -q "files.backup" || fail "backup"
 echo "ok  a backup can be made"
 echo "Proved."

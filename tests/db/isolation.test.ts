@@ -210,6 +210,25 @@ describe("writing across institutes", () => {
          values ($1, $2, $3, $4)`,
         [b.tenantId, b.evaluationId, b.noteId, b.membershipId],
       ],
+      [
+        "insert into learning_resources (tenant_id, batch_id, created_by_membership_id, title) values ($1, $2, $3, 'x')",
+        [b.tenantId, b.batchId, b.membershipId],
+      ],
+      [
+        `insert into resource_sources (tenant_id, resource_id, added_by_membership_id, kind, pages)
+         values ($1, $2, $3, 'description', '["x"]')`,
+        [b.tenantId, b.resourceId, b.membershipId],
+      ],
+      [
+        `insert into resource_versions (tenant_id, resource_id, written_by_membership_id, version, sections)
+         values ($1, $2, $3, 2, '[]')`,
+        [b.tenantId, b.resourceId, b.membershipId],
+      ],
+      [
+        `insert into resource_publications (tenant_id, resource_id, version_id, published_by_membership_id)
+         values ($1, $2, $3, $4)`,
+        [b.tenantId, b.resourceId, b.versionId, b.membershipId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

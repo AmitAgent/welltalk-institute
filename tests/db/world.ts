@@ -19,8 +19,12 @@ import {
   feedbackShares,
   feedbackVersions,
   guardianConsents,
+  learningResources,
   membershipRoles,
   memberships,
+  resourcePublications,
+  resourceSources,
+  resourceVersions,
   studentProfiles,
   teacherAssignments,
   tenants,
@@ -49,6 +53,8 @@ export type Institute = {
   participantId: string;
   evaluationId: string;
   noteId: string;
+  resourceId: string;
+  versionId: string;
 };
 
 /** One institute with a row in every tenant table. */
@@ -62,6 +68,8 @@ export async function createInstitute(
   let participantId = "";
   let evaluationId = "";
   let noteId = "";
+  let resourceId = "";
+  let versionId = "";
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -195,6 +203,43 @@ export async function createInstitute(
         feedbackVersionId: version!.id,
         sharedByMembershipId: membershipId,
       });
+      const [resource] = await tx
+        .insert(learningResources)
+        .values({
+          tenantId,
+          batchId,
+          title: "Sample material",
+          createdByMembershipId: membershipId,
+        })
+        .returning();
+      resourceId = resource!.id;
+      await tx.insert(resourceSources).values({
+        tenantId,
+        resourceId,
+        kind: "description",
+        pages: ["Sample lesson"],
+        addedByMembershipId: membershipId,
+      });
+      const [material] = await tx
+        .insert(resourceVersions)
+        .values({
+          tenantId,
+          resourceId,
+          version: 1,
+          status: "approved",
+          sections: [],
+          writtenByMembershipId: membershipId,
+          decidedByMembershipId: membershipId,
+          decidedAt: new Date(),
+        })
+        .returning();
+      versionId = material!.id;
+      await tx.insert(resourcePublications).values({
+        tenantId,
+        resourceId,
+        versionId,
+        publishedByMembershipId: membershipId,
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -214,6 +259,8 @@ export async function createInstitute(
     participantId,
     evaluationId,
     noteId,
+    resourceId,
+    versionId,
   };
 }
 

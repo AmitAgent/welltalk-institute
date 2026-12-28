@@ -46,6 +46,17 @@ export const ACTION_TEXT: Record<string, string> = {
   "feedback.shared": "Feedback approved and shared",
   "feedback.corrected": "Shared feedback changed",
   "feedback.rejected": "Feedback draft rejected",
+  "resource.created": "Lesson material added",
+  "resource.changed": "Lesson material renamed",
+  "resource.source_added": "Description or PDF added to material",
+  "resource.drafted": "New version of material started",
+  "resource.ai_drafted": "Part of material asked from AI",
+  "resource.approved": "Material approved",
+  "resource.discarded": "Draft of material discarded",
+  "resource.published": "Material published to a batch",
+  "resource.unpublished": "Material taken away from students",
+  "resource.archived": "Material archived",
+  "resource.restored": "Material restored",
 };
 
 const FIELD_TEXT: Record<string, string> = {

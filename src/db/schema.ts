@@ -963,3 +963,205 @@ export const feedbackAiDetails = pgTable(
     tenantIsolation(),
   ],
 );
+
+/**
+ * Lesson material for one batch. Every teacher of the batch shares it. Students see only the published version.
+ */
+export const learningResources = pgTable(
+  "learning_resources",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    title: text("title").notNull(),
+    /** In the teacher's own words, such as "Beginners". */
+    level: text("level"),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("learning_resources_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "learning_resources_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("learning_resources_created_by_fk", t, t.createdByMembershipId),
+    index("learning_resources_batch_idx").on(t.tenantId, t.batchId),
+    tenantIsolation(),
+  ],
+);
+
+/** What the material is made from: the teacher's description or the text of a PDF. Never changed, only added to. */
+export const resourceSources = pgTable(
+  "resource_sources",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    kind: text("kind", { enum: ["description", "pdf"] }).notNull(),
+    /** One text for each page. A description is one page. */
+    pages: jsonb("pages").$type<string[]>().notNull(),
+    fileName: text("file_name"),
+    /** Where the file store keeps it. Never shown to anyone. */
+    fileKey: text("file_key"),
+    fileSize: integer("file_size"),
+    addedByMembershipId: uuid("added_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("resource_sources_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("resource_sources_resource_key").on(t.tenantId, t.id, t.resourceId),
+    foreignKey({
+      name: "resource_sources_resource_fk",
+      columns: [t.tenantId, t.resourceId],
+      foreignColumns: [learningResources.tenantId, learningResources.id],
+    }),
+    authorFk("resource_sources_added_by_fk", t, t.addedByMembershipId),
+    index("resource_sources_resource_idx").on(t.tenantId, t.resourceId),
+    check(
+      "resource_sources_kind_check",
+      sql`(${t.kind} = 'pdf' and ${t.fileName} is not null and ${t.fileKey} is not null and ${t.fileSize} is not null)
+        or (${t.kind} = 'description' and ${t.fileName} is null and ${t.fileKey} is null and ${t.fileSize} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const SECTION_KINDS = [
+  "notes",
+  "vocabulary",
+  "grammar",
+  "speaking",
+  "role_play",
+  "debate",
+  "interview",
+  "storytelling",
+  "real_life",
+] as const;
+export type SectionKind = (typeof SECTION_KINDS)[number];
+export type ResourceItem = {
+  id: string;
+  text: string;
+  /** A meaning, an example or a hint. */
+  more: string;
+  by: "teacher" | "ai";
+  /** Where it comes from. Always set for an item that AI wrote. */
+  place: { sourceId: string; page: number; quote: string } | null;
+};
+export type ResourceSection = {
+  key: string;
+  kind: SectionKind;
+  title: string;
+  /** Goes up with every change, so two teachers do not overwrite each other. */
+  rev: number;
+  items: ResourceItem[];
+  /** What AI wrote without a true source. For teachers only. */
+  removed: { text: string; why: string }[];
+  ai: { model: string; promptVersion: string } | null;
+};
+
+/** A draft may change. Once approved, its words are fixed; the migration adds the trigger. */
+export const resourceVersions = pgTable(
+  "resource_versions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    version: integer("version").notNull(),
+    status: text("status", { enum: ["draft", "approved", "discarded"] })
+      .notNull()
+      .default("draft"),
+    sections: jsonb("sections").$type<ResourceSection[]>().notNull(),
+    writtenByMembershipId: uuid("written_by_membership_id").notNull(),
+    decidedByMembershipId: uuid("decided_by_membership_id"),
+    decidedAt: moment("decided_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("resource_versions_version_key").on(
+      t.tenantId,
+      t.resourceId,
+      t.version,
+    ),
+    // `resource_publications` points at this with the word "approved", so nothing else can be published.
+    unique("resource_versions_status_key").on(
+      t.tenantId,
+      t.id,
+      t.resourceId,
+      t.status,
+    ),
+    uniqueIndex("resource_versions_one_draft_key")
+      .on(t.tenantId, t.resourceId)
+      .where(sql`${t.status} = 'draft'`),
+    foreignKey({
+      name: "resource_versions_resource_fk",
+      columns: [t.tenantId, t.resourceId],
+      foreignColumns: [learningResources.tenantId, learningResources.id],
+    }),
+    authorFk("resource_versions_written_by_fk", t, t.writtenByMembershipId),
+    authorFk("resource_versions_decided_by_fk", t, t.decidedByMembershipId),
+    check(
+      "resource_versions_status_check",
+      sql`${t.status} in ('draft', 'approved', 'discarded')`,
+    ),
+    check(
+      "resource_versions_decided_check",
+      sql`(${t.status} = 'draft') = (${t.decidedAt} is null) and (${t.decidedAt} is null) = (${t.decidedByMembershipId} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** What students of the batch can read. One at a time for each resource; ended ones stay as history. */
+export const resourcePublications = pgTable(
+  "resource_publications",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    versionId: uuid("version_id").notNull(),
+    /** Always "approved". It is part of the link to the version, so the database refuses a draft. */
+    versionStatus: text("version_status", { enum: ["approved"] })
+      .notNull()
+      .default("approved"),
+    /** The PDF students may open too, when the teacher chose it. */
+    fileSourceId: uuid("file_source_id"),
+    publishedByMembershipId: uuid("published_by_membership_id").notNull(),
+    publishedAt: moment("published_at").notNull().defaultNow(),
+    endedAt: moment("ended_at"),
+  },
+  (t) => [
+    foreignKey({
+      name: "resource_publications_version_fk",
+      columns: [t.tenantId, t.versionId, t.resourceId, t.versionStatus],
+      foreignColumns: [
+        resourceVersions.tenantId,
+        resourceVersions.id,
+        resourceVersions.resourceId,
+        resourceVersions.status,
+      ],
+    }),
+    foreignKey({
+      name: "resource_publications_file_fk",
+      columns: [t.tenantId, t.fileSourceId, t.resourceId],
+      foreignColumns: [
+        resourceSources.tenantId,
+        resourceSources.id,
+        resourceSources.resourceId,
+      ],
+    }),
+    authorFk("resource_publications_by_fk", t, t.publishedByMembershipId),
+    uniqueIndex("resource_publications_one_key")
+      .on(t.tenantId, t.resourceId)
+      .where(sql`${t.endedAt} is null`),
+    check(
+      "resource_publications_status_check",
+      sql`${t.versionStatus} = 'approved'`,
+    ),
+    tenantIsolation(),
+  ],
+);

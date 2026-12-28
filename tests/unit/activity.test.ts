@@ -31,6 +31,20 @@ it("every action the code writes has words on the activity screen", () => {
   ])
     written.add(`activity.${action}`);
   for (const action of [
+    "created",
+    "changed",
+    "source_added",
+    "drafted",
+    "ai_drafted",
+    "approved",
+    "discarded",
+    "published",
+    "unpublished",
+    "archived",
+    "restored",
+  ])
+    written.add(`resource.${action}`);
+  for (const action of [
     "enrollment.moved",
     "consent.given",
     "consent.withdrawn",

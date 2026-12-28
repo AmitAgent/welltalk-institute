@@ -12,7 +12,7 @@ type FieldProps = {
 };
 
 const CONTROL =
-  "w-full rounded-control drawn-line bg-surface px-12 text-16 text-ink placeholder:text-ink-muted disabled:bg-line disabled:text-ink-muted";
+  "w-full rounded-control drawn-line bg-surface px-12 text-16 text-ink placeholder:text-ink-muted [&[type=file]]:py-12 disabled:bg-line disabled:text-ink-muted";
 const border = (error?: string) =>
   error ? "border-error" : "border-control-line";
 

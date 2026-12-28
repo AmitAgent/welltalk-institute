@@ -101,6 +101,12 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | A deployed database is never rolled back by a migration's undo file. The way back is the last backup, in a new database | An undo file can delete records. 29 December 2026 |
 | Every page is made for one request, and scripts run only with that request's nonce | A strict security header needs it. 29 December 2026 |
 
+| Uploaded files sit behind one small interface (`src/modules/files/store.ts`): a private folder now, a service that speaks S3 later. They go out only through our own address, which works for one signed-in person and 5 minutes, and asks again whether they may | Asked for by the product owner, 29 December 2026. The S3 version is not built: it needs an account |
+| `pdfjs-dist` reads the text of a PDF, in its own thread with limits on time (15 seconds), memory, size (10 MB) and pages (60) | Mozilla's reader, kept up to date, and nothing from the file is run. A file made to do harm is stopped with its thread. Phase 3 Part A, 29 December 2026 |
+| `pdfkit` writes PDFs, with the font Noto Sans Devanagari (Open Font License) kept in `src/assets/fonts` | It joins Hindi letters correctly and needs no browser on the server. Phase 3 Part A, 29 December 2026 |
+| Lesson material belongs to one batch and is shared by its teachers, like activities. The Director does not see it, unless they teach the batch | The rule for activities. Phase 3 Part A, 29 December 2026 |
+| Material has versions. An approved version never changes, and the database refuses to publish any other. Students get the PDF itself only when the teacher ticks it | The same rule as for feedback. A PDF can be under copyright or hold more than the lesson. Phase 3 Part A, 29 December 2026 |
+
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.

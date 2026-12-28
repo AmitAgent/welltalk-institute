@@ -29,9 +29,17 @@ export function menuFor(access: Access): MenuItem[] {
     );
   // After the teacher's home.
   if (can(access, "activities.manage"))
-    items.splice(items.findIndex((item) => item.href === "/teacher") + 1, 0, {
-      href: "/activities",
-      label: "Activities",
+    items.splice(
+      items.findIndex((item) => item.href === "/teacher") + 1,
+      0,
+      { href: "/activities", label: "Activities" },
+      { href: "/resources", label: "Material" },
+    );
+  // After the student's home.
+  if (can(access, "resources.read_published"))
+    items.push({
+      href: "/learn",
+      label: homes.length === 1 ? "Material" : "My material",
     });
   if (can(access, "activity.read"))
     items.push({ href: "/activity", label: "Activity log" });

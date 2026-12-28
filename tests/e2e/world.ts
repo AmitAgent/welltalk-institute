@@ -14,6 +14,14 @@ import { createActivity, setActivityStatus } from "@/modules/activities";
 import { readNotes, saveNote } from "@/modules/evaluations/notes";
 import { addPlaces, createBatch, createCourse } from "@/modules/batches";
 import { createPerson } from "@/modules/people";
+import {
+  approveVersion,
+  createResource,
+  publish,
+  readResource,
+  saveSection,
+  stateOf,
+} from "@/modules/resources";
 import { takePicture } from "../../scripts/lib/picture";
 import { totpFrom } from "../totp";
 import { SETTINGS } from "./settings";
@@ -172,6 +180,32 @@ export async function addNote(
   );
   if (!result.ok) throw new Error("The note was not saved.");
   return result.saved.evaluationId!;
+}
+
+/** Published for the batch: one section with these items. Returns the id. */
+export async function addMaterial(
+  teacher: { id: string; name: string },
+  batchId: string,
+  title: string,
+  items: { text: string; more: string }[],
+) {
+  const access = accessOf(teacher, "teacher");
+  const id = await createResource(access, batchId, {
+    title,
+    level: "",
+    description: "",
+  });
+  await saveSection(access, id, {
+    key: null,
+    rev: 0,
+    kind: "vocabulary",
+    title: "Words",
+    items,
+  });
+  const { versions } = await readResource(access, id);
+  await approveVersion(access, id, stateOf(versions[0]!.sections));
+  await publish(access, id, { withFile: false });
+  return id;
 }
 
 export type Login = {

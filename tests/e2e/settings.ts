@@ -14,6 +14,8 @@ export const SETTINGS = {
   INSTITUTE_ID: "00000000-0000-4000-8000-00000000e2e0",
   CLIENT_IP_HEADER: "x-client-ip",
   AI_TEXT_PROVIDER: "off",
+  /** Uploaded in tests. Git ignores it, and Playwright empties it before each run. */
+  FILES_FOLDER: "test-results/files",
 };
 export const AI_SETTINGS = {
   ...SETTINGS,

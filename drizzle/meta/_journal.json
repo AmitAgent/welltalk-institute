@@ -120,6 +120,20 @@
       "when": 1798482440565,
       "tag": "0016_show_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798485801103,
+      "tag": "0017_learning_resources",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798485801655,
+      "tag": "0018_learning_resources_access",
+      "breakpoints": true
     }
   ]
 }

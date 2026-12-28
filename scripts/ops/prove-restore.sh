@@ -35,13 +35,19 @@ inside=/tmp/welltalk-proof-$$
 docker exec "$db" mkdir -p "$inside"
 docker cp -q scripts/ops/. "$db:$inside"
 docker cp -q "$work/backup-public.pem" "$db:$inside/key.pem"
-docker exec "$db" bash -c "chown -R postgres $inside; bash $inside/backup.sh $source $inside $inside/key.pem" >/dev/null
+# Two sample files, one of them not text, stand for the uploaded ones.
+mkdir -p "$work/files/one"
+printf '%%PDF- sample file' >"$work/files/one/a"
+head -c 300000 /dev/urandom >"$work/files/one/b"
+docker cp -q "$work/files" "$db:$inside/uploads"
+docker exec "$db" bash -c "chown -R postgres $inside; bash $inside/backup.sh $source $inside $inside/key.pem $inside/uploads" >/dev/null
 docker exec "$db" psql -XqU postgres -d "$source" -f "$inside/fingerprint.sql" | sort >"$work/before"
-docker exec "$db" bash -c "cat $inside/welltalk-*.backup" >"$work/one.backup"
+docker exec "$db" bash -c "cat $inside/welltalk-*-files.backup" >"$work/files.backup"
+docker exec "$db" bash -c "rm $inside/welltalk-*-files.backup; cat $inside/welltalk-*.backup" >"$work/one.backup"
 docker exec "$db" rm -r "$inside"
 
 restore() { docker exec "$new" bash /ops/restore.sh "$@"; }
-if grep -aqE 'sample|example\.com|CREATE TABLE' "$work/one.backup"; then
+if cat "$work/one.backup" "$work/files.backup" | grep -aqE 'sample|example\.com|CREATE TABLE'; then
   echo "FAILED: the backup can be read without the key." >&2
   exit 1
 fi
@@ -74,4 +80,12 @@ rows=$(grep '^[a-z_.]*|[0-9]*|[0-9a-f]\{32\}$' "$work/after" | awk -F'|' '{ rows
 echo "ok  restored and compared: $rows, and every rule, right, trigger and constraint"
 must_refuse /work/one.backup /work/backup-private.pem welltalk
 echo "ok  a database that is not empty is refused"
+docker exec "$new" bash -c 'mkdir /tmp/files && bash /ops/restore-files.sh /work/files.backup /work/backup-private.pem /tmp/files' >/dev/null
+docker cp -q "$new:/tmp/files" "$work/files-after"
+diff -r "$work/files" "$work/files-after" || { echo "FAILED: the files are different." >&2; exit 1; }
+if docker exec "$new" bash /ops/restore-files.sh /work/files.backup /work/backup-private.pem /tmp/files 2>/dev/null; then
+  echo "FAILED: a full folder should have been refused." >&2
+  exit 1
+fi
+echo "ok  uploaded files restored, the same byte for byte"
 echo "Proved in $((SECONDS - started)) seconds."
