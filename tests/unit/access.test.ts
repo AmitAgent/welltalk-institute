@@ -23,6 +23,7 @@ it("each role has its own home and only the pages it may open", () => {
     "Overview",
     "Batches",
     "People",
+    "Activity log",
     "Account",
   ]);
   expect(labels(["teacher"])).toEqual(["Today", "Account"]);
@@ -35,6 +36,7 @@ it("several roles add up", () => {
     "Batches",
     "People",
     "Teacher home",
+    "Activity log",
     "Account",
   ]);
   const both = access(["teacher", "student"]);

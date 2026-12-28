@@ -27,6 +27,8 @@ export function menuFor(access: Access): MenuItem[] {
       { href: "/batches", label: "Batches" },
       { href: "/people", label: "People" },
     );
+  if (can(access, "activity.read"))
+    items.push({ href: "/activity", label: "Activity log" });
   return [...items, { href: "/account", label: "Account" }];
 }
 

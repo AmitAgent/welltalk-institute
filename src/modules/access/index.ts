@@ -11,6 +11,7 @@ const ROLE_PERMISSIONS = {
     "people.invite",
     "people.reset_password",
     "people.change_access",
+    "activity.read",
     "consents.read",
     "consents.manage",
     "batches.read",
