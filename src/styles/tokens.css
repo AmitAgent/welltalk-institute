@@ -1,0 +1,66 @@
+/*
+ * The only file that may contain a raw colour. Values and names come from docs/DESIGN.md; tests/unit/design.test.ts
+ * checks that they match. `initial` removes Tailwind's own values, so nothing outside the design can be used.
+ */
+@theme static {
+  --color-*: initial;
+  --color-brand: #e00b0b;
+  --color-brand-link: #b80c0c;
+  --color-brand-link-hover: #8f0a0a;
+  --color-brand-soft: #ffe4e0;
+  --color-indigo: #3b3f8f;
+  --color-indigo-soft: #d3d5ec;
+  --color-ink: #1f1a1a;
+  --color-ink-muted: #5f5858;
+  --color-line: #eadfdd;
+  --color-control-line: #8c8080;
+  --color-paper: #fffbfa;
+  --color-surface: #ffffff;
+  --color-error: #8a4b00;
+
+  --font-*: initial;
+  --font-text:
+    "Inter Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  --font-heading:
+    "Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+
+  /* 14, 16, 18, 22, 28, 32, 40 */
+  --text-*: initial;
+  --text-14: 0.875rem;
+  --text-14--line-height: 1.45;
+  --text-16: 1rem;
+  --text-16--line-height: 1.5;
+  --text-18: 1.125rem;
+  --text-18--line-height: 1.45;
+  --text-22: 1.375rem;
+  --text-22--line-height: 1.25;
+  --text-28: 1.75rem;
+  --text-28--line-height: 1.15;
+  --text-32: 2rem;
+  --text-32--line-height: 1.12;
+  --text-40: 2.5rem;
+  --text-40--line-height: 1.1;
+
+  /* 4, 8, 12, 16, 24, 40, then heights a finger can hit */
+  --spacing: initial;
+  --spacing-0: 0px;
+  --spacing-4: 0.25rem;
+  --spacing-8: 0.5rem;
+  --spacing-12: 0.75rem;
+  --spacing-16: 1rem;
+  --spacing-24: 1.5rem;
+  --spacing-40: 2.5rem;
+  --spacing-tap: 2.75rem;
+  --spacing-control: 3rem;
+  --spacing-control-large: 3.5rem;
+  --spacing-menu: 13.5rem;
+
+  --radius-*: initial;
+  --radius-control: 0.625rem;
+  --radius-panel: 0.875rem;
+
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 48rem;
+  --breakpoint-desktop: 64rem;
+}

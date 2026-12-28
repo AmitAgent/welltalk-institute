@@ -17,6 +17,7 @@
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
+    "screenshots": "tsx scripts/screenshots.ts",
     "env:create": "tsx scripts/create-env.ts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose stop",
@@ -28,6 +29,10 @@
     "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@fontsource-variable/anek-devanagari": "6.0.0",
+    "@fontsource-variable/anek-latin": "6.0.1",
+    "@fontsource-variable/inter": "6.0.1",
+    "@fontsource-variable/noto-sans-devanagari": "6.0.0",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "pg": "8.23.1",
@@ -36,7 +41,9 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "22.20.8",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
@@ -46,6 +53,7 @@
     "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "10.2.0",
     "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

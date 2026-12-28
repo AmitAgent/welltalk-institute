@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/anek-latin";
+@import "@fontsource-variable/anek-devanagari";
+@import "@fontsource-variable/noto-sans-devanagari";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    /* Keeps a focused control clear of the phone's bottom bar. */
+    scroll-padding-block: var(--spacing-24) 6rem;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-text);
+    font-size: var(--text-16);
+    line-height: var(--text-16--line-height);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+  strong {
+    font-weight: 600;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* A text link. Menus, rows and buttons style themselves. */
+@utility link {
+  color: var(--color-brand-link);
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+  &:hover {
+    color: var(--color-brand-link-hover);
+  }
+}
+
+/* Not named "outline-...": Tailwind would also read that as an outline colour and spoil the focus ring.
+   1.5 px reads as a drawn outline without looking heavy. */
+@utility drawn-line {
+  border-width: 1.5px;
+}
+
+@utility animate-appear {
+  animation: appear 160ms ease-out;
+}
+@utility animate-wait {
+  animation: wait 1.6s ease-in-out infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes wait {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
