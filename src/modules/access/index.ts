@@ -6,6 +6,7 @@ const ROLE_PERMISSIONS = {
     "home.director",
     "people.read",
     "people.create",
+    "people.edit",
     "people.invite",
     "people.reset_password",
     "people.change_access",

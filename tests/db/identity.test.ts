@@ -12,8 +12,7 @@ import {
   users,
   type Role,
 } from "@/db/schema";
-import type { Access } from "@/modules/access";
-import { resolveAccess } from "@/modules/access/resolve";
+import { buildAccess, type Access } from "@/modules/access";
 import {
   changePassword,
   confirmTwoFactor,
@@ -38,49 +37,26 @@ import {
   restoreAccess,
 } from "@/modules/people";
 import { totpFrom } from "../totp";
+import {
+  accessWith,
+  cookieFor,
+  from,
+  joinAs,
+  newEmail,
+  NEW_PASSWORD,
+  PASSWORD,
+  sessionsOf,
+  tokenOf,
+} from "./logins";
 import { createInstitute, ownerUrl } from "./world";
 
 const tenantId = process.env.INSTITUTE_ID!;
-const PASSWORD = "a long sample password";
-const NEW_PASSWORD = "another sample password";
 let owner: AppDatabase;
 let director: Access;
 
-/** Each request comes from its own address, so the loose limit never meets the strict one by accident. */
-const from = (cookie = "", address: string = randomUUID()) =>
-  new Headers({ "x-client-ip": address, cookie });
-const tokenOf = (link: { url: string } | null) =>
-  new URL(link!.url).hash.slice(1);
 const hashOf = (token: string) =>
   createHash("sha256").update(token).digest("hex");
-const newEmail = () => `${randomUUID()}@example.com`;
-
-/** The library's own answer holds the cookies a browser would keep. */
-async function cookieFor(email: string, password = PASSWORD) {
-  const { headers } = await getAuth().api.signInEmail({
-    body: { email, password },
-    headers: from(),
-    returnHeaders: true,
-  });
-  return headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
-}
-const accessWith = (cookie: string) => resolveAccess(from(cookie));
-
-async function join(roles: Role[] = ["student"]) {
-  const email = newEmail();
-  const { id, link } = await createPerson(director, {
-    name: "Sample Person",
-    email,
-    roles,
-  });
-  expect(
-    await redeemLink("invitation", tokenOf(link), PASSWORD, from()),
-  ).toEqual({ ok: true, email });
-  return { id, email };
-}
+const join = (roles?: Role[]) => joinAs(director, roles);
 
 const audited = async (id: string) =>
   getDatabase().withTenant(tenantId, async ({ tx }) => {
@@ -132,27 +108,12 @@ beforeAll(async () => {
   director = {
     ...locked,
     needsTwoFactor: false,
-    permissions: new Set([
-      "home.director",
-      "people.read",
-      "people.create",
-      "people.invite",
-      "people.reset_password",
-      "people.change_access",
-    ]),
+    permissions: buildAccess({ ...locked, twoFactorEnabled: true }).permissions,
   };
 });
 afterAll(async () => {
   await Promise.all([owner?.close(), getDatabase().close()]);
 });
-
-const sessionsOf = async (userId: string) =>
-  (
-    await getDatabase()
-      .logins.select()
-      .from(sessions)
-      .where(eq(sessions.userId, userId))
-  ).length;
 
 describe("the first Director", () => {
   it("cannot be created twice", async () => {
@@ -314,28 +275,7 @@ describe("invitations", () => {
 });
 
 describe("people", () => {
-  it("can have a record and no login without an email, and be invited later", async () => {
-    const { id, link } = await createPerson(director, {
-      name: "Sample Student",
-      email: "",
-      roles: ["student"],
-    });
-    expect(link).toBeNull();
-    expect(await readPerson(director, id)).toMatchObject({
-      email: null,
-      status: "no_login",
-    });
-    await expect(createInvitation(director, id)).rejects.toThrow(/email/);
-    await createInvitation(director, id, newEmail());
-    expect((await readPerson(director, id)).status).toBe("invited");
-    expect(await audited(id)).toEqual([
-      "person.created",
-      "person.changed",
-      "invitation.created",
-    ]);
-  });
-
-  it("have one email each, and a Director must have one", async () => {
+  it("have one email each, and must have one", async () => {
     const { email } = await join();
     await expect(
       createPerson(director, {
@@ -343,10 +283,10 @@ describe("people", () => {
         email: email.toUpperCase(),
         roles: ["student"],
       }),
-    ).rejects.toThrow(/already uses this email/);
+    ).rejects.toThrow(/already in use/);
     await expect(
-      createPerson(director, { name: "D", email: "", roles: ["director"] }),
-    ).rejects.toThrow(/needs an email/);
+      createPerson(director, { name: "D", email: "", roles: ["student"] }),
+    ).rejects.toThrow(/Enter an email/);
   });
 
   it("in another institute are not found", async () => {
@@ -374,7 +314,7 @@ describe("people", () => {
       expect(access.roles).toEqual([role]);
       await expect(readPerson(access, target.id)).rejects.toThrow("not_found");
       await expect(listPeople(access)).rejects.toThrow("forbidden");
-      const input = { name: "X", email: "", roles: ["student"] };
+      const input = { name: "X", email: newEmail(), roles: ["student"] };
       await expect(createPerson(access, input)).rejects.toThrow("forbidden");
       for (const work of [
         createInvitation,

@@ -37,12 +37,11 @@ export type Institute = {
 };
 
 /** One institute with a row in every tenant table. */
-export async function createInstitute(url = ownerUrl()): Promise<Institute> {
-  const [tenantId, userId, membershipId] = [
-    randomUUID(),
-    randomUUID(),
-    randomUUID(),
-  ];
+export async function createInstitute(
+  url = ownerUrl(),
+  tenantId: string = randomUUID(),
+): Promise<Institute> {
+  const [userId, membershipId] = [randomUUID(), randomUUID()];
   let batchId = "";
   const owner = createDatabase(url, 1);
   try {

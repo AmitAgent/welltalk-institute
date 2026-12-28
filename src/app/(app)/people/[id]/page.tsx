@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { hideRefusal, requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { PersonRow, RowList } from "@/components/ui/person-row";
 import { placesOfPerson, type Place } from "@/modules/batches";
 import { readPerson } from "@/modules/people";
@@ -52,7 +53,15 @@ export default async function PersonPage({
   const active = person.status === "active";
   return (
     <>
-      <PageHeader title={person.name} after={rolesText(person.roles)} />
+      <PageHeader
+        title={person.name}
+        after={rolesText(person.roles)}
+        action={
+          <ButtonLink wide variant="secondary" href={`/people/${id}/edit`}>
+            Edit
+          </ButtonLink>
+        }
+      />
       <PageBody>
         <Section title="Sign-in">
           <p>
@@ -63,7 +72,6 @@ export default async function PersonPage({
           {!active && !removed && (
             <InvitationForm
               id={person.id}
-              needsEmail={!person.email}
               again={person.status !== "no_login"}
             />
           )}
