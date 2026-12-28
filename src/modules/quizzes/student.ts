@@ -90,7 +90,13 @@ const asked = ({ id, kind, prompt, choices }: OwnQuestion): OwnQuestion => ({
   choices,
 });
 
-function describe(quiz: Quiz, own: Attempt[], now: Date): OwnQuiz {
+function describe(
+  quiz: Quiz,
+  own: Attempt[],
+  now: Date,
+  /** False when they tried it and have left the batch since: then nothing new can begin. */
+  inBatch: boolean,
+): OwnQuiz {
   const last = own.at(-1);
   const state = stateAt(quiz, now);
   return {
@@ -108,7 +114,9 @@ function describe(quiz: Quiz, own: Attempt[], now: Date): OwnQuiz {
         : state === "upcoming"
           ? "upcoming"
           : !last?.startedAt
-            ? "can_start"
+            ? inBatch
+              ? "can_start"
+              : "done"
             : isFinished(last, now)
               ? "done"
               : "writing",
@@ -143,12 +151,13 @@ export async function listOwnQuizzes(
 ): Promise<OwnQuiz[]> {
   requirePermission(access, "quizzes.take");
   return getDatabase().withTenant(access.tenantId, async (scope) => {
-    const { quizzes, attempts } = await loadOwn(scope, access);
+    const { quizzes, attempts, current } = await loadOwn(scope, access);
     return quizzes.map((quiz) =>
       describe(
         quiz,
         attempts.filter((attempt) => attempt.quizId === quiz.id),
         now,
+        current.has(quiz.id),
       ),
     );
   });
@@ -176,7 +185,6 @@ async function resultOf(
     const answer = answers.get(spot(last.id, question.id));
     const mark = marks.get(spot(last.id, question.id));
     const wait = hidden.has(question.id);
-    const outcome = outcomeOf(question, key, answer, mark?.result);
     return {
       ...asked(question),
       topic: question.topic,
@@ -184,8 +192,10 @@ async function resultOf(
       answer: isChoice(question.kind)
         ? (question.choices![answer?.choice ?? -1] ?? null)
         : (answer?.text ?? null),
-      // "Right" or "wrong" would give the answer away too.
-      outcome: wait && isChoice(question.kind) ? "waiting" : outcome,
+      // "Right" or "wrong" would give the answer away too, and so can a teacher's comment.
+      outcome: wait
+        ? "waiting"
+        : outcomeOf(question, key, answer, mark?.result),
       key: wait
         ? null
         : {
@@ -195,8 +205,8 @@ async function resultOf(
                 : question.choices![key.correct]!,
             explanation: key.explanation,
           },
-      comment: mark?.comment ?? "",
-      markedBy: mark?.by ?? null,
+      comment: wait ? "" : (mark?.comment ?? ""),
+      markedBy: wait ? null : (mark?.by ?? null),
     };
   });
   return {
@@ -252,11 +262,11 @@ export async function readOwnQuiz(
 ): Promise<OwnQuizPage> {
   if (!can(access, "quizzes.take")) throw new AccessError("not_found");
   return getDatabase().withTenant(access.tenantId, async (scope) => {
-    const { quizzes, attempts } = await loadOwn(scope, access);
+    const { quizzes, attempts, current } = await loadOwn(scope, access);
     const quiz = quizzes.find((one) => one.id === id);
     if (!quiz) throw new AccessError("not_found");
     const own = attempts.filter((attempt) => attempt.quizId === id);
-    const about = describe(quiz, own, now);
+    const about = describe(quiz, own, now, current.has(id));
     if (about.state === "results")
       return {
         ...about,
@@ -299,7 +309,7 @@ export async function startQuiz(access: Access, id: string, now = new Date()) {
     const quiz = quizzes.find((one) => one.id === id);
     if (!quiz || !current.has(id)) throw new AccessError("not_found");
     const own = attempts.filter((attempt) => attempt.quizId === id);
-    const { state } = describe(quiz, own, now);
+    const { state } = describe(quiz, own, now, true);
     if (state === "writing") return;
     if (state === "upcoming")
       throw new InputError("form", "This quiz is not open yet.");

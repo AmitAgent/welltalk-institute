@@ -10,6 +10,7 @@ import {
   KEEP_DAYS,
   NoteOutbox,
 } from "@/lib/note-outbox";
+import { clearDrafts } from "@/lib/tab-drafts";
 import { sendNoteAction } from "./note-actions";
 
 /** One outbox for the whole app, so a note keeps going out after the teacher has left its page. */
@@ -24,6 +25,7 @@ export function outboxOf(owner: string): NoteOutbox {
         sendNoteAction(note.address, note.value, {
           base: note.base,
           finish: note.finish,
+          writer: owner,
         }),
       ),
     };
@@ -38,9 +40,18 @@ export const useOutbox = (owner: string) =>
     () => EMPTY_SNAPSHOT,
   );
 
+function clearTab(keep?: string) {
+  try {
+    clearDrafts(window.sessionStorage, keep);
+  } catch {
+    // This browser keeps nothing, so there is nothing to remove.
+  }
+}
+
 /** On every signed-in page: sends what was left, and removes what someone else left on this device. */
 export function DeviceNotes({ owner }: { owner: string }) {
   useEffect(() => {
+    clearTab(owner);
     const outbox = outboxOf(owner);
     outbox.sendAll();
     window.addEventListener("online", outbox.sendAll);
@@ -104,6 +115,7 @@ export function SignOutButton({ owner }: { owner: string }) {
   const [asking, setAsking] = useState(false);
   const signOut = () => {
     outboxOf(owner).clear();
+    clearTab();
     return signOutAction();
   };
   return (

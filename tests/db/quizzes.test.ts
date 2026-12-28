@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getDatabase } from "@/db";
 import type { Access } from "@/modules/access";
+import { endPlace, listPlacesNow } from "@/modules/batches";
 import {
   allowAttempt,
   archiveQuiz,
@@ -183,17 +184,29 @@ describe("the right answers stay on the server until the quiz closes", () => {
     const student = own.students[0]!;
     const first = await publishedQuiz(own);
     const second = await publishedQuiz(own, { closesAt: clock(later(120)) });
-    await answerAll(student, first.id, 0);
+    const { attemptId, questions } = await answerAll(student, first.id, 0);
     await closeNow(own.teacher, first.id);
+    // What a teacher says about an open answer can give it away as well.
+    await markAnswer(own.teacher, first.id, {
+      attemptId,
+      questionId: questions.find((q) => !q.choices)!.id,
+      result: "right",
+      comment: "MARKED-COMMENT",
+      reason: "",
+      seen: 0,
+    });
     const now = later(1);
     const hidden = await readOwnQuiz(student, first.id, now);
     expect(hidden.state).toBe("results");
-    expect(JSON.stringify(hidden)).not.toMatch(/SECRET|"right":"/);
+    expect(JSON.stringify(hidden)).not.toMatch(
+      /SECRET|MARKED-COMMENT|"right":"|"outcome":"(right|wrong|partly)"/,
+    );
     expect(hidden.results!.counts).toMatchObject({ right: 0, wrong: 0 });
     await closeNow(own.teacher, second.id);
     const shown = await readOwnQuiz(student, first.id, now);
     expect(shown.results!.counts.wrong).toBe(2);
     expect(JSON.stringify(shown)).toContain(SECRET.explanation);
+    expect(JSON.stringify(shown)).toContain("MARKED-COMMENT");
   });
 });
 
@@ -282,6 +295,23 @@ describe("time and tries", () => {
     expect(sets).toHaveLength(2);
     // Then the answers are visible, so there is no fair try any more.
     await expect(allow("Late", later(61))).rejects.toThrow(/has closed/);
+  });
+
+  it("another try is not offered to someone who has left the batch meanwhile", async () => {
+    const own = await createClass(tenantId);
+    await fillBank(own);
+    const student = own.students[0]!;
+    const { id } = await publishedQuiz(own);
+    const { attemptId } = await answerAll(student, id, 1);
+    await submitQuiz(student, attemptId);
+    await allowAttempt(own.teacher, id, student.membershipId, "Power cut");
+    expect((await readOwnQuiz(student, id)).state).toBe("can_start");
+    const place = (await listPlacesNow(own.director, "student")).find(
+      (one) => one.personId === student.membershipId,
+    )!;
+    await endPlace(own.director, "student", place.id);
+    expect((await readOwnQuiz(student, id)).state).toBe("done");
+    await expect(startQuiz(student, id)).rejects.toThrow(DENIED);
   });
 
   it("opens and closes on time, and a closed quiz never opens again", async () => {

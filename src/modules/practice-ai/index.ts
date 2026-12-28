@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import {
@@ -196,6 +196,10 @@ export async function askPracticeFeedback(
   const ready = await getDatabase().withTenant(
     access.tenantId,
     async (scope) => {
+      // One question of a person at a time, or several at once would all be counted as the first.
+      await scope.tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`practice-ai:${access.membershipId}`}, 0))`,
+      );
       const attempt = await requireOwnSpeaking(scope, access, attemptId);
       if ((await loadPracticeAi(scope, [attemptId])).size > 0) return null;
       const state = await stateOf(scope, access, attempt, settings);

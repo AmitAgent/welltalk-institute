@@ -23,6 +23,7 @@ export default async function DoPracticePage({
       <PageBody>
         <DoPractice
           key={task.rev}
+          owner={access.membershipId}
           id={task.id}
           rev={task.rev}
           kind={task.kind}

@@ -6,6 +6,7 @@ import { useRun } from "@/app/use-run";
 import { Button } from "@/components/ui/button";
 import { TextArea, TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
+import { draftKey } from "@/lib/tab-drafts";
 import type { OpenItem, PracticeKind } from "@/modules/practice/rules";
 import { handInAction } from "../actions";
 
@@ -153,12 +154,14 @@ function SpeakingPrompt({
 }
 
 export function DoPractice({
+  owner,
   id,
   rev,
   kind,
   seconds,
   items,
 }: {
+  owner: string;
   id: string;
   rev: number;
   kind: PracticeKind;
@@ -168,7 +171,7 @@ export function DoPractice({
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>({ attemptId: "", answers: {} });
   const { errors, pending, run } = useRun();
-  const key = `welltalk-practice:${id}:${rev}`;
+  const key = draftKey(owner, "practice", `${id}:${rev}`);
   // What was written stays in this tab until it is handed in, also after a reload.
   useEffect(() => {
     const load = () => {

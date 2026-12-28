@@ -392,6 +392,17 @@ describe("AI practice feedback", () => {
     await expect(send(mine, last)).rejects.toThrow("5 times a day");
   });
 
+  it("the daily limit holds when several are sent at the same moment", async () => {
+    const mine = group.students[2]!;
+    const tries: string[] = [];
+    for (let i = 0; i < PER_DAY + 3; i++)
+      tries.push(await hand(mine, taskId, ANSWER));
+    const results = await Promise.allSettled(tries.map((id) => send(mine, id)));
+    expect(results.filter((one) => one.status === "fulfilled")).toHaveLength(
+      PER_DAY,
+    );
+  });
+
   it("an answer with nothing usable gives no feedback at all", async () => {
     const bad: AiSettings = {
       ...settings,

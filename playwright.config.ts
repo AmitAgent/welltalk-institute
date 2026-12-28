@@ -18,7 +18,7 @@ export default defineConfig({
   projects: [
     {
       name: "phone-390",
-      testIgnore: /(security|picture)\.spec\.ts/,
+      testIgnore: /(security|picture|pages)\.spec\.ts/,
       use: {
         ...chromium,
         viewport: { width: 390, height: 844 },
@@ -27,7 +27,7 @@ export default defineConfig({
     },
     {
       name: "tablet",
-      testIgnore: /(security|picture)\.spec\.ts/,
+      testIgnore: /(security|picture|pages)\.spec\.ts/,
       use: { ...chromium, viewport: { width: 820, height: 1180 } },
     },
     {

@@ -31,6 +31,8 @@ export type OutNote = {
   finish: boolean;
   /** When it was first kept on this device without having arrived, in milliseconds. */
   since: number;
+  /** Sent without hearing back. The server may have one of them. */
+  tried?: NoteValue[];
   state: "waiting" | "sending" | "conflict" | "refused";
   /** Why the last try did not arrive. It stays until one does. */
   failed?: "connection" | "signed_out";
@@ -81,6 +83,13 @@ const DAY_MS = 86_400_000;
 export const deletedOn = (note: Pick<OutNote, "since">) =>
   new Date(note.since + KEEP_DAYS * DAY_MS);
 const isExpired = (note: OutNote) => Date.now() >= deletedOn(note).getTime();
+
+/** How many unanswered tries are remembered. */
+const TRIED = 10;
+const sameNote = (a: NoteValue, b: NoteValue) =>
+  a.note === b.note &&
+  a.mark === b.mark &&
+  [...a.tags].sort().join("\n") === [...b.tags].sort().join("\n");
 
 const TYPING_MS = 800;
 const RETRY_MS = 10_000;
@@ -165,6 +174,7 @@ export class NoteOutbox {
           : "waiting",
       failed: old?.failed,
       theirs: old?.theirs,
+      tried: old?.tried,
     });
     this.schedule(key, finish ? 0 : TYPING_MS);
   }
@@ -198,7 +208,11 @@ export class NoteOutbox {
     this.expire();
     const sent = this.snapshot.notes.get(key);
     if (sent?.state !== "waiting") return;
-    this.put(key, { ...sent, state: "sending" });
+    this.put(key, {
+      ...sent,
+      state: "sending",
+      tried: [...(sent.tried ?? []), sent.value].slice(-TRIED),
+    });
     let result: SendResult;
     try {
       result = await this.send(sent);
@@ -222,11 +236,26 @@ export class NoteOutbox {
           state: "waiting",
           failed: undefined,
           since: Date.now(),
+          tried: undefined,
           base: result.saved.revision,
         },
         result.saved,
       );
       return this.schedule(key, now.finish ? 0 : TYPING_MS);
+    }
+    if (
+      "theirs" in result &&
+      result.theirs.version === 0 &&
+      now.tried?.some((words) => sameNote(words, result.theirs))
+    ) {
+      // Not another device: an earlier try of this one had arrived, and only its answer was lost.
+      this.put(key, {
+        ...now,
+        state: "waiting",
+        failed: undefined,
+        base: result.theirs.revision,
+      });
+      return this.schedule(key, 0);
     }
     if ("signedOut" in result)
       this.put(key, { ...now, state: "waiting", failed: "signed_out" });

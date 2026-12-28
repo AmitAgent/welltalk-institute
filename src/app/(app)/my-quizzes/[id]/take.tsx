@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { TextArea } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { AnswerSaver, type SaveStatus } from "@/lib/answer-saver";
+import { draftKey } from "@/lib/tab-drafts";
 import type { OwnAnswers, OwnQuestion } from "@/modules/quizzes/student";
 import { count } from "../../batches/text";
 import { saveAnswerAction, submitQuizAction } from "../actions";
@@ -38,12 +39,14 @@ const tabStore = () => {
 };
 
 export function TakeQuiz({
+  owner,
   title,
   attemptId,
   leftMs,
   questions,
   answers: saved,
 }: {
+  owner: string;
   title: string;
   attemptId: string;
   leftMs: number;
@@ -64,7 +67,7 @@ export function TakeQuiz({
 
   useEffect(() => {
     const own = new AnswerSaver(
-      `welltalk-quiz:${attemptId}`,
+      draftKey(owner, "quiz", attemptId),
       tabStore(),
       (id, answer) => saveAnswerAction(attemptId, id, answer),
     );
@@ -83,7 +86,7 @@ export function TakeQuiz({
       own.stop();
       window.removeEventListener("online", back);
     };
-  }, [attemptId]);
+  }, [owner, attemptId]);
 
   // The server decides when the time is over. This clock only shows it, and does not follow the device's own time.
   useEffect(() => {

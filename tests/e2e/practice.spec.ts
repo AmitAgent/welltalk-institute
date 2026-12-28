@@ -108,6 +108,41 @@ test("a teacher writes a practice and gives it, and a student does it twice", as
   await expect(page.getByText(/0 of 1 right/)).toBeVisible();
 });
 
+test("the next student in the same tab does not get what the first one wrote", async ({
+  page,
+}) => {
+  const teacher = await addPerson(["teacher"], "Sample Teacher");
+  const students = [
+    await addPerson(["student"], "Sample First"),
+    await addPerson(["student"], "Sample Second"),
+  ];
+  const id = await give(
+    teacher,
+    await addBatch(
+      "Sample Shared Phone",
+      [teacher.id],
+      students.map((student) => student.id),
+    ),
+  );
+  const answer = page.getByLabel(/Tell us about your morning/);
+  await signInAs(page, students[0]!);
+  await page.goto(`/my-practice/${id}`);
+  await page.getByRole("button", { name: /^Show prompt 1/ }).click();
+  await answer.fill("Only for me.");
+  // The session ends without the button "Sign out", as after 7 days.
+  await page.context().clearCookies();
+  await signInAs(page, students[1]!);
+  await page.goto(`/my-practice/${id}`);
+  await page.getByRole("button", { name: /^Show prompt 1/ }).click();
+  await expect(answer).toHaveValue("");
+  await answer.fill("My own words are here.");
+  await page.getByRole("button", { name: "Hand in" }).click();
+  await expect(page.getByText(EXAMPLE)).toBeVisible();
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...sessionStorage })),
+  ).not.toContain("Only for me");
+});
+
 test("a speaking prompt works without AI", async ({ page }) => {
   const teacher = await addPerson(["teacher"], "Sample Teacher");
   const student = await addPerson(["student"], "Sample Student");

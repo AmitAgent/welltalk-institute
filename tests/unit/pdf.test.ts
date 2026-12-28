@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { InputError } from "@/lib/input-error";
 import {
@@ -48,6 +49,25 @@ it("refuses what is too large, too long, locked or too slow", async () => {
   // One slow file does not block the next.
   expect(await readPdf(await pdfWith(LESSON_PAGES))).toHaveLength(2);
 });
+
+it("stops a small file that unpacks into far more than it should", async () => {
+  // Half a megabyte that becomes 400 MB of spaces.
+  const packed = deflateSync(Buffer.alloc(400 * 1024 * 1024, 32), { level: 1 });
+  const bytes = new Uint8Array(
+    Buffer.concat([
+      Buffer.from(
+        "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] /Contents 4 0 R >>\nendobj\n" +
+          `4 0 obj\n<< /Length ${packed.length} /Filter /FlateDecode >>\nstream\n`,
+      ),
+      packed,
+      Buffer.from(
+        "\nendstream\nendobj\ntrailer << /Root 1 0 R /Size 5 >>\n%%EOF",
+      ),
+    ]),
+  );
+  expect(await refusal(bytes)).toMatch(/too much memory/);
+  expect(await readPdf(await pdfWith(LESSON_PAGES))).toHaveLength(2);
+}, 20_000);
 
 it("many at once wait for their turn, and too many are refused at once", async () => {
   const bytes = await pdfWith(LESSON_PAGES);

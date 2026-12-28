@@ -77,6 +77,7 @@ export default async function MyQuizPage({
     return (
       <TakeQuiz
         key={quiz.writing.attemptId}
+        owner={access.membershipId}
         title={quiz.title}
         {...quiz.writing}
       />

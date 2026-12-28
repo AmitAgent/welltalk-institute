@@ -128,6 +128,29 @@ describe("a note", () => {
     ).toMatchObject({ ok: true, saved: { version: 1, revision: 2 } });
   });
 
+  it("is saved without a question when only the answer to the last key press was lost", async () => {
+    const about = await group.about(await group.start(), "Asha Sample");
+    await saveNote(teacher, about, value("Good"), { base: 0, finish: false });
+    // The device never heard of revision 1, so it still sends 0.
+    expect(
+      await saveNote(teacher, about, value("Good"), { base: 0, finish: true }),
+    ).toMatchObject({ ok: true, saved: { version: 1, note: "Good" } });
+  });
+
+  it("kept in a window of someone who has signed out is not saved in the name of the next person", async () => {
+    const about = await group.about(await group.start(), "Asha Sample");
+    expect(
+      await saveNote(teacher, about, value("By another teacher"), {
+        base: 0,
+        finish: true,
+        writer: group.director.membershipId,
+      }),
+    ).toEqual({ ok: false, signedOut: true });
+    expect(
+      (await readNotes(teacher, about.activityId)).targets[0]!.saved,
+    ).toMatchObject({ evaluationId: null });
+  });
+
   it("two devices saving at the same moment leave one original", async () => {
     const about = await group.about(await group.start(), "Asha Sample");
     const results = await Promise.all(
