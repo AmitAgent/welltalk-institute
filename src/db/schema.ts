@@ -4,12 +4,14 @@ import {
   check,
   foreignKey,
   index,
+  integer,
   pgPolicy,
   pgTable,
   primaryKey,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -56,18 +58,106 @@ export const tenants = pgTable(
   ],
 );
 
-/** A login. Belongs to no institute, so it has no policy; the app role has no access to it yet (Part C). */
+/*
+ * Logins. These tables follow Better Auth's schema and belong to no institute, so they have no policy. Being able to
+ * sign in gives nothing by itself: every request also needs an active membership (src/modules/access).
+ */
 export const users = pgTable("users", {
   id: id(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
 
-/** A person in one institute. Never deleted: `ended_at` closes it, so history keeps its author. */
+const userId = () =>
+  uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: userId(),
+    token: text("token").notNull().unique(),
+    expiresAt: moment("expires_at").notNull(),
+    /** Required by the library, always left empty: we do not keep where people sign in from. */
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);
+
+/** One way for a person to sign in. Today only "credential" (password); phone sign-in would add to this. */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: id(),
+    userId: userId(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    password: text("password"),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: moment("access_token_expires_at"),
+    refreshTokenExpiresAt: moment("refresh_token_expires_at"),
+    scope: text("scope"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("accounts_provider_id_account_id_key").on(t.providerId, t.accountId),
+    index("accounts_user_id_idx").on(t.userId),
+  ],
+);
+
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: id(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: moment("expires_at").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("verifications_identifier_idx").on(t.identifier)],
+);
+
+export const twoFactors = pgTable("two_factors", {
+  id: id(),
+  userId: userId().unique(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  verified: boolean("verified").notNull().default(true),
+  failedVerificationCount: integer("failed_verification_count")
+    .notNull()
+    .default(0),
+  lockedUntil: moment("locked_until"),
+});
+
+/** `key` is a keyed hash, so the table never holds an email or an address. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    windowStartedAt: moment("window_started_at").notNull().defaultNow(),
+  },
+  (t) => [index("rate_limits_window_started_at_idx").on(t.windowStartedAt)],
+);
+
+/**
+ * A person in one institute. `userId` is empty until they accept an invitation, so someone without an email can have a
+ * record and no login. Never deleted: `ended_at` closes it, so history keeps its author.
+ */
 export const memberships = pgTable(
   "memberships",
   {
@@ -75,9 +165,10 @@ export const memberships = pgTable(
     tenantId: uuid("tenant_id")
       .notNull()
       .references(() => tenants.id),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id),
+    userId: uuid("user_id").references(() => users.id),
+    name: text("name").notNull(),
+    /** The address they will sign in with. Always lower case. */
+    email: text("email"),
     endedAt: moment("ended_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -85,7 +176,9 @@ export const memberships = pgTable(
   (t) => [
     unique("memberships_tenant_id_id_key").on(t.tenantId, t.id),
     unique("memberships_tenant_id_user_id_key").on(t.tenantId, t.userId),
+    unique("memberships_tenant_id_email_key").on(t.tenantId, t.email),
     index("memberships_user_id_idx").on(t.userId),
+    check("memberships_email_check", sql`${t.email} = lower(${t.email})`),
     tenantIsolation(),
   ],
 );
@@ -149,6 +242,48 @@ export const auditLogs = pgTable(
       t.tenantId,
       t.resourceType,
       t.resourceId,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** Links the Director shares by hand. The token itself is never stored, only its hash. */
+export const accessLinks = pgTable(
+  "access_links",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    purpose: text("purpose", {
+      enum: ["invitation", "password_reset"],
+    }).notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** Empty when a script on the server made the link. */
+    createdByMembershipId: uuid("created_by_membership_id"),
+    expiresAt: moment("expires_at").notNull(),
+    usedAt: moment("used_at"),
+    /** Set when a newer link replaces this one, or the person's access ends. */
+    revokedAt: moment("revoked_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "access_links_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    foreignKey({
+      name: "access_links_created_by_fk",
+      columns: [t.tenantId, t.createdByMembershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    // One open link of each kind per person.
+    uniqueIndex("access_links_open_key")
+      .on(t.tenantId, t.membershipId, t.purpose)
+      .where(sql`used_at is null and revoked_at is null`),
+    check(
+      "access_links_purpose_check",
+      sql`${t.purpose} in ('invitation', 'password_reset')`,
     ),
     tenantIsolation(),
   ],

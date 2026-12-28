@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-/** Needs `npm run dev`. Pass another address if it is not on port 3000. */
+/** The component page and sample shells. `npm run screenshots:app` takes the real screens. Needs `npm run dev`. Pass another address if it is not on port 3000. */
 const base = process.argv[2] ?? "http://localhost:3000";
 const folder = "docs/screenshots/phase-1-part-b";
 const SIZES = {

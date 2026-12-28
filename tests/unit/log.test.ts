@@ -1,4 +1,6 @@
+import { inspect } from "node:util";
 import { afterEach, expect, it, vi } from "vitest";
+import { withoutValues } from "@/db/database";
 import { logError } from "@/lib/log";
 
 afterEach(() => vi.restoreAllMocks());
@@ -27,4 +29,21 @@ it("keeps the code and drops the message, detail and unknown fields", () => {
     route: "/students/[id]",
     error: { cause: { code: "23505", constraint: "users_email_unique" } },
   });
+});
+
+it("a database error from any copy of the library loses the values it quotes", () => {
+  const values = ["private.person@example.com"];
+  const error = Object.assign(new Error(`Failed query\nparams: ${values}`), {
+    query: "select",
+    params: values,
+    cause: Object.assign(new Error(`Key (email)=(${values})`), {
+      code: "23505",
+      detail: `${values}`,
+    }),
+  });
+  const safe = withoutValues(error);
+  expect(inspect(safe, { depth: 9 })).not.toContain("private.person");
+  expect(safe).toMatchObject({ cause: { code: "23505" } });
+  const other = new Error("unrelated");
+  expect(withoutValues(other)).toBe(other);
 });

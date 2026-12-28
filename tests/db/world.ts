@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { createDatabase } from "@/db/database";
 import {
+  accessLinks,
   auditLogs,
   membershipRoles,
   memberships,
@@ -27,13 +28,13 @@ export type Institute = {
 };
 
 /** One institute with a row in every tenant table. */
-export async function createInstitute(): Promise<Institute> {
+export async function createInstitute(url = ownerUrl()): Promise<Institute> {
   const [tenantId, userId, membershipId] = [
     randomUUID(),
     randomUUID(),
     randomUUID(),
   ];
-  const owner = createDatabase(ownerUrl(), 1);
+  const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
       await tx
@@ -46,10 +47,18 @@ export async function createInstitute(): Promise<Institute> {
       });
       await tx
         .insert(memberships)
-        .values({ id: membershipId, tenantId, userId });
+        .values({ id: membershipId, tenantId, userId, name: "Sample Person" });
       await tx
         .insert(membershipRoles)
         .values({ tenantId, membershipId, role: "teacher" });
+      await tx.insert(accessLinks).values({
+        tenantId,
+        membershipId,
+        purpose: "invitation",
+        tokenHash: randomUUID(),
+        expiresAt: new Date(),
+        usedAt: new Date(),
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",

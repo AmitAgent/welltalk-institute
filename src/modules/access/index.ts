@@ -1,0 +1,60 @@
+import type { Role } from "@/db/schema";
+
+/** What each role may do. Services check these keys before they touch the database. */
+const ROLE_PERMISSIONS = {
+  director: [
+    "home.director",
+    "people.read",
+    "people.create",
+    "people.invite",
+    "people.reset_password",
+    "people.change_access",
+  ],
+  teacher: ["home.teacher"],
+  student: ["home.student"],
+} as const satisfies Record<Role, readonly string[]>;
+
+export type Permission = (typeof ROLE_PERMISSIONS)[Role][number];
+
+/** Who is asking. Built on the server from the session and the membership, never from the request's content. */
+export type Access = {
+  tenantId: string;
+  userId: string;
+  membershipId: string;
+  name: string;
+  email: string;
+  roles: Role[];
+  permissions: ReadonlySet<Permission>;
+  /** A Director who has not set up two-factor: signed in, but with no permissions at all. */
+  needsTwoFactor: boolean;
+};
+
+export function buildAccess(
+  person: Omit<Access, "permissions" | "needsTwoFactor"> & {
+    twoFactorEnabled: boolean;
+  },
+): Access {
+  const { twoFactorEnabled, ...rest } = person;
+  const needsTwoFactor = rest.roles.includes("director") && !twoFactorEnabled;
+  return {
+    ...rest,
+    needsTwoFactor,
+    permissions: new Set(
+      needsTwoFactor ? [] : rest.roles.flatMap((r) => ROLE_PERMISSIONS[r]),
+    ),
+  };
+}
+
+export class AccessError extends Error {
+  constructor(readonly reason: "forbidden" | "not_found") {
+    super(reason);
+    this.name = "AccessError";
+  }
+}
+
+export const can = (access: Access, permission: Permission) =>
+  access.permissions.has(permission);
+
+export function requirePermission(access: Access, permission: Permission) {
+  if (!can(access, permission)) throw new AccessError("forbidden");
+}

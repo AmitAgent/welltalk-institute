@@ -2,9 +2,12 @@ import { expect, it } from "vitest";
 import {
   migrateUp,
   readJournal,
+  resetDatabase,
   rollbackLast,
 } from "../../scripts/lib/migrations";
 import { connect, ownerUrl } from "./world";
+
+const TENANT = "00000000-0000-4000-8000-000000000999";
 
 /** Tables, columns, constraints, indexes, policies, security flags, grants, triggers and functions. */
 async function snapshot() {
@@ -31,6 +34,8 @@ async function snapshot() {
 }
 
 it("every migration can be undone and applied again, ending the same", async () => {
+  // Undoing refuses to drop people who have no login, so this starts empty.
+  await resetDatabase(ownerUrl());
   const before = await snapshot();
   expect(before.length).toBeGreaterThan(0);
 
@@ -47,4 +52,22 @@ it("every migration can be undone and applied again, ending the same", async () 
 
   await migrateUp(ownerUrl());
   expect(await snapshot()).toEqual(before);
+});
+
+it("people who were there before sign-in keep their name and email", async () => {
+  await resetDatabase(ownerUrl());
+  while ((await rollbackLast(ownerUrl())) !== "0002_identity");
+  const client = await connect(ownerUrl());
+  try {
+    await client.query(`
+      select set_config('app.tenant_id', '${TENANT}', false);
+      insert into tenants (id, slug, name) values ('${TENANT}', 'old', 'Old');
+      insert into users (id, name, email) values ('${TENANT}', 'Old Person', 'Old@example.com');
+      insert into memberships (tenant_id, user_id) values ('${TENANT}', '${TENANT}')`);
+    await migrateUp(ownerUrl());
+    const { rows } = await client.query("select name, email from memberships");
+    expect(rows).toEqual([{ name: "Old Person", email: "old@example.com" }]);
+  } finally {
+    await client.end();
+  }
 });

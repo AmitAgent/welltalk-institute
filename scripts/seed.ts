@@ -46,7 +46,7 @@ try {
           .onConflictDoNothing();
         await tx
           .insert(memberships)
-          .values({ id, tenantId, userId: id })
+          .values({ id, tenantId, userId: id, name: person.name, email })
           .onConflictDoNothing();
         await tx
           .insert(membershipRoles)
