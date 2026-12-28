@@ -39,6 +39,9 @@
 | Better Auth's own web addresses are not opened; only our services call it | They would let a Director switch two-factor off. Our services add the limits, permissions and audit entries. Phase 1 Part C, 28 December 2026 |
 | Someone with several roles gets one menu with every home, and no switch | All their permissions always apply, so a switch would only hide pages. Phase 1 Part C, 28 December 2026 |
 | `uqr` draws the two-factor QR code in the browser | The secret must not go to an outside QR service. Small, no dependencies. Phase 1 Part C, 28 December 2026 |
+| A Director stays signed in for 1 day, a teacher or student for 7, counted from sign-in. Someone with several roles gets the shorter time | Decided by the product owner, 28 December 2026 |
+| The last Director who can sign in can never be removed. An invited Director who has not accepted does not count | Decided by the product owner, 28 December 2026 |
+| Pictures in this repository never show QR codes, two-factor keys, backup codes, links or passwords, not even test values | The repository is public. Decided by the product owner, 28 December 2026 |
 | Colours come from the WellTalk logo | Requested by the product owner, 28 December 2026 |
 
 ## Assumed: easy to change
@@ -47,7 +50,7 @@
 - A student can be in several batches, and a batch can have several teachers.
 - Marks have a maximum of 10 unless the teacher changes it.
 - Absent students get no evaluation.
-- A session lasts 7 days from sign-in. An invitation lasts 7 days, a reset link 1 day.
+- An invitation lasts 7 days, a reset link 1 day.
 - Five tries in 15 minutes for one account, 150 for one address. Passwords have at least 10 characters.
-- A Director may add another Director and may remove another Director's access, but not their own.
+- A Director may add another Director and may remove another Director's access. Nobody can remove their own.
 - Versions held back because tools do not support the newest yet: TypeScript 6.0 (typescript-eslint needs below 6.1) and ESLint 9.

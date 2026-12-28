@@ -55,6 +55,7 @@ The seed's institutes A and B are only for checking that institutes stay apart. 
 - Colours, sizes and spacing live in `src/styles/tokens.css`, and nowhere else. A test compares them with `docs/DESIGN.md` and fails on a raw colour in any other file.
 - Components are in `src/components/ui`, the app shell in `src/components/shell`.
 - `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the sign-in browser tests and saves the real screens in `docs/screenshots/phase-1-part-c`.
+- This repository is public. Both commands cover everything marked `data-secret`, and stop if they see a link, key, code or typed password that is not marked. Mark any new one in its component.
 
 ## Database
 

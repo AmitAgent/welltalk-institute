@@ -18,7 +18,7 @@ Update after every part. Newest first.
 - Roles are chosen when a person is added. Changing roles, name or email later is not built; it belongs to Part D.
 - The audit log is written, but there is no screen to read it.
 - Anyone who knows a person's email can block that person's sign-in for 15 minutes by typing five wrong passwords. That is the price of a strict limit per account. A Director's reset link clears it.
-- The limit per Wi-Fi address works only when `CLIENT_IP_HEADER` names a header set by our own proxy. Until then all visitors share one larger limit. Set it in Phase 2 Part E.
+- The limit per Wi-Fi address works only when `CLIENT_IP_HEADER` names a header set by our own proxy. Until then all visitors share one larger limit. See `docs/GO-LIVE.md`.
 - Two-factor was tested with our own code generator that follows the standard, not yet with a real authenticator app on a phone. Browser tests run in Chromium only.
 
 ## Known limits after Part B
