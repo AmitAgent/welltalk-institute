@@ -19,6 +19,7 @@ function QrCode({ text }: { text: string }) {
     .join("");
   return (
     <svg
+      data-secret
       role="img"
       aria-label="QR code for your authenticator app"
       viewBox={`0 0 ${size} ${size}`}
@@ -77,7 +78,7 @@ function Confirm({ uri, action, error, pending }: StepProps & { uri: string }) {
         </p>
         <p>
           Or type this key into the app:{" "}
-          <strong className="break-all">
+          <strong data-secret className="break-all">
             {secret.match(/.{1,4}/g)!.join(" ")}
           </strong>
         </p>

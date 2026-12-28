@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "./button";
 
-/** Something to share by hand. If the browser refuses to copy, the text is selected so the person can. */
+/** Something secret to share by hand, so pictures hide it (`data-secret`). If the browser refuses to copy, the text is selected so the person can. */
 export function CopyText({
   label,
   text,
@@ -34,6 +34,7 @@ export function CopyText({
       </label>
       <textarea
         ref={field}
+        data-secret
         id={id}
         readOnly
         rows={3}

@@ -10,6 +10,7 @@ import { confirmTwoFactor, startTwoFactor } from "@/modules/identity/account";
 import { getAuth } from "@/modules/identity/auth";
 import { redeemLink } from "@/modules/identity/links";
 import { createPerson } from "@/modules/people";
+import { takePicture } from "../../scripts/lib/picture";
 import { totpFrom } from "../totp";
 import { SETTINGS } from "./settings";
 
@@ -157,7 +158,7 @@ export async function screen(page: Page, name: string) {
   await checkScreen(page);
   const width = page.viewportSize()!.width;
   if (!PICTURES || width === 820) return;
-  await page.screenshot({
+  await takePicture(page, {
     path: `${PICTURES}/${name}-${width === 390 ? "phone" : "desktop"}.png`,
     fullPage: true,
   });
