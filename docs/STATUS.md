@@ -4,7 +4,7 @@ Update after every part. Newest first.
 
 | Item | Value |
 | --- | --- |
-| Current phase | Phase 2, Parts A to D, on the branch `phase-2/feedback-loop`. Phase 1 is finished |
+| Current phase | Phase 2 is in pull request 6 (`phase-2/feedback-loop`). Phase 3 and parts of Phase 4 are being built on `phase-3/learning`. Phase 1 is finished |
 | Next step | The product owner tests and reviews the pull request. Then Phase 2 Part E: deployment and pilot |
 | Working today | Speaking activities, notes and marks that survive a lost connection, feedback by hand, AI drafts (off by default), student feedback, history, Director progress. From Phase 1: sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
 | Deployed | No |
