@@ -10,8 +10,11 @@ npm run env:create     # writes .env with random local passwords
 npm run db:up          # starts PostgreSQL 16 on 127.0.0.1:5434
 npm run db:migrate
 npm run db:seed        # sample institutes A and B, safe to repeat
+npm run director:create -- --name "Sample Director" --email director@example.com --institute "Sample institute"
 npm run dev
 ```
+
+After pulling new work, run `npm ci`, `npm run env:create` (adds only missing settings, changes none) and `npm run db:migrate`.
 
 Open http://localhost:3000. The component page is http://localhost:3000/dev/components. It exists only under `npm run dev`; a build answers 404. http://localhost:3000/api/health should show `{"status":"ok"}`.
 
@@ -28,11 +31,30 @@ npx playwright install chromium      # once
 npm run test:e2e                     # needs db:up and a fresh build; stop npm run dev first
 ```
 
+Only one `next dev` can run in a folder, so stop yours before the browser tests.
+
+## Sign-in
+
+`npm run director:create` prints an invitation link. There is no default password: the Director chooses one there, then sets up two-factor with an authenticator app. Running the command again gives a new link, until that Director has signed in once. After that, Directors add everyone else under People.
+
+Try all three roles at once with a normal window and two private windows from different browsers, because one browser keeps one sign-in.
+
+**A Director who is locked out** needs someone with access to the server's settings:
+
+```bash
+npm run director:recover -- --email director@example.com --two-factor   # lost phone and backup codes
+npm run director:recover -- --email director@example.com --password     # forgotten password, prints a link
+```
+
+Both sign the Director out everywhere and are written to the audit log. Before running either, make sure it is really that person who is asking.
+
+The seed's institutes A and B are only for checking that institutes stay apart. Nobody can sign in to them.
+
 ## Design
 
 - Colours, sizes and spacing live in `src/styles/tokens.css`, and nowhere else. A test compares them with `docs/DESIGN.md` and fails on a raw colour in any other file.
 - Components are in `src/components/ui`, the app shell in `src/components/shell`.
-- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`.
+- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the sign-in browser tests and saves the real screens in `docs/screenshots/phase-1-part-c`.
 
 ## Database
 
@@ -63,7 +85,10 @@ Both refuse unless the address is this machine on port 5434 **and** the database
 
 ## Environment settings
 
-Names are in `.env.example`. A deployed app needs only `DATABASE_URL`, with the `welltalk_app` role. Give the owner's address only to the migration step.
+Names are in `.env.example`. A deployed app needs `DATABASE_URL` (with the `welltalk_app` role), `AUTH_SECRET`, `APP_URL` and `INSTITUTE_ID`. Give the owner's address only to migrations and the two Director scripts.
+
+- Keep `AUTH_SECRET` safe and backed up. A new one signs everyone out and makes every two-factor setup unreadable.
+- Set `CLIENT_IP_HEADER` only when our own proxy always overwrites that header. Otherwise a visitor could write it and avoid the limit.
 
 ## Problems
 

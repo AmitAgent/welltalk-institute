@@ -32,6 +32,13 @@
 | One person can hold several roles | Phase 1 plan approved 28 December 2026 |
 | Audit entries hold ids and names of changed fields, never values | The log cannot collect personal data. Phase 1 Part A, 28 December 2026 |
 | Sharing parts with Institute OS is reviewed after the pilot. Until then WellTalk shows no "Powered by Institute OS" label | Decided by the product owner, 28 December 2026 |
+| Email and password sign-in for now. A student without email can have a record and no login. D2 stays open | Requested by the product owner, 28 December 2026. Phone sign-in would be one plugin and one form |
+| Two-factor is required for a Director. Without it they are signed in but may do nothing. Only a script on the server can remove it | Requested by the product owner, 28 December 2026 |
+| A Director cannot make a reset link for another Director | One Director must not be able to take over another's login. Requested by the product owner, 28 December 2026 |
+| One running server serves one institute, named in `INSTITUTE_ID`. It is never read from the request | Nothing the browser sends can choose the institute. Several institutes on one server would need a new decision. Phase 1 Part C, 28 December 2026 |
+| Better Auth's own web addresses are not opened; only our services call it | They would let a Director switch two-factor off. Our services add the limits, permissions and audit entries. Phase 1 Part C, 28 December 2026 |
+| Someone with several roles gets one menu with every home, and no switch | All their permissions always apply, so a switch would only hide pages. Phase 1 Part C, 28 December 2026 |
+| `uqr` draws the two-factor QR code in the browser | The secret must not go to an outside QR service. Small, no dependencies. Phase 1 Part C, 28 December 2026 |
 | Colours come from the WellTalk logo | Requested by the product owner, 28 December 2026 |
 
 ## Assumed: easy to change
@@ -40,4 +47,7 @@
 - A student can be in several batches, and a batch can have several teachers.
 - Marks have a maximum of 10 unless the teacher changes it.
 - Absent students get no evaluation.
+- A session lasts 7 days from sign-in. An invitation lasts 7 days, a reset link 1 day.
+- Five tries in 15 minutes for one account, 150 for one address. Passwords have at least 10 characters.
+- A Director may add another Director and may remove another Director's access, but not their own.
 - Versions held back because tools do not support the newest yet: TypeScript 6.0 (typescript-eslint needs below 6.1) and ESLint 9.
