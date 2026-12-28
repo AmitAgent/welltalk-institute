@@ -4,6 +4,7 @@ import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { momentText } from "@/lib/today";
 import { readResource, stateOf, type Source } from "@/modules/resources";
+import { materialAiState } from "@/modules/resources/ai-draft";
 import { count } from "../../batches/text";
 import {
   ApproveButton,
@@ -55,6 +56,28 @@ export default async function ResourcePage({
   const description = sources.findLast((s) => s.kind === "description");
   const pdf = sources.findLast((s) => s.kind === "pdf");
   const names = Object.fromEntries(sources.map((s) => [s.id, s.kind]));
+  const ai = await materialAiState(access, id);
+  const withText = [pdf, description].filter(
+    (source) => source?.pages.some(Boolean) === true,
+  ) as Source[];
+  const aiSources =
+    ai === "ready"
+      ? withText.map((source) => ({
+          id: source.id,
+          kind: source.kind,
+          name: source.fileName ?? "Your description",
+          pages: source.pages.length,
+        }))
+      : [];
+  const aiText = {
+    off: null,
+    over_budget:
+      "This month's AI budget is used up. You can write every section by hand.",
+    ready:
+      withText.length === 0
+        ? "AI can draft a section once you describe the lesson or upload a PDF with text."
+        : null,
+  }[ai];
   const isNew = approved && approved.id !== published?.versionId;
   return (
     <>
@@ -110,9 +133,15 @@ export default async function ResourcePage({
                 id={id}
                 section={section}
                 sources={names}
+                aiSources={aiSources}
               />
             ))}
-            <AddSection key={draft?.sections.length ?? 0} id={id} />
+            <AddSection
+              key={draft?.sections.length ?? 0}
+              id={id}
+              aiSources={aiSources}
+              aiText={aiText}
+            />
             {draft && (
               <div className="flex flex-col gap-12 tablet:flex-row tablet:items-start">
                 <div>

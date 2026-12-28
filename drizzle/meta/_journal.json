@@ -134,6 +134,13 @@
       "when": 1798485801655,
       "tag": "0018_learning_resources_access",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798486561574,
+      "tag": "0019_ai_material",
+      "breakpoints": true
     }
   ]
 }

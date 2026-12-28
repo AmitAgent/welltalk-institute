@@ -106,6 +106,9 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | `pdfkit` writes PDFs, with the font Noto Sans Devanagari (Open Font License) kept in `src/assets/fonts` | It joins Hindi letters correctly and needs no browser on the server. Phase 3 Part A, 29 December 2026 |
 | Lesson material belongs to one batch and is shared by its teachers, like activities. The Director does not see it, unless they teach the batch | The rule for activities. Phase 3 Part A, 29 December 2026 |
 | Material has versions. An approved version never changes, and the database refuses to publish any other. Students get the PDF itself only when the teacher ticks it | The same rule as for feedback. A PDF can be under copyright or hold more than the lesson. Phase 3 Part A, 29 December 2026 |
+| Material is drafted from the pages a teacher chooses, about five at most, after they have seen the exact text. Names of everyone at the institute, contacts and ages are taken out first | The same care as for notes. The rule for under-18s does not apply, because no student is the subject. Phase 3 Part B, 29 December 2026 |
+| An AI item is kept only when its quote is on the page it names, and removed when it says what was taught. Drafting a section again replaces the AI's items and keeps the teacher's | Asked for by the product owner, 29 December 2026. The server checks it, not the model |
+| Every AI request shares one monthly budget, whatever it is for (`src/modules/ai/budget.ts`) | One number to watch. Phase 3 Part B, 29 December 2026 |
 
 ## Assumed: easy to change
 

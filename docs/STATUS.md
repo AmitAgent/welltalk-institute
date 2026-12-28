@@ -37,7 +37,7 @@ Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), 
 - [x] Step 1: exact text shown before the AI, wider name search, no AI for under-18s, unsent notes for at most 7 days
 - [x] Step 2: container, backup and restore, headers and limits, GO-LIVE, HOSTING, PILOT
 - [x] Step 3: learning resources: description or PDF, versions, approve, publish, export with Hindi, short-lived file addresses
-- [ ] Step 4: AI drafting of material
+- [x] Step 4: AI drafting of material: nine kinds of section, each item with its page and quote, one section at a time (mock only)
 - [ ] Step 5: quizzes
 - [ ] Step 6: practice without recordings
 - [ ] Step 7: growth profile

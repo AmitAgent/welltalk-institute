@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { ResourceSection } from "@/modules/resources";
 import { RemoveSection, SectionForm } from "../forms";
 import { KIND_TEXT } from "../text";
+import { AiSection, type AiSource } from "./ai";
 
 /** Such as "Page 3" for a PDF. */
 export type PlaceNames = Record<string, "description" | "pdf">;
@@ -68,12 +69,15 @@ export function DraftSection({
   id,
   section,
   sources,
+  aiSources,
 }: {
   id: string;
   section: ResourceSection;
   sources: PlaceNames;
+  /** Empty when AI cannot be used now. */
+  aiSources: AiSource[];
 }) {
-  const [editing, setEditing] = useState(false);
+  const [doing, setDoing] = useState<"edit" | "ai" | null>(null);
   return (
     <article
       className={`flex flex-col gap-16 rounded-panel drawn-line bg-surface p-16 ${section.ai ? "border-dashed border-ink-muted" : "border-line"}`}
@@ -84,38 +88,67 @@ export function DraftSection({
           <span className="text-ink-muted">Students cannot see this yet</span>
         </p>
       )}
-      {editing ? (
-        <SectionForm
-          id={id}
-          section={section}
-          onClose={() => setEditing(false)}
-        />
+      {doing === "edit" ? (
+        <SectionForm id={id} section={section} onClose={() => setDoing(null)} />
       ) : (
         <>
           <SectionView section={section} sources={sources} />
           <div className="flex flex-col gap-12 tablet:flex-row tablet:items-start">
-            <Button variant="secondary" wide onClick={() => setEditing(true)}>
+            <Button variant="secondary" wide onClick={() => setDoing("edit")}>
               Edit<span className="sr-only"> {section.title}</span>
             </Button>
+            {section.ai && aiSources.length > 0 && doing === null && (
+              <Button variant="ai" wide onClick={() => setDoing("ai")}>
+                Draft again with AI
+                <span className="sr-only">: {section.title}</span>
+              </Button>
+            )}
             <div>
               <RemoveSection id={id} section={section} />
             </div>
           </div>
+          {doing === "ai" && (
+            <AiSection
+              id={id}
+              section={section}
+              sources={aiSources}
+              onClose={() => setDoing(null)}
+            />
+          )}
         </>
       )}
     </article>
   );
 }
 
-export function AddSection({ id }: { id: string }) {
-  const [open, setOpen] = useState(false);
-  return open ? (
-    <SectionForm id={id} onClose={() => setOpen(false)} />
-  ) : (
-    <div>
-      <Button variant="secondary" wide onClick={() => setOpen(true)}>
-        Write a section
-      </Button>
+export function AddSection({
+  id,
+  aiSources,
+  aiText,
+}: {
+  id: string;
+  aiSources: AiSource[];
+  /** Why AI cannot be used now, or null. */
+  aiText: string | null;
+}) {
+  const [open, setOpen] = useState<"hand" | "ai" | null>(null);
+  const close = () => setOpen(null);
+  if (open === "hand") return <SectionForm id={id} onClose={close} />;
+  if (open === "ai")
+    return <AiSection id={id} sources={aiSources} onClose={close} />;
+  return (
+    <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-12 tablet:flex-row">
+        <Button variant="secondary" wide onClick={() => setOpen("hand")}>
+          Write a section
+        </Button>
+        {aiSources.length > 0 && (
+          <Button variant="ai" wide onClick={() => setOpen("ai")}>
+            Draft a section with AI
+          </Button>
+        )}
+      </div>
+      {aiText && <p className="text-ink-muted">{aiText}</p>}
     </div>
   );
 }

@@ -895,7 +895,9 @@ export const aiUsage = pgTable(
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    evaluationId: uuid("evaluation_id").notNull(),
+    /** What it was for. Exactly one of these is set. */
+    evaluationId: uuid("evaluation_id"),
+    resourceId: uuid("resource_id"),
     requestedByMembershipId: uuid("requested_by_membership_id").notNull(),
     model: text("model").notNull(),
     promptVersion: text("prompt_version").notNull(),
@@ -917,6 +919,15 @@ export const aiUsage = pgTable(
       columns: [t.tenantId, t.evaluationId],
       foreignColumns: [evaluations.tenantId, evaluations.id],
     }),
+    foreignKey({
+      name: "ai_usage_resource_fk",
+      columns: [t.tenantId, t.resourceId],
+      foreignColumns: [learningResources.tenantId, learningResources.id],
+    }),
+    check(
+      "ai_usage_purpose_check",
+      sql`num_nonnulls(${t.evaluationId}, ${t.resourceId}) = 1`,
+    ),
     authorFk("ai_usage_requested_by_fk", t, t.requestedByMembershipId),
     index("ai_usage_month_idx").on(t.tenantId, t.createdAt),
     check(

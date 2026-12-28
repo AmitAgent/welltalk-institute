@@ -24,6 +24,12 @@ import {
   type ResourceInput,
   type SectionInput,
 } from "@/modules/resources";
+import {
+  draftSectionWithAi,
+  previewMaterialForAi,
+  type AiSectionInput,
+  type AskInput,
+} from "@/modules/resources/ai-draft";
 import type { Access } from "@/modules/access";
 
 export async function createResourceAction(
@@ -77,6 +83,20 @@ export async function changeResourceAction(
   redirect(`/resources/${String(id)}`);
 }
 
+export async function previewMaterialAction(
+  id: string,
+  input: AskInput,
+): Promise<{ text?: string; errors?: Errors }> {
+  const access = await requireAccess();
+  try {
+    return await previewMaterialForAi(access, String(id), input);
+  } catch (error) {
+    return { errors: toErrors(error) };
+  }
+}
+export async function askMaterialAction(id: string, input: AiSectionInput) {
+  return run((access) => draftSectionWithAi(access, String(id), input));
+}
 export async function describeAction(id: string, text: string) {
   return run((access) => describeLesson(access, String(id), String(text)));
 }

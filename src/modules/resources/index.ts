@@ -36,7 +36,7 @@ import {
 export type { Resource, Source, Version } from "./records";
 export type { ResourceItem, ResourceSection, SectionKind } from "@/db/schema";
 
-const MAX_SECTIONS = 20;
+export const MAX_SECTIONS = 20;
 const MAX_ITEMS = 30;
 
 export type ResourceSummary = Resource & {

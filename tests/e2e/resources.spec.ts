@@ -1,5 +1,8 @@
 import { LESSON_PAGES, pdfWith } from "../pdf";
+import { addPdf, createResource } from "@/modules/resources";
+import { AI_PORT } from "./settings";
 import {
+  accessOf,
   addBatch,
   addMaterial,
   addPerson,
@@ -166,4 +169,63 @@ test("material stays readable when the teacher starts a new version", async ({
   await expect(page.getByText("Good evening")).toBeVisible();
   await expect(page.getByText(/^Students see version 1/)).toBeVisible();
   await screen(page, "material-new-version");
+});
+
+test.describe("with the mock AI", () => {
+  test.use({ baseURL: `http://127.0.0.1:${AI_PORT}` });
+
+  test("AI drafts a section from the chosen pages, and again without touching the others", async ({
+    page,
+  }) => {
+    const teacher = await addPerson(["teacher"], "Sample Teacher");
+    const batch = await addBatch("Sample Night", [teacher.id], []);
+    const access = accessOf(teacher, "teacher");
+    const id = await createResource(access, batch, {
+      title: "Borrow and lend",
+      level: "",
+      description: "",
+    });
+    await addPdf(access, id, {
+      name: "Lesson.pdf",
+      bytes: await pdfWith(LESSON_PAGES),
+    });
+    await signInAs(page, teacher);
+    await page.goto(`/resources/${id}`);
+    await page.getByRole("button", { name: "Write a section" }).click();
+    await page.getByLabel("Heading").fill("My rules");
+    await page.getByLabel("Item 1", { exact: true }).fill("Say please");
+    await page.getByRole("button", { name: "Save the section" }).click();
+    await expect(page.getByText("Say please")).toBeVisible();
+
+    await page.getByRole("button", { name: "Draft a section with AI" }).click();
+    await page.getByLabel("First page").fill("2");
+    await screen(page, "material-ai-choose");
+    await page.getByRole("button", { name: "Show me the text first" }).click();
+    const text = page.getByRole("region", { name: "Text to send" });
+    await expect(text).toContainText("Borrow means");
+    await expect(text).not.toContainText("Polite requests");
+    await screen(page, "material-ai-text");
+    await page
+      .getByRole("button", { name: "Send this text to the AI" })
+      .click();
+    await expect(page.getByText("AI draft", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Page 2:/).first()).toBeVisible();
+    await expect(
+      page.getByText("Tell a story about a trip to the moon."),
+    ).toBeVisible();
+    await expect(page.getByText("It is not in the lesson.")).toBeVisible();
+    await screen(page, "material-ai-draft");
+
+    await page.getByRole("button", { name: /^Draft again with AI/ }).click();
+    await page.getByRole("button", { name: "Show me the text first" }).click();
+    await page
+      .getByRole("button", { name: "Send this text to the AI" })
+      .click();
+    await expect(page.getByText(/^Page 1:/).first()).toBeVisible();
+    await expect(page.getByText("Say please")).toBeVisible();
+    await page.getByRole("button", { name: "Approve this version" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Version 1, approved" }),
+    ).toBeVisible();
+  });
 });
