@@ -53,6 +53,8 @@ export async function takePicture(page: Page, options: PageScreenshotOptions) {
     throw new Error(
       `No picture taken: the page shows ${found.join(", ")} without data-secret.`,
     );
+  // A tall picture taken while scrolled would show what waits above the screen, such as the skip link.
+  if (options.fullPage) await page.evaluate(() => window.scrollTo(0, 0));
   return page.screenshot({
     ...options,
     mask: [page.locator("[data-secret]")],

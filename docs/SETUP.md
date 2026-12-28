@@ -50,11 +50,15 @@ Both sign the Director out everywhere and are written to the audit log. Before r
 
 The seed's institutes A and B are only for checking that institutes stay apart. Nobody can sign in to them.
 
+## Import a student list
+
+People, then Import students. The first line holds the headings: `Name`, `Email`, `Phone`, `Date of birth`, `Parent name`, `Parent phone`. The last three may be missing. Dates are day first (`25/03/2010`) or `2010-03-25`. Try it with made-up people only: this repository and its pictures are public.
+
 ## Design
 
 - Colours, sizes and spacing live in `src/styles/tokens.css`, and nowhere else. A test compares them with `docs/DESIGN.md` and fails on a raw colour in any other file.
 - Components are in `src/components/ui`, the app shell in `src/components/shell`.
-- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the sign-in browser tests and saves the real screens in `docs/screenshots/phase-1-part-c`.
+- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the browser tests for people and batches and saves the real screens in `docs/screenshots/phase-1-part-d`.
 - This repository is public. Both commands cover everything marked `data-secret`, and stop if they see a link, key, code or typed password that is not marked. Mark any new one in its component.
 
 ## Database
@@ -89,6 +93,7 @@ Both refuse unless the address is this machine on port 5434 **and** the database
 Names are in `.env.example`. A deployed app needs `DATABASE_URL` (with the `welltalk_app` role), `AUTH_SECRET`, `APP_URL` and `INSTITUTE_ID`. Give the owner's address only to migrations and the two Director scripts.
 
 - Keep `AUTH_SECRET` safe and backed up. A new one signs everyone out and makes every two-factor setup unreadable.
+- `TIME_ZONE` decides which day it is, for ages and batch dates. It is `Asia/Kolkata` when left out.
 - Set `CLIENT_IP_HEADER` only when our own proxy always overwrites that header. Otherwise a visitor could write it and avoid the limit.
 
 ## Problems
