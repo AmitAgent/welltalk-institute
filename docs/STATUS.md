@@ -5,8 +5,8 @@ Update after every part. Newest first.
 | Item | Value |
 | --- | --- |
 | Current phase | Phase 2, Parts A to D, on the branch `phase-2/feedback-loop`. Phase 1 is finished |
-| Next step | The first step below that is not done |
-| Working today | Sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
+| Next step | The product owner tests and reviews the pull request. Then Phase 2 Part E: deployment and pilot |
+| Working today | Speaking activities, notes and marks that survive a lost connection, feedback by hand, AI drafts (off by default), student feedback, history, Director progress. From Phase 1: sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
 | Deployed | No |
 | Real data | None, sample data only |
 
@@ -20,10 +20,24 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 - [x] Step 1: speaking activities (Part A)
 - [x] Step 2: notes, marks and manual feedback (Part B)
 - [x] Step 3: AI feedback draft (Part C)
-- [ ] Step 4: student view, history and Director progress (Part D)
+- [x] Step 4: student view, history and Director progress (Part D)
 - [ ] Closing checks: the whole workflow with AI off and with the mock, broken protections, migrations, pictures, "done when" list
 
-## Known limits after Part D
+## Known limits after Phase 2 Parts A to D
+
+- **No real AI provider has been called.** All tests use a mock or a stand-in on the same machine. How good real wording is, is unknown until someone runs `npm run ai:check` with a key.
+- The server proves that each quote is in the note. It cannot prove that the point says the same as its quote, so the teacher sees both side by side.
+- A misspelled name, a nickname, or a name in another script than in WellTalk is not taken out before a note goes to the AI.
+- A note goes out by itself only while WellTalk is open in the browser. The page itself cannot be opened without a connection; one that is already open keeps working.
+- Unsent notes are in the browser's own storage on that device, not encrypted. Clearing the browser's data removes them.
+- Offline work and the note screen are tested in Chromium with a simulated lost connection, not on a real phone in a real classroom.
+- Students get no message when feedback is shared. The teacher copies the link by hand.
+- Nobody sees whether a student has read the feedback.
+- "New feedback" is the activity whose feedback was shared last. It does not remember what was already read.
+- The activity list and the student history have no search and no pages.
+- Phase 2 Part E (deployment, backups, pilot) is not started.
+
+## Known limits after Phase 1 Part D
 
 - **The consent wording is a placeholder, not legal text**, and how consent must be verified is open (decision D3). `docs/GO-LIVE.md` blocks real students until both are settled.
 - A student from Part C has no date of birth. Their login and password are kept, but they cannot sign in until the Director adds it, and records consent if they are under 18.
@@ -32,7 +46,6 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 - People is one long list, without search. It is fine for a pilot and slow to read for hundreds.
 - Pages have no loading picture of their own: the old page stays until the new one is ready. A loading page would make Next.js answer 200 instead of 404 for a record someone may not see.
 - Names in the activity log are the names people have today, because the log itself holds only ids.
-- Teacher and student homes show batches only. Activities, notes and feedback come in Phase 2, and the pages say so.
 
 ## Known limits after Part C
 
@@ -53,6 +66,7 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 
 ## Log
 
+- 28 December 2026: Phase 2 Parts A to D built on one branch, not merged.
 - 28 December 2026: Phase 1 finished and merged. Eight phases instead of seven: a Short Video and Story Editor is the new Phase 7.
 - 28 December 2026: Phase 1 Part D built. D2 decided; D3 partly answered: some students are under 18.
 - 28 December 2026: Phase 1 Part C built.

@@ -1,0 +1,1 @@
+ALTER TABLE "activities" ADD COLUMN "show_marks" boolean DEFAULT false NOT NULL;

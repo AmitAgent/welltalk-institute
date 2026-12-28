@@ -249,7 +249,9 @@ export default async function ActivityPage({
               ],
               [
                 "Marks",
-                activity.maxMark ? `Out of ${activity.maxMark}` : "No marks",
+                activity.maxMark
+                  ? `Out of ${activity.maxMark}. ${activity.showMarks ? "Students see them with shared feedback" : "Only teachers see them"}`
+                  : "No marks",
               ],
             ]}
           />

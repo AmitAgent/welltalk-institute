@@ -5,7 +5,7 @@
 | ID | Question | Blocks | Answer | Confirmed by, date |
 | --- | --- | --- | --- | --- |
 | D3 | Some students are under 18 (confirmed by the product owner, 28 December 2026). Still open: how must a parent's consent be verified, and what must the wording say? Needs legal advice (India's DPDP rules, main duties from May 2027). Until then the app records consent with placeholder wording. | Phase 2 go-live, Phase 4 | | |
-| D4 | Do students see marks, or only written feedback? Do group members see group feedback, their own, or both? | Phase 2 Part D | | |
+| D4 | Do students see marks, or only written feedback? Do group members see group feedback, their own, or both? | Pilot | Built so that the teacher chooses for each activity whether students see the mark, off by default. Group members see both, labelled as two different things. WellTalk still has to confirm it | Built as asked by the product owner, 28 December 2026 |
 | D5 | Which recordings may be kept, and for how long? | Phase 4 | | |
 | D6 | Approved course, batch, duration, fee and location details | Phase 5 | | |
 | D7 | Who answers enquiries and follow-ups? | Phase 5 | | |
@@ -17,7 +17,7 @@
 - May the Director read teachers' original notes? Until answered: no.
 - Can a teacher change feedback after the student has read it? Until answered: yes, as a new version with a reason.
 - Real course and batch names. Until answered: only marked sample data.
-- Monthly limit for hosting and AI. Until answered: AI is off.
+- Monthly limit for hosting and AI, and which provider. Until answered: AI is off.
 
 ## Open: to ask WellTalk
 
@@ -82,6 +82,16 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Every teacher who has a batch today shares its activities. When their time in the batch ends, or the batch is archived, they no longer see them | The same rule as for the batch itself. Phase 2 Part A, 28 December 2026 |
 | An activity's criteria are a list of names in the activity, not a table `activity_criteria` | They have no weights or marks of their own. A table is added when they do. Phase 2 Part A, 28 December 2026 |
 | An activity can start only on or after its day, because the day decides who is on the list. Before the start the list can follow the batch both ways; afterwards nobody is taken off | A student moved to another batch on the same afternoon must keep the morning's activity. Phase 2 Part A, 28 December 2026 |
+| Everyone who teaches the batch today shares its notes and feedback and can correct them. The Director does not see notes, marks or feedback, unless they teach the batch | The rule for the batch itself, and "may the Director read original notes? Until answered: no". Phase 2 Part B, 28 December 2026 |
+| A note is a draft while it is typed. "Save" makes it the original, which nobody can change. A correction is a new version with a reason | The original must be what the teacher meant to record, not every key press. Phase 2 Part B, 28 December 2026 |
+| `evaluation_criteria` from PHASES.md is a list of tags in the note. Notes have their own append-only table, `evaluation_notes` | Tags carry no mark of their own. A separate table lets the database refuse any change. Phase 2 Part B, 28 December 2026 |
+| Once an activity has notes it can only be archived, and its day, mode and highest mark stay. Once a group's feedback is shared, its members stay | Otherwise a mark or a shared text would change its meaning afterwards. Phase 2 Part B, 28 December 2026 |
+| Unsent notes stay on the device, unencrypted, until they are sent or the person signs out. Another person's sign-in on that device removes them | A lost connection must not lose a note. Phase 2 Part B, 28 December 2026 |
+| Only the words of the note go to the AI provider: no tags, mark, title, batch or ids. Names, contacts and ages are replaced first | The least that is needed for wording. Phase 2 Part C, 28 December 2026 |
+| Everything a teacher makes from an AI draft says "Wording helped by AI". "Write my own" starts empty and does not | It must be true, not a guess about how much was changed. Phase 2 Part C, 28 December 2026 |
+| The mark a student sees is the one in the note that the shared feedback was written from | A corrected mark appears only after the teacher approves again. Phase 2 Part D, 28 December 2026 |
+| A corrected feedback says "Corrected on" with the date. The student does not see the reason or the earlier version | The reason can name another student. Phase 2 Part D, 28 December 2026 |
+| Progress for the Director covers the last 30 days: one feedback for each student who took part, or for each group in a group activity | Extra feedback for one group member is welcome but not expected. Phase 2 Part D, 28 December 2026 |
 
 ## Assumed: easy to change
 

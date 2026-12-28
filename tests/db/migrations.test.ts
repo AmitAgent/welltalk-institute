@@ -6,6 +6,10 @@ import {
   rollbackLast,
 } from "../../scripts/lib/migrations";
 import { getDatabase } from "@/db";
+import { today } from "@/lib/today";
+import { listTaughtBatches } from "@/modules/batches";
+import { approveAndShare } from "@/modules/evaluations/feedback";
+import { listOwnFeedback } from "@/modules/evaluations/student";
 import { createDatabase } from "@/db/database";
 import { confirmTwoFactor, startTwoFactor } from "@/modules/identity/account";
 import { getAuth } from "@/modules/identity/auth";
@@ -24,6 +28,7 @@ import {
   PASSWORD,
   tokenOf,
 } from "./logins";
+import { createClass, WORDS } from "./class";
 import { connect, ownerUrl } from "./world";
 
 // These rebuild the database. Stopped halfway, they would leave it without tables for the next files.
@@ -45,6 +50,9 @@ async function snapshot() {
         from pg_policies where schemaname = 'public'
       union all select format('table %s %s %s %s', relname, relrowsecurity, relforcerowsecurity, relacl)
         from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+      union all select format('column grant %s.%s %s', attrelid::regclass, attname, attacl)
+        from pg_attribute where attacl is not null and attrelid in
+          (select oid from pg_class where relnamespace = 'public'::regnamespace)
       union all select pg_get_triggerdef(t.oid) from pg_trigger t where not tgisinternal
       union all select format('function %s', proname)
         from pg_proc where pronamespace = 'public'::regnamespace
@@ -89,6 +97,86 @@ it("people who were there before sign-in keep their name and email", async () =>
     await migrateUp(ownerUrl());
     const { rows } = await client.query("select name, email from memberships");
     expect(rows).toEqual([{ name: "Old Person", email: "old@example.com" }]);
+  } finally {
+    await client.end();
+  }
+});
+
+it("Phase 1 records go through the Phase 2 migrations unchanged, up, down with notes in them, and up again", async () => {
+  await resetDatabase(ownerUrl());
+  const tenantId = process.env.INSTITUTE_ID!;
+  const owner = createDatabase(ownerUrl(), 1);
+  await createFirstDirector(owner, tenantId, {
+    name: "Sample Director",
+    email: newEmail(),
+    instituteName: "Sample institute",
+  });
+  await owner.close();
+  const group = await createClass(tenantId);
+  await joinAs(group.director, ["student"]);
+
+  const client = await connect(ownerUrl());
+  await client.query("select set_config('app.tenant_id', $1, false)", [
+    tenantId,
+  ]);
+  /** Every row of every table there is, except entries the log has gained since. */
+  async function rows(logUntil = new Date()) {
+    const { rows: tables } = await client.query<{ name: string }>(
+      "select tablename as name from pg_tables where schemaname = 'public' order by 1",
+    );
+    const all: Record<string, unknown[]> = {};
+    for (const { name } of tables) {
+      const found = await client.query<{ row: unknown }>(
+        `select to_jsonb(t) as row from "${name}" t ${name === "audit_logs" ? "where created_at <= $1" : ""} order by to_jsonb(t)::text`,
+        name === "audit_logs" ? [logUntil] : [],
+      );
+      all[name] = found.rows.map(({ row }) => row);
+    }
+    return all;
+  }
+  const toPhase1 = async () => {
+    while ((await rollbackLast(ownerUrl())) !== "0010_activities");
+  };
+  try {
+    await toPhase1();
+    const at = new Date();
+    const phase1 = await rows(at);
+    for (const table of [
+      "memberships",
+      "users",
+      "student_profiles",
+      "batches",
+      "batch_enrollments",
+      "teacher_assignments",
+      "audit_logs",
+    ])
+      expect(phase1[table]!.length, table).toBeGreaterThan(0);
+    expect(phase1).not.toHaveProperty("activities");
+
+    await migrateUp(ownerUrl());
+    expect(await rows(at)).toMatchObject(phase1);
+    // The batch from Phase 1 is used for the whole loop.
+    expect(await listTaughtBatches(group.teacher)).toMatchObject([
+      { name: "Morning Batch", students: [{}, {}, {}] },
+    ]);
+    const share = async () => {
+      const id = await group.note(await group.start(), "Asha Sample");
+      await approveAndShare(group.teacher, id, {
+        ...WORDS,
+        reason: "",
+        basedOn: null,
+        seen: 0,
+      });
+      expect(await listOwnFeedback(group.students[0]!)).toMatchObject([
+        { ...WORDS, heldOn: today() },
+      ]);
+    };
+    await share();
+
+    await toPhase1();
+    expect(await rows(at)).toEqual(phase1);
+    await migrateUp(ownerUrl());
+    await share();
   } finally {
     await client.end();
   }

@@ -1,7 +1,9 @@
 "use server";
 
+import type { Route } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { nextPage } from "@/lib/next-page";
 import { signIn, signInWithCode, signOut } from "@/modules/identity/sign-in";
 
 const TOO_MANY = "Too many tries. Wait 15 minutes, then try again.";
@@ -15,7 +17,8 @@ export async function signInAction(
   const email = String(form.get("email") ?? "");
   const password = String(form.get("password") ?? "");
   const result = await signIn({ email, password }, await headers());
-  if (result === "signed_in") redirect("/");
+  if (result === "signed_in")
+    redirect((nextPage(form.get("next")) ?? "/") as Route);
   if (result === "needs_code") redirect("/sign-in/code");
   const error = {
     wrong: "That email and password do not match. Check both and try again.",

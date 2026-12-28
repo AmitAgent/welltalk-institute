@@ -10,4 +10,5 @@ export const valuesOfActivity = (activity: Activity) => ({
   mode: activity.mode,
   criteria: activity.criteria.join("\n"),
   maxMark: activity.maxMark?.toString() ?? "",
+  showMarks: activity.showMarks ? "yes" : "no",
 });

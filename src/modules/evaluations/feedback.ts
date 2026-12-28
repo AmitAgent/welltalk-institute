@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
@@ -373,6 +373,8 @@ export async function loadLatestShares(
       versionId: feedbackShares.feedbackVersionId,
       sharedAt: feedbackShares.createdAt,
       sharedBy: memberships.name,
+      /** More than once means that it was corrected. */
+      times: sql<number>`(count(*) over (partition by ${feedbackShares.evaluationId}))::int`,
     })
     .from(feedbackShares)
     .innerJoin(

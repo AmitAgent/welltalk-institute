@@ -31,6 +31,7 @@ const FIELDS = [
   "mode",
   "criteria",
   "maxMark",
+  "showMarks",
 ] as const;
 
 export async function saveActivityAction(

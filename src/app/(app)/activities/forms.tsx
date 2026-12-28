@@ -24,7 +24,8 @@ export type ActivityValues = Record<
   | "instructions"
   | "mode"
   | "criteria"
-  | "maxMark",
+  | "maxMark"
+  | "showMarks",
   string
 >;
 
@@ -127,6 +128,16 @@ export function ActivityForm({
         defaultValue={values.maxMark}
         error={errors.maxMark}
       />
+      <Select
+        label="Do students see their mark?"
+        hint="Only together with feedback you have shared."
+        name="showMarks"
+        defaultValue={values.showMarks}
+        error={errors.showMarks}
+      >
+        <option value="no">No, only teachers see it</option>
+        <option value="yes">Yes</option>
+      </Select>
       <FormError>{errors.form}</FormError>
       <div>
         <Button type="submit" wide pending={pending && "Saving"}>

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { TenantScope } from "@/db";
 import {
@@ -29,6 +29,8 @@ export type Activity = {
   criteria: string[];
   /** Null when this activity has no marks. */
   maxMark: number | null;
+  /** Whether students see the mark beside shared feedback. */
+  showMarks: boolean;
   status: ActivityStatus;
   archived: boolean;
 };
@@ -59,7 +61,7 @@ export async function taughtBatches(scope: TenantScope, access: Access) {
 
 export async function loadActivities(
   { tenantId, tx }: TenantScope,
-  where: { id: string } | { batchIds: string[] },
+  where: { id: string } | { batchIds: string[] } | "open_batches",
 ): Promise<Activity[]> {
   const rows = await tx
     .select({
@@ -85,9 +87,11 @@ export async function loadActivities(
     .where(
       and(
         eq(activities.tenantId, tenantId),
-        "id" in where
-          ? eq(activities.id, where.id)
-          : inArray(activities.batchId, where.batchIds),
+        where === "open_batches"
+          ? isNull(batches.archivedAt)
+          : "id" in where
+            ? eq(activities.id, where.id)
+            : inArray(activities.batchId, where.batchIds),
       ),
     )
     .orderBy(desc(activities.heldOn), desc(activities.createdAt));
@@ -103,6 +107,7 @@ export async function loadActivities(
     mode: activity.mode,
     criteria: activity.criteria,
     maxMark: activity.maxMark,
+    showMarks: activity.showMarks,
     status: activity.status,
     archived: activity.archivedAt !== null,
   }));

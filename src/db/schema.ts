@@ -539,6 +539,8 @@ export const activities = pgTable(
       .default(sql`'{}'::text[]`),
     /** Empty when this activity has no marks. */
     maxMark: integer("max_mark"),
+    /** The teacher decides for each activity whether students see the mark beside shared feedback. */
+    showMarks: boolean("show_marks").notNull().default(false),
     status: text("status", { enum: ACTIVITY_STATUSES })
       .notNull()
       .default("draft"),

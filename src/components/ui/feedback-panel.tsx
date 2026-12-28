@@ -21,6 +21,9 @@ export function FeedbackPanel({
   source,
   title,
   date,
+  about,
+  mark,
+  correctedOn,
   didWell,
   workOn,
   nextStep,
@@ -30,15 +33,22 @@ export function FeedbackPanel({
   /** What the feedback is about, such as the activity. */
   title: string;
   date?: string;
+  /** Under the title, such as who it is for. */
+  about?: string;
+  /** Only when the teacher lets students see it. */
+  mark?: string;
   didWell?: string;
   workOn?: string;
   nextStep?: string;
+  /** Set when a newer version replaced one the student may have read. */
+  correctedOn?: string;
   actions?: ReactNode;
 }) {
   const parts = [
     ["Did well", didWell],
     ["Work on", workOn],
     ["Next step", nextStep],
+    ["Teacher's mark", mark],
   ].filter(([, text]) => text);
   const ai = source.kind === "teacher" ? null : AI_LABELS[source.kind];
   return (
@@ -55,6 +65,7 @@ export function FeedbackPanel({
         <h3 className="font-text text-16">{title}</h3>
         {date && <span className="flex-none text-ink-muted">{date}</span>}
       </div>
+      {about && <p className="font-semibold">{about}</p>}
       <dl className="flex flex-col gap-12">
         {parts.map(([label, text]) => (
           <div key={label}>
@@ -69,6 +80,7 @@ export function FeedbackPanel({
         <p className="text-14 font-semibold text-indigo">
           Approved by {source.approvedBy}.
           {source.aiHelped && " Wording helped by AI."}
+          {correctedOn && ` Corrected on ${correctedOn}.`}
         </p>
       )}
       {actions && <div className="flex flex-wrap gap-12">{actions}</div>}

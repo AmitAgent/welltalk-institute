@@ -67,7 +67,7 @@ The screens below use sample data.
 
 | Teacher | Student |
 | --- | --- |
-| <img src="docs/screenshots/phase-1-part-b/teacher-desktop.png" alt="Teacher home with an unfinished activity and drafts to approve, sample data" width="560"> | <img src="docs/screenshots/phase-1-part-b/student-phone.png" alt="Student home on a phone with the next step and new feedback, sample data" width="220"> |
+| <img src="docs/screenshots/phase-2/note-desktop.png" alt="A teacher writes a note about a student, sample data" width="560"> | <img src="docs/screenshots/phase-2/student-home-hand-phone.png" alt="Student home on a phone with the next step and new feedback, sample data" width="220"> |
 
 ## Status
 

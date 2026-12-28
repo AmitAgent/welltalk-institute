@@ -11,6 +11,13 @@ Nothing here is signed yet. Phase 2 Part E completes this list with consent, age
   4. Set `CLIENT_IP_HEADER` to the header's name and start the app again.
   5. Prove it: from one connection, open a broken invitation link more than 150 times in 15 minutes until it says "Too many tries". A phone on mobile data must still be able to sign in.
 
+## AI drafts, only if they are switched on
+
+- [ ] The provider's rules on storing what it receives, and on training with it, are read and accepted by the institute.
+- [ ] `npm run ai:check -- --yes` was run with the real model, and a teacher read every answer.
+- [ ] Teachers know what is taken out of a note before it is sent, and what is not: names of the batch as they are spelled in WellTalk, contacts and ages are; a misspelled name, a nickname, or the same name in another script is not.
+- [ ] `AI_MONTHLY_BUDGET` is agreed.
+
 ## Students under 18
 
 - [ ] **Legal advice on a parent's consent is received** (decision D3): how it is verified, who may give it, and the wording.
