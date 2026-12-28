@@ -42,6 +42,7 @@ export const ACTION_TEXT: Record<string, string> = {
   "note.saved": "Teacher's note saved",
   "note.corrected": "Teacher's note corrected",
   "feedback.drafted": "Feedback draft written",
+  "feedback.ai_drafted": "Feedback draft asked from AI",
   "feedback.shared": "Feedback approved and shared",
   "feedback.corrected": "Shared feedback changed",
   "feedback.rejected": "Feedback draft rejected",

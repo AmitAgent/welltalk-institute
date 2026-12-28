@@ -3,7 +3,13 @@ import { z } from "zod";
 const isLocal = (url: string) =>
   ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
 
-const schema = z.object({
+/** "0.15" as millionths of the budget's currency. Whole numbers, so adding up a month loses nothing. */
+const money = z
+  .string()
+  .regex(/^\d{1,7}(\.\d{1,6})?$/)
+  .transform((text) => Math.round(Number(text) * 1_000_000));
+
+const settings = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   /** Signs cookies and encrypts two-factor secrets. Changing it signs everyone out and breaks two-factor. */
   AUTH_SECRET: z.string().min(32),
@@ -29,13 +35,52 @@ const schema = z.object({
       }
     })
     .default("Asia/Kolkata"),
+  /** Who writes the feedback drafts. "mock" is for tests and trying things out on this machine only. */
+  AI_TEXT_PROVIDER: z.enum(["off", "openai_compatible", "mock"]).default("off"),
+  /** For example https://provider.example/v1. "/chat/completions" is added. */
+  AI_TEXT_BASE_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine((url) => url.startsWith("https:") || isLocal(url))
+    .optional(),
+  AI_TEXT_MODEL: z.string().min(1).optional(),
+  AI_TEXT_API_KEY: z.string().min(1).optional(),
+  /** Per million tokens, in the same currency as the budget. */
+  AI_TEXT_INPUT_PRICE: money.optional(),
+  AI_TEXT_OUTPUT_PRICE: money.optional(),
+  /** For one institute and one calendar month. */
+  AI_MONTHLY_BUDGET: money.optional(),
+});
+
+const AI_NEEDS = [
+  "AI_TEXT_BASE_URL",
+  "AI_TEXT_MODEL",
+  "AI_TEXT_API_KEY",
+  "AI_TEXT_INPUT_PRICE",
+  "AI_TEXT_OUTPUT_PRICE",
+  "AI_MONTHLY_BUDGET",
+] as const;
+
+const schema = settings.superRefine((env, context) => {
+  const wrong = (name: string) =>
+    context.addIssue({ code: "custom", path: [name], message: "needed" });
+  if (env.AI_TEXT_PROVIDER === "openai_compatible")
+    for (const name of AI_NEEDS) if (env[name] === undefined) wrong(name);
+  if (env.AI_TEXT_PROVIDER === "mock" && !isLocal(env.APP_URL))
+    wrong("AI_TEXT_PROVIDER");
 });
 
 export type Env = z.infer<typeof schema>;
 
 /** The message names the settings, never their values: a value can hold a password. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = schema.safeParse(source);
+  // An empty line in .env means "not set" for the optional AI settings.
+  const result = schema.safeParse(
+    Object.fromEntries(
+      Object.entries(source).filter(
+        ([name, value]) => !(name.startsWith("AI_") && value === ""),
+      ),
+    ),
+  );
   if (result.success) return result.data;
   const names = [...new Set(result.error.issues.map((i) => i.path.join(".")))];
   throw new Error(

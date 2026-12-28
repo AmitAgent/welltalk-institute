@@ -1,11 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
   foreignKey,
   index,
   integer,
+  jsonb,
   pgPolicy,
   pgTable,
   primaryKey,
@@ -796,6 +798,7 @@ export const feedbackVersions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    unique("feedback_versions_tenant_id_id_key").on(t.tenantId, t.id),
     unique("feedback_versions_version_key").on(
       t.tenantId,
       t.evaluationId,
@@ -877,6 +880,84 @@ export const feedbackShares = pgTable(
       "feedback_shares_approved_check",
       sql`${t.versionStatus} = 'approved'`,
     ),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * One row for each request to a paid text model. The worst possible cost is written before the request and the real
+ * cost after it, so the month can never cost more than its budget. Money is in millionths of the budget's currency.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    evaluationId: uuid("evaluation_id").notNull(),
+    requestedByMembershipId: uuid("requested_by_membership_id").notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    status: text("status", { enum: ["reserved", "done", "failed"] })
+      .notNull()
+      .default("reserved"),
+    reservedCost: bigint("reserved_cost", { mode: "number" }).notNull(),
+    /** Null while it runs, and when the provider never said. The reserved cost counts then. */
+    cost: bigint("cost", { mode: "number" }),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    createdAt: createdAt(),
+    finishedAt: moment("finished_at"),
+  },
+  (t) => [
+    unique("ai_usage_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "ai_usage_evaluation_fk",
+      columns: [t.tenantId, t.evaluationId],
+      foreignColumns: [evaluations.tenantId, evaluations.id],
+    }),
+    authorFk("ai_usage_requested_by_fk", t, t.requestedByMembershipId),
+    index("ai_usage_month_idx").on(t.tenantId, t.createdAt),
+    check(
+      "ai_usage_status_check",
+      sql`${t.status} in ('reserved', 'done', 'failed')`,
+    ),
+    check(
+      "ai_usage_cost_check",
+      sql`${t.reservedCost} >= 0 and (${t.cost} is null or ${t.cost} >= 0)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** Where an AI draft came from: the quote behind each point, and what was removed. For teachers only, append-only. */
+export const feedbackAiDetails = pgTable(
+  "feedback_ai_details",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    feedbackVersionId: uuid("feedback_version_id").notNull(),
+    usageId: uuid("usage_id").notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    points: jsonb("points")
+      .$type<{ part: "did_well" | "work_on"; text: string; quote: string }[]>()
+      .notNull(),
+    removed: jsonb("removed")
+      .$type<{ text: string; why: string }[]>()
+      .notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.feedbackVersionId] }),
+    foreignKey({
+      name: "feedback_ai_details_version_fk",
+      columns: [t.tenantId, t.feedbackVersionId],
+      foreignColumns: [feedbackVersions.tenantId, feedbackVersions.id],
+    }),
+    foreignKey({
+      name: "feedback_ai_details_usage_fk",
+      columns: [t.tenantId, t.usageId],
+      foreignColumns: [aiUsage.tenantId, aiUsage.id],
+    }),
     tenantIsolation(),
   ],
 );

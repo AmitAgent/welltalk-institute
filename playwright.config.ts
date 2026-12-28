@@ -1,5 +1,11 @@
 import { defineConfig } from "@playwright/test";
-import { DEV_PORT, PORT as port, SETTINGS as env } from "./tests/e2e/settings";
+import {
+  AI_PORT,
+  AI_SETTINGS,
+  DEV_PORT,
+  PORT as port,
+  SETTINGS as env,
+} from "./tests/e2e/settings";
 
 const chromium = { browserName: "chromium" } as const;
 
@@ -35,6 +41,12 @@ export default defineConfig({
       command: `npx next start -H 127.0.0.1 -p ${port}`,
       url: `http://127.0.0.1:${port}/api/health`,
       env,
+      timeout: 30_000,
+    },
+    {
+      command: `npx next start -H 127.0.0.1 -p ${AI_PORT}`,
+      url: `http://127.0.0.1:${AI_PORT}/api/health`,
+      env: AI_SETTINGS,
       timeout: 30_000,
     },
     {

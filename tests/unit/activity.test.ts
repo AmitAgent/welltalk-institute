@@ -37,6 +37,7 @@ it("every action the code writes has words on the activity screen", () => {
     "note.saved",
     "note.corrected",
     "feedback.drafted",
+    "feedback.ai_drafted",
     "feedback.shared",
     "feedback.corrected",
     "feedback.rejected",

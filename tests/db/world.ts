@@ -8,12 +8,14 @@ import {
   activities,
   activityGroups,
   activityParticipants,
+  aiUsage,
   auditLogs,
   batchEnrollments,
   batches,
   courses,
   evaluationNotes,
   evaluations,
+  feedbackAiDetails,
   feedbackShares,
   feedbackVersions,
   guardianConsents,
@@ -167,6 +169,26 @@ export async function createInstitute(
           decidedAt: new Date(),
         })
         .returning();
+      const [usage] = await tx
+        .insert(aiUsage)
+        .values({
+          tenantId,
+          evaluationId,
+          requestedByMembershipId: membershipId,
+          model: "sample",
+          promptVersion: "sample",
+          reservedCost: 0,
+        })
+        .returning();
+      await tx.insert(feedbackAiDetails).values({
+        tenantId,
+        feedbackVersionId: version!.id,
+        usageId: usage!.id,
+        model: "sample",
+        promptVersion: "sample",
+        points: [],
+        removed: [],
+      });
       await tx.insert(feedbackShares).values({
         tenantId,
         evaluationId,

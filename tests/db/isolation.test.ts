@@ -196,6 +196,16 @@ describe("writing across institutes", () => {
         [b.tenantId, b.evaluationId, b.noteId, b.membershipId],
       ],
       [
+        `insert into ai_usage (tenant_id, evaluation_id, requested_by_membership_id, model, prompt_version, reserved_cost)
+         values ($1, $2, $3, 'x', 'x', 0)`,
+        [b.tenantId, b.evaluationId, b.membershipId],
+      ],
+      [
+        `insert into feedback_ai_details (tenant_id, feedback_version_id, usage_id, model, prompt_version, points, removed)
+         values ($1, $2, $2, 'x', 'x', '[]', '[]')`,
+        [b.tenantId, b.noteId],
+      ],
+      [
         `insert into feedback_shares (tenant_id, evaluation_id, feedback_version_id, shared_by_membership_id)
          values ($1, $2, $3, $4)`,
         [b.tenantId, b.evaluationId, b.noteId, b.membershipId],

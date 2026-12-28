@@ -19,7 +19,7 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 - [x] Step 0: documents
 - [x] Step 1: speaking activities (Part A)
 - [x] Step 2: notes, marks and manual feedback (Part B)
-- [ ] Step 3: AI feedback draft (Part C)
+- [x] Step 3: AI feedback draft (Part C)
 - [ ] Step 4: student view, history and Director progress (Part D)
 - [ ] Closing checks: the whole workflow with AI off and with the mock, broken protections, migrations, pictures, "done when" list
 

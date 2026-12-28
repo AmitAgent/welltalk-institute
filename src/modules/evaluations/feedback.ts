@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import {
   evaluations,
+  feedbackAiDetails,
   feedbackShares,
   feedbackVersions,
   memberships,
@@ -24,6 +25,7 @@ import {
   type Activity,
   type Target,
 } from "@/modules/activities/records";
+import { WHY, type Point } from "@/modules/ai/feedback-draft";
 import { writeAudit } from "@/modules/audit";
 import { loadNoteVersions, type NoteVersion } from "./notes";
 
@@ -54,6 +56,8 @@ export type Evaluation = {
   notes: NoteVersion[];
   /** Oldest first. */
   feedback: FeedbackVersion[];
+  /** For each version that AI wrote. */
+  ai: Map<string, AiDetails>;
 };
 
 /** The caller has checked permission. */
@@ -151,12 +155,17 @@ export async function readEvaluation(
     const notes = await loadNoteVersions(scope, [id]);
     // A note that is still being written has no feedback page yet.
     if (!target || notes.length === 0) throw new AccessError("not_found");
+    const feedback = await loadFeedback(scope, [id]);
     return {
       id,
       activity,
       target,
       notes,
-      feedback: await loadFeedback(scope, [id]),
+      feedback,
+      ai: await loadAiDetails(
+        scope,
+        feedback.filter((v) => v.source === "ai").map((v) => v.id),
+      ),
     };
   });
 }
@@ -196,7 +205,7 @@ async function openFeedback(scope: TenantScope, access: Access, id: string) {
 export const recordFeedback = (
   scope: TenantScope,
   access: Access,
-  change: "drafted" | "shared" | "corrected" | "rejected",
+  change: "drafted" | "ai_drafted" | "shared" | "corrected" | "rejected",
   id: string,
 ) =>
   writeAudit(scope, {
@@ -241,7 +250,10 @@ async function writeVersion(
   const { basedOn, seen, reason, ...text } = feedbackSchema.parse(input);
   const { note, versions } = await openFeedback(scope, access, id);
   if (!note) throw new InputError("form", "Save the note first.");
-  if ((versions.at(-1)?.version ?? 0) !== seen)
+  // An AI draft that arrived while the teacher wrote by hand does not get in the way. It is replaced.
+  const isAiDraft = (v: FeedbackVersion) =>
+    v.source === "ai" && v.status === "draft";
+  if (versions.some((v) => v.version > seen && !isAiDraft(v)))
     throw new InputError(
       "form",
       "This feedback was changed on another device. Copy your words, then open the page again to see both.",
@@ -271,7 +283,7 @@ async function writeVersion(
       tenantId: scope.tenantId,
       evaluationId: id,
       noteId: note.id,
-      version: seen + 1,
+      version: (versions.at(-1)?.version ?? 0) + 1,
       source: "teacher",
       aiHelped: base?.aiHelped ?? false,
       reason: shared ? reason : null,
@@ -384,4 +396,40 @@ export async function loadLatestShares(
       ),
     )
     .orderBy(feedbackShares.evaluationId, desc(feedbackVersions.version));
+}
+
+export type AiDetails = {
+  model: string;
+  points: Point[];
+  removed: { text: string; why: string }[];
+};
+
+/** The caller has checked permission. Never for students. */
+export async function loadAiDetails(
+  { tenantId, tx }: TenantScope,
+  versionIds: string[],
+): Promise<Map<string, AiDetails>> {
+  if (versionIds.length === 0) return new Map();
+  const rows = await tx
+    .select()
+    .from(feedbackAiDetails)
+    .where(
+      and(
+        eq(feedbackAiDetails.tenantId, tenantId),
+        inArray(feedbackAiDetails.feedbackVersionId, versionIds),
+      ),
+    );
+  return new Map(
+    rows.map((row) => [
+      row.feedbackVersionId,
+      {
+        model: row.model,
+        points: row.points,
+        removed: row.removed.map(({ text, why }) => ({
+          text,
+          why: WHY[why as keyof typeof WHY] ?? "",
+        })),
+      },
+    ]),
+  );
 }

@@ -6,8 +6,10 @@ import { ButtonLink, TextLink } from "@/components/ui/button";
 import { FeedbackPanel, OriginalNote } from "@/components/ui/feedback-panel";
 import { AccessError } from "@/modules/access";
 import { readActivity } from "@/modules/activities";
+import { aiState } from "@/modules/evaluations/ai-draft";
 import {
   readEvaluation,
+  type AiDetails,
   type FeedbackVersion,
 } from "@/modules/evaluations/feedback";
 import type { NoteVersion } from "@/modules/evaluations/notes";
@@ -55,9 +57,11 @@ const STATUS = {
 const Version = ({
   version,
   note,
+  ai,
 }: {
   version: FeedbackVersion;
   note: NoteVersion;
+  ai: AiDetails | undefined;
 }) => {
   const [text, tone] = STATUS[version.status];
   return (
@@ -74,6 +78,7 @@ const Version = ({
             : "Written"}{" "}
         by {version.by}, {momentText(version.at)}. From version {note.version}{" "}
         of the note.
+        {ai && ` Model: ${ai.model}.`}
         {version.reason && ` Reason: ${version.reason}`}
       </p>
       {(
@@ -100,7 +105,7 @@ export default async function FeedbackPage({
 }: PageProps<"/activities/[id]/feedback/[evaluation]">) {
   const access = await requireAccess();
   const { id, evaluation: evaluationId } = await params;
-  const { activity, target, notes, feedback } = await readEvaluation(
+  const { activity, target, notes, feedback, ai } = await readEvaluation(
     access,
     evaluationId,
   ).catch(hideRefusal);
@@ -111,6 +116,8 @@ export default async function FeedbackPage({
   const draft = feedback.findLast((v) => v.status === "draft");
   const shared = feedback.findLast((v) => v.sharedAt);
   const newest = draft ?? shared;
+  const hasWords = /\p{L}/u.test(note.note);
+  const canAsk = await aiState(access);
   const behind = newest && newest.noteId !== note.id;
   const place = targets.findIndex((t) => t.id === target.id);
   // The next one down the list, then from the top again.
@@ -173,7 +180,9 @@ export default async function FeedbackPage({
                   ? "Your change, not shared yet"
                   : "Something to correct?"
                 : draft
-                  ? "Draft. Students cannot see it"
+                  ? draft.source === "ai"
+                    ? "Check before sending"
+                    : "Draft. Students cannot see it"
                   : "Write the feedback"
             }
           >
@@ -197,6 +206,8 @@ export default async function FeedbackPage({
               seen={feedback.at(-1)?.version ?? 0}
               draftId={draft?.id ?? null}
               shared={!!shared}
+              aiState={canAsk === "off" || hasWords ? canAsk : "no_words"}
+              aiDraft={draft ? (ai.get(draft.id) ?? null) : null}
             />
           </Section>
         )}
@@ -220,6 +231,7 @@ export default async function FeedbackPage({
                 <Version
                   key={version.id}
                   version={version}
+                  ai={ai.get(version.id)}
                   note={notes.find((n) => n.id === version.noteId)!}
                 />
               ))}
