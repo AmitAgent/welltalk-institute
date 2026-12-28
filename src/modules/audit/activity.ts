@@ -3,10 +3,13 @@ import { z } from "zod";
 import { getDatabase } from "@/db";
 import {
   activities,
+  activityGroups,
+  activityParticipants,
   auditLogs,
   batchEnrollments,
   batches,
   courses,
+  evaluations,
   memberships,
   teacherAssignments,
   tenants,
@@ -78,6 +81,46 @@ export async function listActivity(
           and(eq(activities.tenantId, tenantId), inArray(activities.id, ids)),
         ))
         names.set(id, title);
+      for (const row of await tx
+        .select({
+          id: evaluations.id,
+          title: activities.title,
+          person: memberships.name,
+          group: activityGroups.name,
+        })
+        .from(evaluations)
+        .innerJoin(
+          activities,
+          and(
+            eq(activities.tenantId, evaluations.tenantId),
+            eq(activities.id, evaluations.activityId),
+          ),
+        )
+        .leftJoin(
+          activityGroups,
+          and(
+            eq(activityGroups.tenantId, evaluations.tenantId),
+            eq(activityGroups.id, evaluations.groupId),
+          ),
+        )
+        .leftJoin(
+          activityParticipants,
+          and(
+            eq(activityParticipants.tenantId, evaluations.tenantId),
+            eq(activityParticipants.id, evaluations.participantId),
+          ),
+        )
+        .leftJoin(
+          memberships,
+          and(
+            eq(memberships.tenantId, activityParticipants.tenantId),
+            eq(memberships.id, activityParticipants.membershipId),
+          ),
+        )
+        .where(
+          and(eq(evaluations.tenantId, tenantId), inArray(evaluations.id, ids)),
+        ))
+        names.set(row.id, `${row.person ?? row.group}, ${row.title}`);
       const [institute] = await tx.select().from(tenants);
       names.set(tenantId, institute!.name);
       for (const table of [teacherAssignments, batchEnrollments])

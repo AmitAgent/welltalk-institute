@@ -12,6 +12,10 @@ import {
   batchEnrollments,
   batches,
   courses,
+  evaluationNotes,
+  evaluations,
+  feedbackShares,
+  feedbackVersions,
   guardianConsents,
   membershipRoles,
   memberships,
@@ -40,6 +44,9 @@ export type Institute = {
   membershipId: string;
   batchId: string;
   activityId: string;
+  participantId: string;
+  evaluationId: string;
+  noteId: string;
 };
 
 /** One institute with a row in every tenant table. */
@@ -50,6 +57,9 @@ export async function createInstitute(
   const [userId, membershipId] = [randomUUID(), randomUUID()];
   let batchId = "";
   let activityId = "";
+  let participantId = "";
+  let evaluationId = "";
+  let noteId = "";
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -119,9 +129,50 @@ export async function createInstitute(
         .insert(activityGroups)
         .values({ tenantId, activityId, name: "Group A", position: 0 })
         .returning();
-      await tx
+      const [participant] = await tx
         .insert(activityParticipants)
-        .values({ tenantId, activityId, membershipId, groupId: group!.id });
+        .values({ tenantId, activityId, membershipId, groupId: group!.id })
+        .returning();
+      participantId = participant!.id;
+      const [evaluation] = await tx
+        .insert(evaluations)
+        .values({ tenantId, activityId, participantId })
+        .returning();
+      evaluationId = evaluation!.id;
+      const [note] = await tx
+        .insert(evaluationNotes)
+        .values({
+          tenantId,
+          evaluationId,
+          version: 1,
+          note: "Sample note",
+          writtenByMembershipId: membershipId,
+        })
+        .returning();
+      noteId = note!.id;
+      const [version] = await tx
+        .insert(feedbackVersions)
+        .values({
+          tenantId,
+          evaluationId,
+          noteId,
+          version: 1,
+          source: "teacher",
+          didWell: "Sample",
+          workOn: "",
+          nextStep: "",
+          status: "approved",
+          writtenByMembershipId: membershipId,
+          decidedByMembershipId: membershipId,
+          decidedAt: new Date(),
+        })
+        .returning();
+      await tx.insert(feedbackShares).values({
+        tenantId,
+        evaluationId,
+        feedbackVersionId: version!.id,
+        sharedByMembershipId: membershipId,
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -132,7 +183,16 @@ export async function createInstitute(
   } finally {
     await owner.close();
   }
-  return { tenantId, userId, membershipId, batchId, activityId };
+  return {
+    tenantId,
+    userId,
+    membershipId,
+    batchId,
+    activityId,
+    participantId,
+    evaluationId,
+    noteId,
+  };
 }
 
 /** Someone with a record in an institute that exists, and the access they would have when signed in. */

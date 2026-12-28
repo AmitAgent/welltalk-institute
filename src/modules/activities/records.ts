@@ -153,15 +153,20 @@ export async function lockOpenActivity(
 
 export async function loadGroups(
   { tenantId, tx }: TenantScope,
-  activityId: string,
-): Promise<Group[]> {
+  activityIds: string[],
+): Promise<(Group & { activityId: string })[]> {
+  if (activityIds.length === 0) return [];
   return tx
-    .select({ id: activityGroups.id, name: activityGroups.name })
+    .select({
+      id: activityGroups.id,
+      name: activityGroups.name,
+      activityId: activityGroups.activityId,
+    })
     .from(activityGroups)
     .where(
       and(
         eq(activityGroups.tenantId, tenantId),
-        eq(activityGroups.activityId, activityId),
+        inArray(activityGroups.activityId, activityIds),
       ),
     )
     .orderBy(asc(activityGroups.position));
@@ -220,3 +225,9 @@ export const recordActivity = (
     resourceId: id,
     changedFields,
   });
+
+/** Before it starts, the list follows the batch in both directions. Afterwards nobody is taken off by themselves. */
+export const isPlanned = ({ status }: Pick<Activity, "status">) =>
+  status === "draft" || status === "ready";
+
+export { targetsOf, type Target, type TargetKind } from "./targets";

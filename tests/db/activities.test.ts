@@ -124,7 +124,7 @@ describe("an activity", () => {
     ]);
     expect(
       (await listActivities(teacher)).find((a) => a.id === id),
-    ).toMatchObject({ people: 2, groups: 0 });
+    ).toMatchObject({ people: 2, targets: [{ expected: true }, {}] });
   });
 
   it("explains what is missing or wrong", async () => {
@@ -328,7 +328,7 @@ describe("groups", () => {
       ],
     );
     activity = await readActivity(teacher, id);
-    expect(activity.groups).toEqual([{ id: b, name: "Group B2" }]);
+    expect(activity.groups).toMatchObject([{ id: b, name: "Group B2" }]);
     expect(
       activity.people.map((p) => [p.groupId, p.presenter, p.absent]),
     ).toEqual([

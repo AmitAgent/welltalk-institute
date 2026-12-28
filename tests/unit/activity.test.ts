@@ -34,6 +34,12 @@ it("every action the code writes has words on the activity screen", () => {
     "enrollment.moved",
     "consent.given",
     "consent.withdrawn",
+    "note.saved",
+    "note.corrected",
+    "feedback.drafted",
+    "feedback.shared",
+    "feedback.corrected",
+    "feedback.rejected",
   ])
     written.add(action);
   expect(Object.keys(ACTION_TEXT).sort()).toEqual([...written].sort());

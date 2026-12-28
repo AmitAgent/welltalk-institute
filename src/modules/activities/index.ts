@@ -16,8 +16,10 @@ import {
   requirePermission,
   type Access,
 } from "@/modules/access";
-import { compareWithBatch, followBatch, isPlanned } from "./people";
+import { loadStates, type EvaluationState } from "@/modules/evaluations/state";
+import { compareWithBatch, followBatch } from "./people";
 import {
+  isPlanned,
   loadActivities,
   loadGroups,
   loadParticipants,
@@ -25,14 +27,16 @@ import {
   lockOpenActivity,
   recordActivity,
   requireOwnActivity,
+  targetsOf,
   taughtBatches,
   type Activity,
   type Group,
   type Participant,
+  type Target,
 } from "./records";
 
 export { savePeople, updateList, type PeopleInput } from "./people";
-export type { Activity, Group, Participant } from "./records";
+export type { Activity, Group, Participant, Target } from "./records";
 export type { ActivityStatus } from "@/db/schema";
 
 /** Offered while typing. Any other words are just as good. */
@@ -47,11 +51,22 @@ export const TYPE_SUGGESTIONS = [
   "Role-play",
 ];
 
+/** A student or group, and how far their note and feedback are. */
+export type TargetState = Target & { state: EvaluationState | null };
+
 export type ActivitySummary = Activity & {
   /** Everyone on the list, also the absent. */
   people: number;
-  groups: number;
+  targets: TargetState[];
 };
+
+function withStates(targets: Target[], states: EvaluationState[]) {
+  return targets.map((target): TargetState => ({
+    ...target,
+    state:
+      states.find((s) => (s.participantId ?? s.groupId) === target.id) ?? null,
+  }));
+}
 
 /** Every activity of the batches this teacher has today, newest day first. */
 export async function listActivities(
@@ -62,16 +77,25 @@ export async function listActivities(
     const batchIds = [...(await taughtBatches(scope, access)).keys()];
     if (batchIds.length === 0) return [];
     const found = await loadActivities(scope, { batchIds });
-    const people = await loadParticipants(
-      scope,
-      found.map((activity) => activity.id),
-    );
+    const ids = found.map((activity) => activity.id);
+    const people = await loadParticipants(scope, ids);
+    const groups = await loadGroups(scope, ids);
+    const states = await loadStates(scope, ids);
     return found.map((activity) => {
-      const mine = people.filter((p) => p.activityId === activity.id);
+      const here = (row: { activityId: string }) =>
+        row.activityId === activity.id;
+      const mine = people.filter(here);
       return {
         ...activity,
         people: mine.length,
-        groups: new Set(mine.flatMap((p) => p.groupId ?? [])).size,
+        targets: withStates(
+          targetsOf({
+            ...activity,
+            groups: groups.filter(here),
+            people: mine,
+          }),
+          states.filter(here),
+        ),
       };
     });
   });
@@ -84,6 +108,8 @@ export async function readActivity(
   Activity & {
     groups: Group[];
     people: Participant[];
+    targets: TargetState[];
+    hasNotes: boolean;
     /** Students of the batch on that day who are missing from the list, and the other way round before it starts. */
     listIsOld: { toAdd: number; toRemove: number };
   }
@@ -92,10 +118,15 @@ export async function readActivity(
   return getDatabase().withTenant(access.tenantId, async (scope) => {
     const activity = await requireOwnActivity(scope, access, id);
     const { toAdd, toRemove } = await compareWithBatch(scope, activity);
+    const groups = await loadGroups(scope, [id]);
+    const people = await loadParticipants(scope, [id]);
+    const states = await loadStates(scope, [id]);
     return {
       ...activity,
-      groups: await loadGroups(scope, id),
-      people: await loadParticipants(scope, [id]),
+      groups,
+      people,
+      targets: withStates(targetsOf({ ...activity, groups, people }), states),
+      hasNotes: states.length > 0,
       listIsOld: {
         toAdd: toAdd.length,
         toRemove: isPlanned(activity) ? toRemove.length : 0,
@@ -226,6 +257,14 @@ export async function changeActivity(
     );
     if (changed.length === 0) return;
     if (!isPlanned(activity)) requireDayReached(values.heldOn, "heldOn");
+    const fixed = (["heldOn", "mode", "maxMark"] as const).find((field) =>
+      changed.includes(field),
+    );
+    if (fixed && (await loadStates(scope, [id])).length > 0)
+      throw new InputError(
+        fixed,
+        "There are notes already, so the day, who speaks and the highest mark stay as they are.",
+      );
     await updateActivity(scope, id, values);
     if (changed.includes("mode") && values.mode === "individual") {
       const mine = and(
@@ -312,6 +351,8 @@ export async function deleteActivity(access: Access, id: string) {
   await getDatabase().withTenant(access.tenantId, async (scope) => {
     const { tenantId, tx } = scope;
     await lockActivity(scope, access, id);
+    if ((await loadStates(scope, [id])).length > 0)
+      throw new InputError("form", "It has notes. Archive it instead.");
     await tx
       .delete(activityParticipants)
       .where(

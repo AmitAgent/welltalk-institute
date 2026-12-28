@@ -39,6 +39,12 @@ export const ACTION_TEXT: Record<string, string> = {
   "activity.archived": "Speaking activity archived",
   "activity.restored": "Speaking activity restored",
   "activity.deleted": "Speaking activity without notes deleted",
+  "note.saved": "Teacher's note saved",
+  "note.corrected": "Teacher's note corrected",
+  "feedback.drafted": "Feedback draft written",
+  "feedback.shared": "Feedback approved and shared",
+  "feedback.corrected": "Shared feedback changed",
+  "feedback.rejected": "Feedback draft rejected",
 };
 
 const FIELD_TEXT: Record<string, string> = {

@@ -33,7 +33,7 @@ export default async function EditActivityPage({
           <PutAwayButton
             id={activity.id}
             archived={activity.archived}
-            hasNotes={false}
+            hasNotes={activity.hasNotes}
           />
         </Section>
       </PageBody>

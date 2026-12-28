@@ -5,17 +5,15 @@ import { activityGroups, activityParticipants } from "@/db/schema";
 import { InputError } from "@/lib/input-error";
 import { AccessError, requirePermission, type Access } from "@/modules/access";
 import { loadPlaces } from "@/modules/batches";
+import { loadStates } from "@/modules/evaluations/state";
 import {
+  isPlanned,
   loadGroups,
   loadParticipants,
   lockOpenActivity,
   recordActivity,
   type Activity,
 } from "./records";
-
-/** Before it starts, the list follows the batch in both directions. Afterwards nobody is taken off by themselves. */
-export const isPlanned = ({ status }: Pick<Activity, "status">) =>
-  status === "draft" || status === "ready";
 
 /** Who is in the batch on the activity's day, compared with who is on its list. */
 export async function compareWithBatch(
@@ -116,7 +114,7 @@ export async function savePeople(
     const { tenantId, tx } = scope;
     const activity = await lockOpenActivity(scope, access, id);
     const before = await loadParticipants(scope, [id]);
-    const oldGroups = await loadGroups(scope, id);
+    const oldGroups = await loadGroups(scope, [id]);
     if (activity.mode === "individual" && groups.length > 0)
       throw new InputError("form", "This activity has no groups.");
     const names = groups.map((group) => group.name.toLowerCase());
@@ -124,6 +122,37 @@ export async function savePeople(
       throw new InputError("groups", "Two groups have the same name.");
     if (new Set(groups.map((g) => g.key)).size < groups.length)
       throw new AccessError("not_found");
+
+    // Whoever has a note stays, and shared group feedback keeps its readers.
+    const states = await loadStates(scope, [id]);
+    const noted = new Set(states.flatMap((s) => s.participantId ?? s.groupId!));
+    const shared = new Set(
+      states.flatMap((s) => (s.shared && s.groupId ? [s.groupId] : [])),
+    );
+    for (const group of oldGroups)
+      if (noted.has(group.id) && !groups.some((g) => g.key === group.id))
+        throw new InputError(
+          "groups",
+          `${group.name} has a note, so it cannot be removed.`,
+        );
+    for (const person of people) {
+      const old = before.find((p) => p.id === person.id);
+      if (!old) continue;
+      if (person.absent && noted.has(old.id))
+        throw new InputError(
+          "form",
+          `${old.name} has a note, so they cannot be absent.`,
+        );
+      const group = [old.groupId, person.group].find((g) => g && shared.has(g));
+      if (
+        group &&
+        (old.groupId !== person.group || old.absent !== person.absent)
+      )
+        throw new InputError(
+          "form",
+          `Feedback for ${oldGroups.find((g) => g.id === group)?.name} is shared, so who is in it cannot change.`,
+        );
+    }
 
     const idOf = new Map<string, string>();
     for (const [position, { key, name }] of groups.entries()) {

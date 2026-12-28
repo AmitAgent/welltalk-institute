@@ -641,3 +641,242 @@ export const activityParticipants = pgTable(
     tenantIsolation(),
   ],
 );
+
+const authorFk = (
+  name: string,
+  t: { tenantId: AnyPgColumn },
+  column: AnyPgColumn,
+) =>
+  foreignKey({
+    name,
+    columns: [t.tenantId, column],
+    foreignColumns: [memberships.tenantId, memberships.id],
+  });
+
+/**
+ * What a teacher observed about one student or one group in one activity. The `draft_` columns hold a note that is
+ * still being written. When the teacher saves it, it becomes version 1 in `evaluation_notes` and these are emptied.
+ */
+export const evaluations = pgTable(
+  "evaluations",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    activityId: uuid("activity_id").notNull(),
+    participantId: uuid("participant_id"),
+    groupId: uuid("group_id"),
+    /** Goes up with every change of the note, so a second device notices that it is behind. */
+    revision: integer("revision").notNull().default(0),
+    draftNote: text("draft_note"),
+    draftTags: text("draft_tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    draftMark: integer("draft_mark"),
+    draftSavedAt: moment("draft_saved_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("evaluations_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("evaluations_participant_key").on(t.tenantId, t.participantId),
+    unique("evaluations_group_key").on(t.tenantId, t.groupId),
+    activityFk("evaluations_activity_fk", t),
+    foreignKey({
+      name: "evaluations_participant_fk",
+      columns: [t.tenantId, t.participantId, t.activityId],
+      foreignColumns: [
+        activityParticipants.tenantId,
+        activityParticipants.id,
+        activityParticipants.activityId,
+      ],
+    }),
+    foreignKey({
+      name: "evaluations_group_fk",
+      columns: [t.tenantId, t.groupId, t.activityId],
+      foreignColumns: [
+        activityGroups.tenantId,
+        activityGroups.id,
+        activityGroups.activityId,
+      ],
+    }),
+    index("evaluations_activity_idx").on(t.tenantId, t.activityId),
+    // One student or one group. Never both, never neither.
+    check(
+      "evaluations_one_subject_check",
+      sql`num_nonnulls(${t.participantId}, ${t.groupId}) = 1`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** The teacher's own words and mark. Append-only: a correction is a new version with a reason. */
+export const evaluationNotes = pgTable(
+  "evaluation_notes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    evaluationId: uuid("evaluation_id").notNull(),
+    version: integer("version").notNull(),
+    note: text("note").notNull(),
+    tags: text("tags")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    mark: integer("mark"),
+    /** As it was that day, so "7" keeps its meaning. */
+    maxMark: integer("max_mark"),
+    reason: text("reason"),
+    writtenByMembershipId: uuid("written_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("evaluation_notes_version_key").on(
+      t.tenantId,
+      t.evaluationId,
+      t.version,
+    ),
+    unique("evaluation_notes_evaluation_key").on(
+      t.tenantId,
+      t.id,
+      t.evaluationId,
+    ),
+    foreignKey({
+      name: "evaluation_notes_evaluation_fk",
+      columns: [t.tenantId, t.evaluationId],
+      foreignColumns: [evaluations.tenantId, evaluations.id],
+    }),
+    authorFk("evaluation_notes_written_by_fk", t, t.writtenByMembershipId),
+    check(
+      "evaluation_notes_mark_check",
+      sql`${t.mark} is null or (${t.maxMark} is not null and ${t.mark} between 0 and ${t.maxMark})`,
+    ),
+    check(
+      "evaluation_notes_reason_check",
+      sql`(${t.version} = 1) = (${t.reason} is null)`,
+    ),
+    check(
+      "evaluation_notes_content_check",
+      sql`${t.note} <> '' or ${t.mark} is not null or cardinality(${t.tags}) > 0`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const FEEDBACK_STATUSES = [
+  "draft",
+  "approved",
+  "rejected",
+  "replaced",
+] as const;
+
+/** Wording for the student. The words of a version never change; only a draft can be decided on, once. */
+export const feedbackVersions = pgTable(
+  "feedback_versions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    evaluationId: uuid("evaluation_id").notNull(),
+    /** The note it was written from. */
+    noteId: uuid("note_id").notNull(),
+    version: integer("version").notNull(),
+    source: text("source", { enum: ["teacher", "ai"] }).notNull(),
+    /** True for an AI draft and for anything a teacher made from one. */
+    aiHelped: boolean("ai_helped").notNull().default(false),
+    didWell: text("did_well").notNull(),
+    workOn: text("work_on").notNull(),
+    nextStep: text("next_step").notNull(),
+    /** Why it was changed after an earlier version was shared. For teachers only. */
+    reason: text("reason"),
+    status: text("status", { enum: FEEDBACK_STATUSES })
+      .notNull()
+      .default("draft"),
+    writtenByMembershipId: uuid("written_by_membership_id").notNull(),
+    decidedByMembershipId: uuid("decided_by_membership_id"),
+    decidedAt: moment("decided_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("feedback_versions_version_key").on(
+      t.tenantId,
+      t.evaluationId,
+      t.version,
+    ),
+    // `feedback_shares` points at this with the word "approved", so nothing else can be shared.
+    unique("feedback_versions_status_key").on(
+      t.tenantId,
+      t.id,
+      t.evaluationId,
+      t.status,
+    ),
+    foreignKey({
+      name: "feedback_versions_note_fk",
+      columns: [t.tenantId, t.noteId, t.evaluationId],
+      foreignColumns: [
+        evaluationNotes.tenantId,
+        evaluationNotes.id,
+        evaluationNotes.evaluationId,
+      ],
+    }),
+    authorFk("feedback_versions_written_by_fk", t, t.writtenByMembershipId),
+    authorFk("feedback_versions_decided_by_fk", t, t.decidedByMembershipId),
+    check(
+      "feedback_versions_source_check",
+      sql`${t.source} in ('teacher', 'ai') and (${t.source} <> 'ai' or ${t.aiHelped})`,
+    ),
+    check(
+      "feedback_versions_status_check",
+      sql`${t.status} in ('draft', 'approved', 'rejected', 'replaced')`,
+    ),
+    check(
+      "feedback_versions_decided_check",
+      sql`${t.status} not in ('approved', 'rejected') or (${t.decidedByMembershipId} is not null and ${t.decidedAt} is not null)`,
+    ),
+    check(
+      "feedback_versions_content_check",
+      sql`${t.didWell} <> '' or ${t.workOn} <> '' or ${t.nextStep} <> ''`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** What students can see. Append-only; the newest share of an evaluation counts. */
+export const feedbackShares = pgTable(
+  "feedback_shares",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    evaluationId: uuid("evaluation_id").notNull(),
+    feedbackVersionId: uuid("feedback_version_id").notNull(),
+    /** Always "approved". It is part of the key below, which refuses any version that is not. */
+    versionStatus: text("version_status", { enum: FEEDBACK_STATUSES })
+      .notNull()
+      .default("approved"),
+    sharedByMembershipId: uuid("shared_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("feedback_shares_version_key").on(t.tenantId, t.feedbackVersionId),
+    foreignKey({
+      name: "feedback_shares_approved_version_fk",
+      columns: [
+        t.tenantId,
+        t.feedbackVersionId,
+        t.evaluationId,
+        t.versionStatus,
+      ],
+      foreignColumns: [
+        feedbackVersions.tenantId,
+        feedbackVersions.id,
+        feedbackVersions.evaluationId,
+        feedbackVersions.status,
+      ],
+    }),
+    authorFk("feedback_shares_shared_by_fk", t, t.sharedByMembershipId),
+    index("feedback_shares_evaluation_idx").on(t.tenantId, t.evaluationId),
+    check(
+      "feedback_shares_approved_check",
+      sql`${t.versionStatus} = 'approved'`,
+    ),
+    tenantIsolation(),
+  ],
+);
