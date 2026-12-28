@@ -16,7 +16,7 @@ const TYPING_MS = 700;
 export class AnswerSaver {
   private waiting: Map<string, Answer>;
   private timer?: ReturnType<typeof setTimeout>;
-  private running = false;
+  private running: Promise<boolean> | null = null;
   private stopped = false;
   private listeners = new Set<() => void>();
   private status: SaveStatus = "saved";
@@ -71,42 +71,41 @@ export class AnswerSaver {
     this.timer = setTimeout(() => void this.flush(), ms);
   }
 
-  /** True when the server has everything. */
-  async flush(): Promise<boolean> {
+  /** True when the server has everything. Asked again while it is sending, it waits for the same answers. */
+  flush(): Promise<boolean> {
     clearTimeout(this.timer);
-    if (this.running || this.stopped) return this.waiting.size === 0;
-    this.running = true;
-    try {
-      while (this.waiting.size > 0) {
-        const [id, answer] = [...this.waiting][0]!;
-        let result: Awaited<ReturnType<Send>>;
-        try {
-          result = await this.send(id, answer);
-        } catch {
-          this.set("offline");
-          this.plan(RETRY_MS);
-          return false;
-        }
-        if (result === "late") {
-          this.stopped = true;
-          this.waiting.clear();
-          this.keep();
-          this.set("late");
-          return true;
-        }
-        // Changed while it was on its way: the newer one is still waiting.
-        if (this.waiting.get(id) === answer) this.waiting.delete(id);
-        this.keep();
-        if (result === "refused") {
-          this.set("refused");
-          return false;
-        }
+    if (this.stopped) return Promise.resolve(this.waiting.size === 0);
+    this.running ??= this.sendAll().finally(() => (this.running = null));
+    return this.running;
+  }
+  private async sendAll(): Promise<boolean> {
+    while (this.waiting.size > 0) {
+      const [id, answer] = [...this.waiting][0]!;
+      let result: Awaited<ReturnType<Send>>;
+      try {
+        result = await this.send(id, answer);
+      } catch {
+        this.set("offline");
+        this.plan(RETRY_MS);
+        return false;
       }
-      this.set("saved");
-      return true;
-    } finally {
-      this.running = false;
+      if (result === "late") {
+        this.stopped = true;
+        this.waiting.clear();
+        this.keep();
+        this.set("late");
+        return true;
+      }
+      // Changed while it was on its way: the newer one is still waiting.
+      if (this.waiting.get(id) === answer) this.waiting.delete(id);
+      this.keep();
+      if (result === "refused") {
+        this.set("refused");
+        return false;
+      }
     }
+    this.set("saved");
+    return true;
   }
   stop() {
     clearTimeout(this.timer);

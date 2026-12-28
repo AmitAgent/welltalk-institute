@@ -86,3 +86,16 @@ it("stops when the server says the time is over", async () => {
   expect(send).toHaveBeenCalledTimes(1);
   expect(store.kept.size).toBe(0);
 });
+
+it("handing in while an answer is on its way waits for it", async () => {
+  let finish = () => {};
+  const saver = new AnswerSaver(
+    "k",
+    null,
+    () => new Promise((done) => (finish = () => done("saved"))),
+  );
+  saver.change("a", "Could I");
+  const [first, second] = [saver.flush(), saver.flush()];
+  finish();
+  expect(await Promise.all([first, second])).toEqual([true, true]);
+});
