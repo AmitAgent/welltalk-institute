@@ -8,7 +8,7 @@ import { momentText } from "@/lib/today";
 import { listActivity } from "@/modules/audit/activity";
 import { listCoursesAndBatches } from "@/modules/batches";
 import { OVERVIEW_DAYS, readOverview } from "@/modules/overview";
-import { ACTION_TEXT, IMPORTANT_ACTIONS } from "../activity/text";
+import { ACTION_TEXT, asSentence, IMPORTANT_ACTIONS } from "../activity/text";
 import { NewAnnouncements } from "../announcements/list";
 import { count, teachersText } from "../batches/text";
 import { batchNumbers, NEEDS, type Need } from "./text";
@@ -157,7 +157,7 @@ export default async function DirectorHome() {
                 <PersonRow
                   key={entry.id}
                   name={ACTION_TEXT[entry.action]!}
-                  detail={`${entry.about}. ${entry.actor ? `By ${entry.actor}` : "On the server"}, ${momentText(entry.at)}.`}
+                  detail={`${asSentence(entry.about)} ${entry.actor ? `By ${entry.actor}` : "On the server"}, ${momentText(entry.at)}.`}
                 />
               ))}
             </RowList>

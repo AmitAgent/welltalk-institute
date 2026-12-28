@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { ACTION_TEXT, fieldsText } from "@/app/(app)/activity/text";
+import { ACTION_TEXT, asSentence, fieldsText } from "@/app/(app)/activity/text";
 
 it("every action the code writes has words on the activity screen", () => {
   const code = globSync("src/modules/**/*.ts")
@@ -92,4 +92,9 @@ it("names changed fields in plain words, and only for a change", () => {
     fieldsText("person.changed", ["guardian_phone", "date_of_birth"]),
   ).toBe("parent's phone, date of birth");
   expect(fieldsText("person.created", ["name"])).toBeNull();
+});
+
+it("puts no full stop after a question", () => {
+  expect(asSentence("Tea or coffee?")).toBe("Tea or coffee?");
+  expect(asSentence("My day")).toBe("My day.");
 });

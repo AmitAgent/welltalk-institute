@@ -129,3 +129,7 @@ export const fieldsText = (action: string, fields: string[]) =>
         .map((field) => FIELD_TEXT[field] ?? field.replaceAll("_", " "))
         .join(", ")
     : null;
+
+/** A title that ends with its own mark, such as "Tea or coffee?", gets no full stop after it. */
+export const asSentence = (text: string) =>
+  /[.?!।]$/.test(text) ? text : `${text}.`;

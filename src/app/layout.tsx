@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/ui/toast";
+import { getEnv } from "@/lib/env";
 import "@/styles/global.css";
 
 export const metadata: Metadata = {
@@ -22,6 +23,11 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
+        {getEnv().SAMPLE_DATA === "yes" && (
+          <p className="bg-indigo-soft px-16 py-4 text-center text-14 font-semibold text-ink">
+            Sample data. Nobody here is a real person.
+          </p>
+        )}
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

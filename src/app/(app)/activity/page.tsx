@@ -6,7 +6,7 @@ import { PersonRow, RowList } from "@/components/ui/person-row";
 import { EmptyState } from "@/components/ui/states";
 import { momentText } from "@/lib/today";
 import { listActivity } from "@/modules/audit/activity";
-import { ACTION_TEXT, fieldsText } from "./text";
+import { ACTION_TEXT, asSentence, fieldsText } from "./text";
 
 export const metadata: Metadata = { title: "Activity log" };
 
@@ -38,7 +38,7 @@ export default async function ActivityPage({
                 <PersonRow
                   key={entry.id}
                   name={ACTION_TEXT[entry.action] ?? entry.action}
-                  detail={`${entry.about}${fields ? `: ${fields}` : ""}. ${entry.actor ? `By ${entry.actor}` : "On the server"}, ${momentText(entry.at)}.`}
+                  detail={`${asSentence(`${entry.about}${fields ? `: ${fields}` : ""}`)} ${entry.actor ? `By ${entry.actor}` : "On the server"}, ${momentText(entry.at)}.`}
                 />
               );
             })}

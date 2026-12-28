@@ -16,6 +16,7 @@ describe("environment check", () => {
       FILES_FOLDER: ".files",
       AI_TEXT_PROVIDER: "off",
       AI_UNDER_18: "blocked",
+      SAMPLE_DATA: "no",
     };
     expect(parseEnv(GOOD)).toEqual(complete);
     const withProxy = { ...complete, CLIENT_IP_HEADER: "x-real-ip" };

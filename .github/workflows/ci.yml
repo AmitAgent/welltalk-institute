@@ -40,6 +40,8 @@ jobs:
           test -z "$(git status --porcelain drizzle)"
       - run: npm run test:db
       - run: npm run backup:prove
+      - name: The demo can be built, and built again
+        run: npm run demo:up && npm run demo:reset
       - name: Migrate, then seed twice
         run: npm run db:migrate && npm run db:seed && npm run db:seed
 

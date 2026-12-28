@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
-import { assertConnectedToDisposable, assertDisposable } from "./guard";
+import {
+  assertConnectedToDisposable,
+  assertDemo,
+  assertDisposable,
+  DEMO_DATABASE,
+} from "./guard";
 
 const FOLDER = join(import.meta.dirname, "../../drizzle");
 
@@ -74,8 +79,17 @@ export async function rollbackLast(ownerUrl: string): Promise<string | null> {
 /** Removes everything in a local database and builds it again from the migrations. */
 export async function resetDatabase(ownerUrl: string) {
   assertDisposable(ownerUrl);
+  await rebuild(ownerUrl);
+}
+/** The same for the demo database, and for no other. */
+export async function resetDemoDatabase(ownerUrl: string) {
+  assertDemo(ownerUrl);
+  await rebuild(ownerUrl, [DEMO_DATABASE]);
+}
+
+async function rebuild(ownerUrl: string, allowed?: string[]) {
   await connected(ownerUrl, async (client) => {
-    await assertConnectedToDisposable(client);
+    await assertConnectedToDisposable(client, allowed);
     await client.query(
       "drop schema if exists drizzle cascade; drop schema public cascade; create schema public",
     );
