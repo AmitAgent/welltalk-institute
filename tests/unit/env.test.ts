@@ -14,6 +14,7 @@ describe("environment check", () => {
       ...GOOD,
       TIME_ZONE: "Asia/Kolkata",
       AI_TEXT_PROVIDER: "off",
+      AI_UNDER_18: "blocked",
     };
     expect(parseEnv(GOOD)).toEqual(complete);
     const withProxy = { ...complete, CLIENT_IP_HEADER: "x-real-ip" };

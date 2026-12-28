@@ -49,6 +49,11 @@ const settings = z.object({
   AI_TEXT_OUTPUT_PRICE: money.optional(),
   /** For one institute and one calendar month. */
   AI_MONTHLY_BUDGET: money.optional(),
+  /**
+   * May a note about a student under 18, or AI practice of theirs, go to the AI? "blocked" until the institute has
+   * answered decision D3 in docs/DECISIONS.md.
+   */
+  AI_UNDER_18: z.enum(["blocked", "allowed"]).default("blocked"),
 });
 
 const AI_NEEDS = [

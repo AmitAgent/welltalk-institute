@@ -86,12 +86,15 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | A note is a draft while it is typed. "Save" makes it the original, which nobody can change. A correction is a new version with a reason | The original must be what the teacher meant to record, not every key press. Phase 2 Part B, 28 December 2026 |
 | `evaluation_criteria` from PHASES.md is a list of tags in the note. Notes have their own append-only table, `evaluation_notes` | Tags carry no mark of their own. A separate table lets the database refuse any change. Phase 2 Part B, 28 December 2026 |
 | Once an activity has notes it can only be archived, and its day, mode and highest mark stay. Once a group's feedback is shared, its members stay | Otherwise a mark or a shared text would change its meaning afterwards. Phase 2 Part B, 28 December 2026 |
-| Unsent notes stay on the device, unencrypted, until they are sent or the person signs out. Another person's sign-in on that device removes them | A lost connection must not lose a note. Phase 2 Part B, 28 December 2026 |
+| Unsent notes stay on the device, unencrypted, until they are sent, the person signs out, or 7 days have passed. The teacher sees that they exist and the day they are deleted. Another person's sign-in on that device removes them. WellTalk stores ids with them, no names; what the teacher types is kept as typed | A lost connection must not lose a note, and a lost phone must not keep one for ever. The 7 days were asked for by the product owner, 29 December 2026 |
 | Only the words of the note go to the AI provider: no tags, mark, title, batch or ids. Names, contacts and ages are replaced first | The least that is needed for wording. Phase 2 Part C, 28 December 2026 |
 | Everything a teacher makes from an AI draft says "Wording helped by AI". "Write my own" starts empty and does not | It must be true, not a guess about how much was changed. Phase 2 Part C, 28 December 2026 |
 | The mark a student sees is the one in the note that the shared feedback was written from | A corrected mark appears only after the teacher approves again. Phase 2 Part D, 28 December 2026 |
 | A corrected feedback says "Corrected on" with the date. The student does not see the reason or the earlier version | The reason can name another student. Phase 2 Part D, 28 December 2026 |
 | Progress for the Director covers the last 30 days: one feedback for each student who took part, or for each group in a group activity | Extra feedback for one group member is welcome but not expected. Phase 2 Part D, 28 December 2026 |
+
+| Before a note goes to the AI, the teacher sees the exact text, can hide more words, and must agree. The server works the text out again and sends it only when it is the same | Asked for by the product owner, 29 December 2026 |
+| Nothing about a student under 18 goes to the AI, nor about a group with such a member, present or absent. Unknown age counts as under 18. One setting, `AI_UNDER_18`, changes it. The teacher reads only "not available for this feedback" | Until D3 is answered. Asked for by the product owner, 29 December 2026. Counting absent members and unknown ages is our choice |
 
 ## Assumed: easy to change
 

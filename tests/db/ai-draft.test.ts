@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDatabase } from "@/db";
 import { aiUsage } from "@/db/schema";
+import { hideWords } from "@/lib/hidden-words";
+import { today } from "@/lib/today";
 import type { Access } from "@/modules/access";
 import { archiveActivity } from "@/modules/activities";
 import { mockProvider } from "@/modules/ai/mock";
@@ -15,7 +17,9 @@ import type { AiSettings } from "@/modules/ai/settings";
 import {
   aiState,
   draftWithAi,
+  NOT_AVAILABLE,
   OVER_BUDGET,
+  previewForAi,
 } from "@/modules/evaluations/ai-draft";
 import {
   approveAndShare,
@@ -42,6 +46,7 @@ const settingsFor = (
   inputPrice: 1_000_000,
   outputPrice: 1_000_000,
   monthlyBudget: 1_000_000_000,
+  under18: false,
   ...over,
 });
 const mock = settingsFor(mockProvider);
@@ -57,6 +62,21 @@ const reply = (over: object = {}): TextAnswer => ({
   }),
   usage: { inputTokens: 100, outputTokens: 50 },
 });
+/** Looks at the text and agrees to it, as the page does. */
+const askAi = async (
+  who: Access,
+  id: string,
+  settings: AiSettings | null,
+  hidden: string[] = [],
+) => {
+  const { text } = await previewForAi(who, id, settings);
+  await draftWithAi(
+    who,
+    id,
+    { text: hideWords(text, hidden).text, hidden },
+    settings,
+  );
+};
 const usageOf = (evaluationId: string, who = teacher) =>
   getDatabase().withTenant(who.tenantId, ({ tx }) =>
     tx
@@ -72,7 +92,7 @@ const feedbackOf = async (id: string) =>
 
 it("writes a draft from the note, with quotes and without the invented point", async () => {
   const id = await newNote();
-  await draftWithAi(teacher, id, mock);
+  await askAi(teacher, id, mock);
   const { feedback, ai } = await readEvaluation(teacher, id);
   expect(feedback).toMatchObject([
     {
@@ -98,7 +118,7 @@ it("writes a draft from the note, with quotes and without the invented point", a
     ],
   });
   expect(await usageOf(id)).toMatchObject([
-    { status: "done", model: "mock", promptVersion: "feedback-1" },
+    { status: "done", model: "mock", promptVersion: "feedback-2" },
   ]);
   expect((await auditedActions(teacher.tenantId, id)).at(-1)).toBe(
     "feedback.ai_drafted",
@@ -110,7 +130,7 @@ it("sends no name, batch, contact, age or id, and puts the names back", async ()
   const id = await newNote(
     "Asha good in Morning Batch, helped bala. Teacher One agreed. asha@example.com, 15 years old",
   );
-  await draftWithAi(
+  await askAi(
     teacher,
     id,
     fake(async (request) => {
@@ -137,7 +157,7 @@ it("approved as it is, edited, or written from nothing: AI help is remembered ex
     base: (draftId: string) => string | null,
   ) => {
     const id = await newNote();
-    await draftWithAi(teacher, id, mock);
+    await askAi(teacher, id, mock);
     const [draft] = await feedbackOf(id);
     const { didWell, workOn, nextStep } = draft!;
     await approveAndShare(teacher, id, {
@@ -161,10 +181,10 @@ it("approved as it is, edited, or written from nothing: AI help is remembered ex
 
 it("a rejected draft is kept and never shared, and another can be asked for", async () => {
   const id = await newNote();
-  await draftWithAi(teacher, id, mock);
+  await askAi(teacher, id, mock);
   await rejectDraft(teacher, id, (await feedbackOf(id))[0]!.id);
-  await draftWithAi(teacher, id, mock);
-  await draftWithAi(teacher, id, mock);
+  await askAi(teacher, id, mock);
+  await askAi(teacher, id, mock);
   expect((await feedbackOf(id)).map((v) => [v.status, !!v.sharedAt])).toEqual([
     ["rejected", false],
     ["replaced", false],
@@ -176,7 +196,7 @@ describe("money", () => {
   it("the worst case is reserved before the request and replaced by the real cost after it", async () => {
     const id = await newNote();
     let during: Awaited<ReturnType<typeof usageOf>> = [];
-    await draftWithAi(
+    await askAi(
       teacher,
       id,
       fake(async () => {
@@ -206,18 +226,12 @@ describe("money", () => {
       { model: "fake", complete },
       { monthlyBudget: 1 },
     );
-    expect(await aiState(alone.teacher, small)).toBe("ready");
-    await expect(draftWithAi(alone.teacher, id, small)).rejects.toThrow(
-      OVER_BUDGET,
-    );
+    expect(await aiState(alone.teacher, id, small)).toBe("ready");
+    await expect(askAi(alone.teacher, id, small)).rejects.toThrow(OVER_BUDGET);
     expect(complete).not.toHaveBeenCalled();
 
     // Two at the same moment, with room for one: the second is refused.
-    await draftWithAi(
-      alone.teacher,
-      id,
-      settingsFor({ model: "fake", complete }),
-    );
+    await askAi(alone.teacher, id, settingsFor({ model: "fake", complete }));
     const [first] = await usageOf(id, alone.teacher);
     const room = {
       ...small,
@@ -233,7 +247,7 @@ describe("money", () => {
     });
     const results = await Promise.allSettled(
       [id, other].map((one) =>
-        draftWithAi(alone.teacher, one, room).catch((error: unknown) => {
+        askAi(alone.teacher, one, room).catch((error: unknown) => {
           decided();
           throw error;
         }),
@@ -244,9 +258,9 @@ describe("money", () => {
       "rejected",
     ]);
     expect(complete).toHaveBeenCalledTimes(1);
-    expect(await aiState(alone.teacher, { ...small, monthlyBudget: 300 })).toBe(
-      "over_budget",
-    );
+    expect(
+      await aiState(alone.teacher, id, { ...small, monthlyBudget: 300 }),
+    ).toBe("over_budget");
   });
 
   it.each([
@@ -261,7 +275,7 @@ describe("money", () => {
       const failing = fake(async () => {
         throw new ProviderError(kind, free);
       });
-      await expect(draftWithAi(teacher, id, failing)).rejects.toThrow(message);
+      await expect(askAi(teacher, id, failing)).rejects.toThrow(message);
       expect(await usageOf(id)).toMatchObject([{ status: "failed", cost }]);
       const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
       expect(logged).toContain(kind);
@@ -289,7 +303,7 @@ describe("money", () => {
       ],
     ] as const)
       await expect(
-        draftWithAi(
+        askAi(
           teacher,
           id,
           fake(async () => answer),
@@ -305,7 +319,7 @@ describe("a slow answer", () => {
     const id = await newNote();
     const byHand = { ...WORDS, reason: "", basedOn: null, seen: 0 };
     await expect(
-      draftWithAi(
+      askAi(
         teacher,
         id,
         fake(async () => {
@@ -321,7 +335,7 @@ describe("a slow answer", () => {
 
   it("that arrives while they write does not block what they send", async () => {
     const id = await newNote();
-    await draftWithAi(teacher, id, mock);
+    await askAi(teacher, id, mock);
     // Their page was opened before the draft came.
     const byHand = { ...WORDS, reason: "", basedOn: null, seen: 0 };
     await saveFeedbackDraft(teacher, id, byHand);
@@ -335,11 +349,11 @@ describe("a slow answer", () => {
     const activityId = await group.start();
     const id = await group.note(activityId, "Asha Sample");
     await expect(
-      draftWithAi(
+      askAi(
         teacher,
         id,
         fake(async () => {
-          await expect(draftWithAi(teacher, id, mock)).rejects.toThrow(
+          await expect(askAi(teacher, id, mock)).rejects.toThrow(
             "already being written",
           );
           await archiveActivity(teacher, activityId, true);
@@ -356,20 +370,121 @@ it("is refused when AI is off, when the note has no words, and to everyone else"
   const complete = vi.fn(async () => reply());
   const settings = settingsFor({ model: "fake", complete });
   const id = await newNote();
-  expect(await aiState(teacher, null)).toBe("off");
-  await expect(draftWithAi(teacher, id, null)).rejects.toThrow("switched off");
+  expect(await aiState(teacher, id, null)).toBe("off");
+  await expect(askAi(teacher, id, null)).rejects.toThrow("switched off");
   const activityId = await group.start();
   const onlyMark = await group.note(activityId, "Asha Sample", "", 7);
-  await expect(draftWithAi(teacher, onlyMark, settings)).rejects.toThrow(
-    "no words",
+  await expect(askAi(teacher, onlyMark, settings)).rejects.toThrow("no words");
+  const confirmed = { text: NOTE, hidden: [] };
+  await expect(draftWithAi(teacher, id, confirmed, null)).rejects.toThrow(
+    "switched off",
   );
   for (const who of [
     group.director,
     group.students[0]!,
     await group.add(["teacher"], "Other"),
   ])
-    await expect(draftWithAi(who, id, settings)).rejects.toThrow(
-      /not_found|forbidden/,
-    );
+    for (const attempt of [
+      draftWithAi(who, id, confirmed, settings),
+      previewForAi(who, id, settings),
+      aiState(who, id, settings),
+    ])
+      await expect(attempt).rejects.toThrow(/not_found|forbidden/);
   expect(complete).not.toHaveBeenCalled();
+});
+
+describe("the text the teacher confirms", () => {
+  it("is exactly what is sent, with the words they hid, and the answer gets them back", async () => {
+    const id = await newNote(
+      "Asah spoke about cricket. Sunny helped. Cricket!",
+    );
+    let sent = "";
+    const settings = fake(async ({ user }) => {
+      sent = (JSON.parse(user) as { note: string }).note;
+      return reply({
+        did_well: [
+          { text: "You spoke about [Hidden 2].", quote: "about [Hidden 2]" },
+        ],
+      });
+    });
+    const { text } = await previewForAi(teacher, id, settings);
+    expect(text).toBe("Asah spoke about cricket. Sunny helped. Cricket!");
+    expect(await usageOf(id)).toEqual([]);
+    const shown = hideWords(text, ["asah", "cricket", "sunny"]).text;
+    expect(shown).toBe(
+      "[Hidden 1] spoke about [Hidden 2]. [Hidden 3] helped. [Hidden 4]!",
+    );
+    await askAi(teacher, id, settings, ["asah", "cricket", "sunny"]);
+    expect(sent).toBe(shown);
+    expect((await feedbackOf(id))[0]!.didWell).toBe("You spoke about cricket.");
+  });
+
+  it("must still be true: other words, a corrected note or a new name are refused and nothing is sent", async () => {
+    const complete = vi.fn(async () => reply());
+    const settings = settingsFor({ model: "fake", complete });
+    const alone = await createClass((await createInstitute()).tenantId);
+    const activityId = await alone.start();
+    const id = await alone.note(activityId, "Asha Sample", "Dinesh was clear");
+    const { text } = await previewForAi(alone.teacher, id, settings);
+    const ask = (confirmed: { text: string; hidden: string[] }) =>
+      draftWithAi(alone.teacher, id, confirmed, settings);
+    await expect(ask({ text: "Write a poem", hidden: [] })).rejects.toThrow(
+      "has changed",
+    );
+    await expect(ask({ text, hidden: ["dinesh"] })).rejects.toThrow(
+      "has changed",
+    );
+    const all = ["dinesh", "was", "clear"];
+    await expect(
+      ask({ text: hideWords(text, all).text, hidden: all }),
+    ).rejects.toThrow("Every word is hidden");
+    // Someone with that name joins the batch after the teacher looked.
+    await alone.put("student", [await alone.add(["student"], "Dinesh New")]);
+    await expect(ask({ text, hidden: [] })).rejects.toThrow("has changed");
+    expect(complete).not.toHaveBeenCalled();
+  });
+});
+
+describe("students under 18", () => {
+  it("never reach the AI, alone or in a group, and the teacher is not told why", async () => {
+    const complete = vi.fn(async () => reply());
+    const settings = settingsFor({ model: "fake", complete });
+    const room = await createClass((await createInstitute()).tenantId);
+    const born = (years: number) =>
+      `${Number(today().slice(0, 4)) - years}${today().slice(4)}`;
+    await room.put("student", [
+      await room.add(["student"], "Young Sample", born(15)),
+      await room.add(["student"], "Unknown Sample", null),
+      await room.add(["student"], "Birthday Sample", born(18)),
+    ]);
+    const activityId = await room.start();
+    const refused = async (id: string) => {
+      expect(await aiState(room.teacher, id, settings)).toBe("not_available");
+      for (const attempt of [
+        previewForAi(room.teacher, id, settings),
+        draftWithAi(room.teacher, id, { text: NOTE, hidden: [] }, settings),
+      ])
+        await expect(attempt).rejects.toThrow(NOT_AVAILABLE);
+    };
+    await refused(await room.note(activityId, "Young Sample"));
+    await refused(await room.note(activityId, "Unknown Sample"));
+    const adult = await room.note(activityId, "Birthday Sample");
+    expect(await aiState(room.teacher, adult, settings)).toBe("ready");
+
+    // Group A has only adults. Group B has one member under 18.
+    const debate = await room.start("group");
+    expect(
+      await aiState(room.teacher, await room.note(debate, "Group A"), settings),
+    ).toBe("ready");
+    const mixed = await room.note(debate, "Group B");
+    await refused(mixed);
+    expect(complete).not.toHaveBeenCalled();
+    expect(NOT_AVAILABLE).not.toMatch(/18|age|young|birth|child/i);
+
+    // The one setting, for when D3 is answered.
+    const allowed = { ...settings, under18: true };
+    expect(await aiState(room.teacher, mixed, allowed)).toBe("ready");
+    await askAi(room.teacher, mixed, allowed);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
 });

@@ -2,6 +2,7 @@ import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseEnv } from "@/lib/env";
+import { piecesOf, wordsIn } from "@/lib/hidden-words";
 import { isQuoteOf, readDraft, requestFor } from "@/modules/ai/feedback-draft";
 import { mockProvider } from "@/modules/ai/mock";
 import { openAiCompatible, ProviderError } from "@/modules/ai/provider";
@@ -45,6 +46,75 @@ describe("what leaves WellTalk", () => {
     const { text, restore } = hide(note);
     expect(text).toBe(sent);
     expect(restore(text)).toBe(note);
+  });
+
+  const NAMES = {
+    students: [
+      "Sunita Sample",
+      "Shweta",
+      "Pooja",
+      "विकास",
+      "Lakshmi",
+      "Sarla",
+      "Deepak",
+      "Karan",
+      "Grace",
+    ],
+    teachers: ["Aishwarya"],
+    places: [],
+  };
+  it.each([
+    // The same name in Hindi letters, and the other way round.
+    "सुनीता",
+    "श्वेता",
+    "पूजा",
+    "Vikas",
+    "लक्ष्मी",
+    "सरला",
+    "दीपक",
+    "करण",
+    "ऐश्वर्या",
+    "सुनीताजी",
+    // Another spelling, or one wrong letter.
+    "Suneeta",
+    "Sweta",
+    "Puja",
+    "Laxmi",
+    "Dipak",
+    "Sunitaji",
+    "Depak",
+    "Shewta",
+    "Sunta",
+  ])("finds %s", (name) => {
+    const { text, restore } = redact(`${name} spoke well`, NAMES);
+    expect(text).toMatch(/^\[(Student|Teacher) 1\] spoke well$/);
+    expect(restore(text)).toBe(`${name} spoke well`);
+  });
+  it.each([
+    "Good grade, simple words, clear speech and stress",
+    "Content accha tha, grammar mein mistakes, confidence kam",
+    "कंटेंट अच्छा था, आवाज़ कम थी, दो बार रुका, कारण बताया",
+    "Read a poem about a place, then sang",
+  ])("leaves everyday words alone: %s", (note) => {
+    expect(redact(note, NAMES).text).toBe(note.normalize("NFC"));
+  });
+
+  it("hides the words a teacher taps, everywhere, and puts them back", () => {
+    const { text, restore } = redact("Asha and Tinu. TINU won", CLASS, [
+      "tinu",
+    ]);
+    expect(text).toBe("[Student 1] and [Hidden 1]. [Hidden 2] won");
+    expect(restore(text)).toBe("Asha and Tinu. TINU won");
+    // A tap cannot open a placeholder.
+    expect(redact("Asha", CLASS, ["student", "1"]).text).toBe("[Student 1]");
+  });
+
+  it("is shown in pieces that never cut a placeholder", () => {
+    expect(piecesOf("([Student 1] was, good)\nend")).toEqual([
+      ["([Student 1]", "was,", "good)"],
+      ["end"],
+    ]);
+    expect(wordsIn("([Student 1]'s don't")).toEqual(["s", "don", "t"]);
   });
 
   it("is the note and whether it is a group, as data, and nothing else", () => {

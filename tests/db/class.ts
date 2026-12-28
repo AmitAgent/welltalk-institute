@@ -1,4 +1,5 @@
-import type { Role } from "@/db/schema";
+import { getDatabase } from "@/db";
+import { studentProfiles, type Role } from "@/db/schema";
 import { today } from "@/lib/today";
 import type { Access } from "@/modules/access";
 import {
@@ -22,7 +23,24 @@ export const WORDS = {
 
 /** A batch with one teacher and three students, in an institute that exists. */
 export async function createClass(tenantId: string) {
-  const add = (roles: Role[], name: string) => addMember(tenantId, roles, name);
+  /** Students are adults unless the test says when they were born. */
+  async function add(
+    roles: Role[],
+    name: string,
+    dateOfBirth: string | null = "1990-05-17",
+  ) {
+    const person = await addMember(tenantId, roles, name);
+    if (roles.includes("student"))
+      await getDatabase().withTenant(tenantId, ({ tx }) =>
+        tx.insert(studentProfiles).values({
+          tenantId,
+          membershipId: person.membershipId,
+          phone: "0000000000",
+          dateOfBirth,
+        }),
+      );
+    return person;
+  }
   const director = await add(["director"], "Director");
   const teacher = await add(["teacher"], "Teacher One");
   const students: Access[] = [];

@@ -29,6 +29,8 @@ export type OutNote = {
   value: NoteValue;
   base: number;
   finish: boolean;
+  /** When it was first kept on this device without having arrived, in milliseconds. */
+  since: number;
   state: "waiting" | "sending" | "conflict" | "refused";
   /** Why the last try did not arrive. It stays until one does. */
   failed?: "connection" | "signed_out";
@@ -63,12 +65,22 @@ export type Snapshot = {
   saved: ReadonlyMap<string, ServerNote>;
   /** False when the browser refuses to store anything, such as in some private windows. */
   keeps: boolean;
+  /** Notes deleted from this device since the page was opened, because they were too old. */
+  expired: number;
 };
 export const EMPTY_SNAPSHOT: Snapshot = {
   notes: new Map(),
   saved: new Map(),
   keeps: true,
+  expired: 0,
 };
+
+/** A device can be lost or shared, so an unsent note does not stay on it for ever. */
+export const KEEP_DAYS = 7;
+const DAY_MS = 86_400_000;
+export const deletedOn = (note: Pick<OutNote, "since">) =>
+  new Date(note.since + KEEP_DAYS * DAY_MS);
+const isExpired = (note: OutNote) => Date.now() >= deletedOn(note).getTime();
 
 const TYPING_MS = 800;
 const RETRY_MS = 10_000;
@@ -86,17 +98,24 @@ export class NoteOutbox {
     clearNotes(store, owner);
     const start = `${PREFIX}${owner}:`;
     const notes = new Map<string, OutNote>();
+    let expired = 0;
     for (const key of keysIn(store)) {
       try {
         const note = JSON.parse(store.getItem(key)!) as OutNote;
         // A try that was running when the page closed is made again.
         if (note.state === "sending") note.state = "waiting";
+        note.since ??= Date.now();
+        if (isExpired(note)) {
+          store.removeItem(key);
+          expired++;
+          continue;
+        }
         notes.set(key.slice(start.length), note);
       } catch {
         store.removeItem(key);
       }
     }
-    this.snapshot = { ...EMPTY_SNAPSHOT, notes };
+    this.snapshot = { ...EMPTY_SNAPSHOT, notes, expired };
   }
 
   getSnapshot = () => this.snapshot;
@@ -139,6 +158,7 @@ export class NoteOutbox {
       // While a try is running or both notes are shown, its own base still counts.
       base: old?.base ?? base,
       finish,
+      since: old?.since ?? Date.now(),
       state:
         old?.state === "sending" || old?.state === "conflict"
           ? old.state
@@ -159,10 +179,23 @@ export class NoteOutbox {
 
   /** When the connection comes back, or the page is opened again. */
   sendAll = () => {
+    this.expire();
     for (const key of this.snapshot.notes.keys()) this.schedule(key, 0);
   };
 
+  /** For a page that stays open for days. */
+  private expire() {
+    const old = [...this.snapshot.notes].filter(([, note]) => isExpired(note));
+    for (const [key] of old) {
+      clearTimeout(this.timers.get(key));
+      this.put(key, null);
+    }
+    if (old.length > 0)
+      this.change({ expired: this.snapshot.expired + old.length });
+  }
+
   private async sendOne(key: string) {
+    this.expire();
     const sent = this.snapshot.notes.get(key);
     if (sent?.state !== "waiting") return;
     this.put(key, { ...sent, state: "sending" });
@@ -188,6 +221,7 @@ export class NoteOutbox {
           ...now,
           state: "waiting",
           failed: undefined,
+          since: Date.now(),
           base: result.saved.revision,
         },
         result.saved,
@@ -234,7 +268,7 @@ export class NoteOutbox {
   clear() {
     for (const timer of this.timers.values()) clearTimeout(timer);
     clearNotes(this.store);
-    this.change({ notes: new Map() });
+    this.change({ notes: new Map(), expired: 0 });
   }
 
   stop() {

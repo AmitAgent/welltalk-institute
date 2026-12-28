@@ -3,7 +3,7 @@ import type { TextRequest } from "./provider";
 import type { Redacted } from "./redact";
 
 /** Change this with every change to the words below. It is stored with each draft. */
-export const PROMPT_VERSION = "feedback-1";
+export const PROMPT_VERSION = "feedback-2";
 export const MAX_OUTPUT_TOKENS = 900;
 
 const SYSTEM = `You help an English speaking teacher put a short classroom note into kind, clear words for the student.
@@ -20,7 +20,7 @@ Rules:
 - Do not add anything the note does not say: no reasons, examples, numbers, marks, feelings or praise of your own. If the note is only negative, "did_well" is an empty list.
 - "next_step" is one small exercise the student can do alone this week, based on the note. It is your suggestion.
 - Write "text" and "next_step" in simple English, even when the note is in Hindi or Hinglish. Speak to the student as "you", or to the group as "your group". Each is one or two short sentences.
-- Words such as [Student 1] or [Detail 1] stand for something private. Copy them exactly if you need them, and never guess what they stand for.
+- Words such as [Student 1], [Detail 1] or [Hidden 1] stand for something private. Copy them exactly if you need them, and never guess what they stand for.
 - No links, no greetings, no headings.`;
 
 export const requestFor = (

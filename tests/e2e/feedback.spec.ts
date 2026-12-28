@@ -236,6 +236,7 @@ test("signing out warns about unsent notes and removes them from the device", as
   );
   await page.goto("/teacher");
   await expect(page.getByText("1 note only on this device")).toBeVisible();
+  await expect(page.getByText(/Deleted from this device on \d/)).toBeVisible();
   await screen(page, "teacher-home-unsent");
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -246,6 +247,32 @@ test("signing out warns about unsent notes and removes them from the device", as
   await page.getByRole("button", { name: "Delete and sign out" }).click();
   await page.waitForURL("**/sign-in");
   expect(await onDevice(page)).toBe(0);
+});
+
+test("a note that could not be sent for 7 days is deleted from the device, and the teacher is told", async ({
+  page,
+}) => {
+  const { teacher, activityId } = await started();
+  await signInAs(page, teacher);
+  await page.goto(`/activities/${activityId}/notes`);
+  await page.context().setOffline(true);
+  await page.getByLabel(/What did you notice/).fill("Only here");
+  await expect(page.getByText(/No connection/)).toBeVisible();
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("welltalk-note:")) {
+        const note = JSON.parse(localStorage.getItem(key)!);
+        note.since -= 7 * 86_400_000;
+        localStorage.setItem(key, JSON.stringify(note));
+      }
+  });
+  await page.goto("about:blank").catch(() => {});
+  await page.context().setOffline(false);
+  await page.goto("/teacher");
+  await expect(page.getByText("1 note deleted from this device")).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(
+    "Only here",
+  );
 });
 
 test("someone else on the same device never sees the first person's unsent note", async ({

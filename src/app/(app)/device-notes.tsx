@@ -4,7 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { signOutAction } from "@/app/sign-in/actions";
 import { Button, TextLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { EMPTY_SNAPSHOT, NoteOutbox } from "@/lib/note-outbox";
+import {
+  deletedOn,
+  EMPTY_SNAPSHOT,
+  KEEP_DAYS,
+  NoteOutbox,
+} from "@/lib/note-outbox";
 import { sendNoteAction } from "./note-actions";
 
 /** One outbox for the whole app, so a note keeps going out after the teacher has left its page. */
@@ -46,31 +51,50 @@ export function DeviceNotes({ owner }: { owner: string }) {
 
 const notesText = (n: number) => (n === 1 ? "1 note" : `${n} notes`);
 
-/** For the teacher's home. Nothing is shown while every note has arrived. */
-export function UnsentNotes({ owner }: { owner: string }) {
-  const { notes } = useOutbox(owner);
-  const stuck = [...notes.values()].filter(
-    (note) =>
-      note.failed || note.state === "conflict" || note.state === "refused",
+const dateText = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(
+    date,
   );
+
+/** Wherever a teacher starts. Nothing is shown while every note has arrived. */
+export function UnsentNotes({ owner }: { owner: string }) {
+  const { notes, expired } = useOutbox(owner);
+  const stuck = [...notes.values()]
+    .filter(
+      (note) =>
+        note.failed || note.state === "conflict" || note.state === "refused",
+    )
+    .sort((a, b) => a.since - b.since);
   const first = stuck[0];
-  if (!first) return null;
-  const { activityId, kind, targetId } = first.address;
+  if (!first && expired === 0) return null;
   return (
     <div
       role="status"
       className="flex flex-col items-start gap-12 rounded-panel border border-line bg-surface p-16"
     >
-      <p>
-        <strong>{notesText(stuck.length)} only on this device</strong>
-        <br />
-        Not saved in WellTalk yet. Do not sign out before it is.
-      </p>
-      <TextLink
-        href={`/activities/${activityId}/notes?for=${kind}:${targetId}`}
-      >
-        Open the note
-      </TextLink>
+      {expired > 0 && (
+        <p>
+          <strong>{notesText(expired)} deleted from this device</strong>
+          <br />
+          Not sent within {KEEP_DAYS} days. If the note is not in WellTalk,
+          write it again.
+        </p>
+      )}
+      {first && (
+        <>
+          <p>
+            <strong>{notesText(stuck.length)} only on this device</strong>
+            <br />
+            Not saved in WellTalk yet. Do not sign out before it is. Deleted
+            from this device on {dateText(deletedOn(first))}.
+          </p>
+          <TextLink
+            href={`/activities/${first.address.activityId}/notes?for=${first.address.kind}:${first.address.targetId}`}
+          >
+            Open the note
+          </TextLink>
+        </>
+      )}
     </div>
   );
 }

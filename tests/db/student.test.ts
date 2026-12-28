@@ -11,7 +11,7 @@ import {
 } from "@/modules/activities";
 import { mockProvider } from "@/modules/ai/mock";
 import { archiveBatch, endPlace, readBatch } from "@/modules/batches";
-import { draftWithAi } from "@/modules/evaluations/ai-draft";
+import { draftWithAi, previewForAi } from "@/modules/evaluations/ai-draft";
 import {
   approveAndShare,
   readEvaluation,
@@ -72,12 +72,15 @@ describe("a student", () => {
     await rejectDraft(teacher, id, draft!.id);
     expect(await listOwnFeedback(asha)).toEqual([]);
 
-    await draftWithAi(teacher, id, {
+    const settings = {
       provider: mockProvider,
       inputPrice: 0,
       outputPrice: 0,
       monthlyBudget: 1,
-    });
+      under18: false,
+    };
+    const { text } = await previewForAi(teacher, id, settings);
+    await draftWithAi(teacher, id, { text, hidden: [] }, settings);
     expect(await listOwnFeedback(asha)).toEqual([]);
     await share(id, { seen: 2 });
     const [seen, ...rest] = await listOwnFeedback(asha);

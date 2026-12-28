@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/states";
 import { listActivities, type ActivitySummary } from "@/modules/activities";
 import { listTaughtBatches } from "@/modules/batches";
 import { count } from "../batches/text";
+import { UnsentNotes } from "../device-notes";
 import { kindAndDay, STATUS_TEXT } from "./text";
 
 export const metadata: Metadata = { title: "Activities" };
@@ -56,6 +57,7 @@ export default async function ActivitiesPage() {
         }
       />
       <PageBody>
+        <UnsentNotes owner={access.membershipId} />
         {batches.length === 0 && (
           <EmptyState title="You have no batches">
             An activity belongs to a batch. You can add one when the Director

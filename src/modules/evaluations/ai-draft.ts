@@ -1,4 +1,5 @@
 import { and, eq, gte, sql } from "drizzle-orm";
+import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import {
   activityParticipants,
@@ -13,10 +14,16 @@ import {
 } from "@/db/schema";
 import { dayIn } from "@/lib/dates";
 import { getEnv } from "@/lib/env";
+import { wordsIn } from "@/lib/hidden-words";
 import { InputError } from "@/lib/input-error";
 import { logError } from "@/lib/log";
 import { AccessError, requirePermission, type Access } from "@/modules/access";
-import { loadGroups, lockOpenActivity } from "@/modules/activities/records";
+import { allAdults } from "@/modules/access/readiness";
+import {
+  loadGroups,
+  lockOpenActivity,
+  requireOwnActivity,
+} from "@/modules/activities/records";
 import {
   PROMPT_VERSION,
   readDraft,
@@ -135,18 +142,101 @@ async function loadPrivate(
   };
 }
 
-export type AiState = "off" | "ready" | "over_budget";
+export type AiState = "off" | "ready" | "over_budget" | "not_available";
+
+export const NOT_AVAILABLE =
+  "AI drafts are not available for this feedback. Write it by hand.";
+
+/** The one place that decides it. The reason is never told: it would show the teacher a student's age. */
+async function mayUseAi(
+  scope: TenantScope,
+  row: {
+    activityId: string;
+    groupId: string | null;
+    participantId: string | null;
+  },
+  settings: AiSettings,
+) {
+  if (settings.under18) return true;
+  const { tenantId, tx } = scope;
+  // Absent members count too: a note about a group can be about anyone in it.
+  const people = await tx
+    .select({ id: activityParticipants.membershipId })
+    .from(activityParticipants)
+    .where(
+      and(
+        eq(activityParticipants.tenantId, tenantId),
+        eq(activityParticipants.activityId, row.activityId),
+        row.groupId
+          ? eq(activityParticipants.groupId, row.groupId)
+          : eq(activityParticipants.id, row.participantId!),
+      ),
+    );
+  return (
+    people.length > 0 &&
+    allAdults(
+      scope,
+      people.map((person) => person.id),
+    )
+  );
+}
 
 /** For the page. The budget is checked again, exactly, when a draft is asked for. */
 export async function aiState(
   access: Access,
+  evaluationId: string,
   settings = aiSettings(),
 ): Promise<AiState> {
   requirePermission(access, "activities.manage");
   if (!settings) return "off";
-  const spent = await getDatabase().withTenant(access.tenantId, spentThisMonth);
-  return spent < settings.monthlyBudget ? "ready" : "over_budget";
+  return getDatabase().withTenant(access.tenantId, async (scope) => {
+    const row = await activityOf(scope, evaluationId);
+    await requireOwnActivity(scope, access, row.activityId);
+    if (!(await mayUseAi(scope, row, settings))) return "not_available";
+    return (await spentThisMonth(scope)) < settings.monthlyBudget
+      ? "ready"
+      : "over_budget";
+  });
 }
+
+/** The note as it would be sent, after every check that does not cost money. */
+async function prepare(
+  scope: TenantScope,
+  access: Access,
+  evaluationId: string,
+  settings: AiSettings,
+  hidden: readonly string[],
+) {
+  const row = await activityOf(scope, evaluationId);
+  const activity = await lockOpenActivity(scope, access, row.activityId);
+  const note = (await loadNoteVersions(scope, [evaluationId])).at(-1);
+  if (!note) throw new AccessError("not_found");
+  if (!(await mayUseAi(scope, row, settings))) refuse(NOT_AVAILABLE);
+  if (!/\p{L}/u.test(note.note))
+    refuse("There are no words in the note to work from.");
+  const safe = redact(note.note, await loadPrivate(scope, activity), hidden);
+  return { row, note, safe };
+}
+
+/** Only shown to the teacher. Nothing is sent. */
+export async function previewForAi(
+  access: Access,
+  evaluationId: string,
+  settings = aiSettings(),
+): Promise<{ text: string }> {
+  requirePermission(access, "activities.manage");
+  if (!settings) return refuse("AI is switched off. Write by hand.");
+  return getDatabase().withTenant(access.tenantId, async (scope) => ({
+    text: (await prepare(scope, access, evaluationId, settings, [])).safe.text,
+  }));
+}
+
+/** What the teacher saw and agreed to send, and which words they had tapped to hide. */
+const confirmedSchema = z.object({
+  text: z.string().max(20_000),
+  hidden: z.array(z.string().max(4000)).max(2000),
+});
+export type Confirmed = z.infer<typeof confirmedSchema>;
 
 /** Someone pressed twice. After this long the first request has certainly ended. */
 const RUNNING_MS = 60_000;
@@ -157,15 +247,21 @@ async function reserve(
   access: Access,
   evaluationId: string,
   settings: AiSettings,
+  confirmed: Confirmed,
 ) {
   const { tenantId, tx } = scope;
-  const row = await activityOf(scope, evaluationId);
-  const activity = await lockOpenActivity(scope, access, row.activityId);
-  const note = (await loadNoteVersions(scope, [evaluationId])).at(-1);
-  if (!note) throw new AccessError("not_found");
-  if (!/\p{L}/u.test(note.note))
-    refuse("There are no words in the note to work from.");
-  const safe = redact(note.note, await loadPrivate(scope, activity));
+  const { row, note, safe } = await prepare(
+    scope,
+    access,
+    evaluationId,
+    settings,
+    confirmed.hidden,
+  );
+  // Worked out again here, so a browser cannot send other words, and a note or name changed since is seen again first.
+  if (safe.text !== confirmed.text)
+    refuse("The note or a name has changed. Check the text again.");
+  if (wordsIn(safe.text).length === 0)
+    refuse("Every word is hidden, so there is nothing to work from.");
   const request = requestFor(safe.text, row.groupId ? "group" : "student");
   const reservedCost = worstCost(settings, request);
   // One at a time for the institute, so two requests cannot both take the last of the budget.
@@ -227,14 +323,16 @@ async function settle(
 export async function draftWithAi(
   access: Access,
   evaluationId: string,
+  input: Confirmed,
   settings = aiSettings(),
 ): Promise<void> {
   requirePermission(access, "activities.manage");
+  const confirmed = confirmedSchema.parse(input);
   if (!settings) return refuse("AI is switched off. Write by hand.");
   const database = getDatabase();
   const { usageId, note, safe, request, seen } = await database.withTenant(
     access.tenantId,
-    (scope) => reserve(scope, access, evaluationId, settings),
+    (scope) => reserve(scope, access, evaluationId, settings, confirmed),
   );
 
   let answer: TextAnswer;

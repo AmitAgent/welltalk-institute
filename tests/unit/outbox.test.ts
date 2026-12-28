@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   clearNotes,
+  deletedOn,
   keyOf,
   NoteOutbox,
   type NoteAddress,
@@ -201,5 +202,46 @@ it("waits without asking again when the sign-in has run out", async () => {
   expect(store.data.size).toBe(1);
   outbox().sendAll();
   await vi.advanceTimersByTimeAsync(0);
+  expect(store.data.size).toBe(0);
+});
+
+it("keeps ids and what was typed, and no name of a student", () => {
+  outbox().write(one, value("Good"), 0);
+  const [stored] = store.data.values();
+  expect(JSON.parse(stored!)).toEqual({
+    address: one,
+    value: value("Good"),
+    base: 0,
+    finish: false,
+    since: Date.now(),
+    state: "waiting",
+  });
+});
+
+it("deletes a note that could not be sent for 7 days, and says so", async () => {
+  send.mockRejectedValue(new TypeError("Failed to fetch"));
+  const first = outbox();
+  first.write(one, value("Old"), 0, true);
+  const start = Date.now();
+  await vi.advanceTimersByTimeAsync(0);
+  first.stop();
+  vi.setSystemTime(start + 6.9 * 86_400_000);
+  const before = outbox();
+  // Typing again does not start the seven days again.
+  before.write(one, value("Old, still"), 0);
+  expect(deletedOn(noteOf(before)!).getTime()).toBe(start + 7 * 86_400_000);
+  before.write(two, value("New"), 0);
+  before.stop();
+  vi.setSystemTime(start + 7 * 86_400_000);
+  const after = outbox();
+  expect(noteOf(after)).toBeUndefined();
+  expect(noteOf(after, two)).toBeDefined();
+  expect(after.getSnapshot().expired).toBe(1);
+  expect(store.data.size).toBe(1);
+
+  // The same for a page that is never closed.
+  vi.setSystemTime(start + 15 * 86_400_000);
+  after.sendAll();
+  expect(after.getSnapshot()).toMatchObject({ expired: 2 });
   expect(store.data.size).toBe(0);
 });

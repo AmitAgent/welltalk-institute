@@ -71,6 +71,26 @@ export async function needsOf(
   return needs;
 }
 
+/** True only when each of these people has a recorded date of birth and is 18 or older today. */
+export async function allAdults(
+  { tenantId, tx }: TenantScope,
+  ids: string[],
+): Promise<boolean> {
+  const born = await tx
+    .select({ day: studentProfiles.dateOfBirth })
+    .from(studentProfiles)
+    .where(
+      and(
+        eq(studentProfiles.tenantId, tenantId),
+        inArray(studentProfiles.membershipId, ids),
+      ),
+    );
+  return (
+    born.length === new Set(ids).size &&
+    born.every(({ day }) => !!day && !isUnder18(day, today()))
+  );
+}
+
 export type Member =
   | { ok: true; id: string; name: string; roles: Role[] }
   | { ok: false; why: "access_ended" | "not_ready" };

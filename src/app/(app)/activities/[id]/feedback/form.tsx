@@ -8,13 +8,25 @@ import { FeedbackPanel } from "@/components/ui/feedback-panel";
 import { TextArea, TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { useToast } from "@/components/ui/toast";
+import { hideWords, piecesOf, wordsIn } from "@/lib/hidden-words";
+import type { Confirmed } from "@/modules/evaluations/ai-draft";
 import type { AiDetails, FeedbackWords } from "@/modules/evaluations/feedback";
 import {
   askAiAction,
+  previewAiAction,
   rejectAction,
   saveDraftAction,
   shareAction,
 } from "./actions";
+
+type AskState = "off" | "ready" | "over_budget" | "not_available" | "no_words";
+const CANNOT_ASK = {
+  over_budget: "This month's AI budget is used up. Write the feedback by hand.",
+  not_available:
+    "AI drafts are not available for this feedback. Write it by hand.",
+  no_words:
+    "AI can only reword a note with words in it. Write the feedback by hand.",
+};
 
 const PARTS = [
   ["didWell", "Did well"],
@@ -46,7 +58,7 @@ export function FeedbackForm({
   /** Students see an earlier version already, so a change needs a reason. */
   shared: boolean;
   /** "no_words" when the note is only a mark or tags, so there is nothing to reword. */
-  aiState: "off" | "ready" | "over_budget" | "no_words";
+  aiState: AskState;
   /** Set when the open draft was written by AI and nobody has changed it. */
   aiDraft: AiDetails | null;
 }) {
@@ -195,7 +207,7 @@ function AskAi({
   untouched,
 }: {
   id: string;
-  state: "off" | "ready" | "over_budget" | "no_words";
+  state: AskState;
   again: boolean;
   untouched: boolean;
 }) {
@@ -203,28 +215,22 @@ function AskAi({
   const [error, setError] = useState<string>();
   const [waiting, setWaiting] = useState(false);
   const [arrived, setArrived] = useState(false);
+  /** The text to be sent, while the teacher checks it. */
+  const [checking, setChecking] = useState<string | null>(null);
   const isUntouched = useRef(untouched);
   useEffect(() => {
     isUntouched.current = untouched;
   }, [untouched]);
   if (state === "off") return null;
-  if (state === "over_budget" || state === "no_words")
-    return (
-      <p className="text-ink-muted">
-        {state === "over_budget"
-          ? "This month's AI budget is used up. Write the feedback by hand."
-          : "AI can only reword a note with words in it. Write the feedback by hand."}
-      </p>
-    );
-  async function ask() {
+  if (state !== "ready")
+    return <p className="text-ink-muted">{CANNOT_ASK[state]}</p>;
+  /** Neither step touches what the teacher has typed. */
+  async function step(work: () => Promise<Errors>) {
     setWaiting(true);
     setError(undefined);
     try {
-      const errors = await askAiAction(id);
-      const problem = errors.ai ?? errors.form;
-      if (problem) setError(problem);
-      else if (isUntouched.current) router.refresh();
-      else setArrived(true);
+      const errors = await work();
+      setError(errors.ai ?? errors.form);
     } catch {
       setError(
         "The AI cannot be reached right now. Your note is safe. Write the feedback by hand, or try again.",
@@ -232,6 +238,30 @@ function AskAi({
     }
     setWaiting(false);
   }
+  const look = () =>
+    step(async () => {
+      const { text, errors } = await previewAiAction(id);
+      if (text !== undefined) setChecking(text);
+      return errors ?? {};
+    });
+  const send = (confirmed: Confirmed) =>
+    step(async () => {
+      setChecking(null);
+      const errors = await askAiAction(id, confirmed);
+      if (Object.keys(errors).length === 0) {
+        if (isUntouched.current) router.refresh();
+        else setArrived(true);
+      }
+      return errors;
+    });
+  if (checking !== null)
+    return (
+      <CheckText
+        text={checking}
+        onSend={send}
+        onCancel={() => setChecking(null)}
+      />
+    );
   return (
     <div className="flex flex-col items-start gap-12">
       <FormError>{error}</FormError>
@@ -252,17 +282,108 @@ function AskAi({
             wide
             unavailable={!untouched}
             pending={waiting && "AI is writing. You can go on by hand"}
-            onClick={() => void ask()}
+            onClick={() => void look()}
           >
             {again ? "Ask AI for another draft" : "Draft from the note with AI"}
           </Button>
           <p className="text-ink-muted">
-            AI only rewords the note. The names of this batch, contacts and ages
-            are taken out before it is sent.
+            You see the exact text first. Nothing is sent until you agree.
           </p>
         </>
       )}
     </div>
+  );
+}
+
+/** The exact text that will leave WellTalk. Tapping a word hides it everywhere in the text. */
+function CheckText({
+  text,
+  onSend,
+  onCancel,
+}: {
+  text: string;
+  onSend: (confirmed: Confirmed) => void;
+  onCancel: () => void;
+}) {
+  const [hidden, setHidden] = useState<string[]>([]);
+  const final = hideWords(text, hidden).text;
+  const lines = piecesOf(text);
+  const shown = piecesOf(final);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  function tap(words: string[], on: boolean) {
+    const these = words.map((word) => word.toLowerCase());
+    setHidden(
+      on
+        ? hidden.filter((word) => !these.includes(word))
+        : [...new Set([...hidden, ...these])],
+    );
+  }
+  return (
+    <section
+      aria-labelledby="ai-text"
+      className="flex flex-col gap-16 rounded-panel border border-dashed border-ink-muted bg-surface p-16"
+    >
+      <h3
+        id="ai-text"
+        ref={heading}
+        tabIndex={-1}
+        className="font-text text-18 outline-none"
+      >
+        This text goes to the AI
+      </h3>
+      <p id="ai-text-help">
+        Tap a word to hide it. WellTalk looks for names of this batch, contacts
+        and ages, but the check is not perfect. Read it before you send it.
+      </p>
+      <div
+        role="group"
+        aria-label="Words to send"
+        aria-describedby="ai-text-help"
+        className="flex flex-col gap-4"
+      >
+        {lines.map((line, i) => (
+          <div key={i} className="flex flex-wrap gap-x-4">
+            {line.map((piece, j) => {
+              const words = wordsIn(piece);
+              if (words.length === 0)
+                return (
+                  <span key={j} className="flex min-h-tap items-center px-4">
+                    {piece}
+                  </span>
+                );
+              const on = words.every((word) =>
+                hidden.includes(word.toLowerCase()),
+              );
+              return (
+                <button
+                  key={j}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => tap(words, on)}
+                  className="min-h-tap min-w-tap rounded-control px-4 underline decoration-control-line decoration-dotted underline-offset-4 transition-colors [overflow-wrap:anywhere] hover:bg-brand-soft aria-pressed:bg-brand-soft aria-pressed:no-underline"
+                >
+                  {shown[i]?.[j] ?? piece}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-12 tablet:flex-row">
+        <Button
+          variant="ai"
+          wide
+          unavailable={wordsIn(final).length === 0}
+          onClick={() => onSend({ text: final, hidden })}
+        >
+          Send this text to the AI
+        </Button>
+        <Button variant="quiet" wide onClick={onCancel}>
+          Do not send
+        </Button>
+      </div>
+    </section>
   );
 }
 

@@ -103,6 +103,10 @@ for (const [name, port, ai] of [
       await desk
         .getByRole("button", { name: "Draft from the note with AI" })
         .click();
+      await expect(desk.getByText("This text goes to the AI")).toBeVisible();
+      await desk
+        .getByRole("button", { name: "Send this text to the AI" })
+        .click();
       await expect(desk.getByText("Student cannot see this yet")).toBeVisible();
       await desk.getByRole("button", { name: "Edit" }).click();
     }

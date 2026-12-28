@@ -30,13 +30,27 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 | A group note never appears as a member's individual note | Yes, tested in the database and in the browser |
 | One real teacher completes the loop alone | **No.** It needs a real teacher, and Part E for the pilot |
 
+## Progress: second night, 29 December 2026
+
+Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), everything after that on `phase-3/learning`, made from it. Nothing is merged.
+
+- [x] Step 1: exact text shown before the AI, wider name search, no AI for under-18s, unsent notes for at most 7 days
+- [ ] Step 2: container, backup and restore, headers and limits, GO-LIVE, HOSTING, PILOT
+- [ ] Step 3: learning resources
+- [ ] Step 4: AI drafting of material
+- [ ] Step 5: quizzes
+- [ ] Step 6: practice without recordings
+- [ ] Step 7: growth profile
+- [ ] Closing checks
+
 ## Known limits after Phase 2 Parts A to D
 
 - **No real AI provider has been called.** All tests use a mock or a stand-in on the same machine. How good real wording is, is unknown until someone runs `npm run ai:check` with a key.
 - The server proves that each quote is in the note. It cannot prove that the point says the same as its quote, so the teacher sees both side by side.
-- A misspelled name, a nickname, or a name in another script than in WellTalk is not taken out before a note goes to the AI.
+- Names are found in English and Hindi letters and with one small mistake. A nickname, a bigger mistake, a name shorter than three sounds in the other script, or someone outside the batch is not found. The teacher sees the exact text first and can hide words.
+- The teacher sees "AI drafts are not available" for some students. The page never says why, but someone who knows the rule can guess.
 - A note goes out by itself only while WellTalk is open in the browser. The page itself cannot be opened without a connection; one that is already open keeps working.
-- Unsent notes are in the browser's own storage on that device, not encrypted. Clearing the browser's data removes them.
+- Unsent notes are in the browser's own storage on that device, not encrypted, for at most 7 days. A name the teacher types in the note is stored with it. The browser can delete an old note only when WellTalk is opened again.
 - Offline work and the note screen are tested in Chromium with a simulated lost connection, not on a real phone in a real classroom.
 - Students get no message when feedback is shared. The teacher copies the link by hand.
 - Nobody sees whether a student has read the feedback.

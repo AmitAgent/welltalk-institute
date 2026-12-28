@@ -15,7 +15,8 @@ Nothing here is signed yet. Phase 2 Part E completes this list with consent, age
 
 - [ ] The provider's rules on storing what it receives, and on training with it, are read and accepted by the institute.
 - [ ] `npm run ai:check -- --yes` was run with the real model, and a teacher read every answer.
-- [ ] Teachers know what is taken out of a note before it is sent, and what is not: names of the batch as they are spelled in WellTalk, contacts and ages are; a misspelled name, a nickname, or the same name in another script is not.
+- [ ] Teachers know what is taken out of a note before it is sent, and what is not: names of the batch, also in Hindi letters or with one small mistake, contacts and ages are; a nickname, a bigger mistake, or someone outside the batch is not. They read the exact text before it is sent.
+- [ ] `AI_UNDER_18` stays `blocked` until D3 is answered.
 - [ ] `AI_MONTHLY_BUDGET` is agreed.
 
 ## Students under 18

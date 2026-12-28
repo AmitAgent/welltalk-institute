@@ -12,17 +12,21 @@ export type AiSettings = {
   inputPrice: number;
   outputPrice: number;
   monthlyBudget: number;
+  /** False: nothing about a student under 18, or of unknown age, goes to the AI. */
+  under18: boolean;
 };
 
 /** Null when AI is off. Everything must still work then. */
 export function aiSettings(env: Env = getEnv()): AiSettings | null {
   if (env.AI_TEXT_PROVIDER === "off") return null;
+  const under18 = env.AI_UNDER_18 === "allowed";
   if (env.AI_TEXT_PROVIDER === "mock")
     return {
       provider: mockProvider,
       inputPrice: env.AI_TEXT_INPUT_PRICE ?? 1_000_000,
       outputPrice: env.AI_TEXT_OUTPUT_PRICE ?? 1_000_000,
       monthlyBudget: env.AI_MONTHLY_BUDGET ?? 1_000_000_000,
+      under18,
     };
   // parseEnv has checked that these are set.
   return {
@@ -34,6 +38,7 @@ export function aiSettings(env: Env = getEnv()): AiSettings | null {
     inputPrice: env.AI_TEXT_INPUT_PRICE!,
     outputPrice: env.AI_TEXT_OUTPUT_PRICE!,
     monthlyBudget: env.AI_MONTHLY_BUDGET!,
+    under18,
   };
 }
 

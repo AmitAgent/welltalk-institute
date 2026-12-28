@@ -297,6 +297,8 @@ Fairness rules:
 
 ## 5.4 Institute growth
 
+> **Replaced:** `docs/DECISIONS.md` now replaces the reuse of Institute OS and AI CarryON described here. WellTalk is independent: no copied code, no shared database and no connection.
+
 ### Events and alumni showcase
 A public-facing showcase, not a social network:
 - Anniversary celebrations
@@ -364,6 +366,8 @@ Potential director metrics: active batches, enrolment, activity workload, feedba
 ---
 
 ## 6. Existing project reuse and integration
+
+> **Replaced:** `docs/DECISIONS.md` now replaces the reuse of Institute OS and AI CarryON described here. WellTalk is independent: no copied code, no shared database and no connection.
 
 ### Institute OS
 Repository: https://github.com/AmitAgent/institute-os
@@ -451,6 +455,8 @@ AI should be used for grounded resource drafting, quiz drafting, teacher-note re
 ---
 
 ## 9. Large phased implementation roadmap
+
+> **Replaced:** `docs/DECISIONS.md` now replaces the reuse of Institute OS and AI CarryON described here. WellTalk is independent: no copied code, no shared database and no connection.
 
 These are substantial milestones, not tiny releases. Each phase must deliver coherent, demonstrable end-to-end workflows. A phase may contain internal sprints, but do not stop at scaffolding or placeholder screens.
 

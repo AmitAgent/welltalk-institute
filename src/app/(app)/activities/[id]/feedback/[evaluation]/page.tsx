@@ -38,7 +38,7 @@ export default async function FeedbackPage({
   const shared = feedback.findLast((v) => v.sharedAt);
   const newest = draft ?? shared;
   const hasWords = /\p{L}/u.test(note.note);
-  const canAsk = await aiState(access);
+  const canAsk = await aiState(access, evaluationId).catch(hideRefusal);
   const behind = newest && newest.noteId !== note.id;
   const place = targets.findIndex((t) => t.id === target.id);
   // The next one down the list, then from the top again.
@@ -148,7 +148,7 @@ export default async function FeedbackPage({
               seen={feedback.at(-1)?.version ?? 0}
               draftId={draft?.id ?? null}
               shared={!!shared}
-              aiState={canAsk === "off" || hasWords ? canAsk : "no_words"}
+              aiState={canAsk === "ready" && !hasWords ? "no_words" : canAsk}
               aiDraft={draft ? (ai.get(draft.id) ?? null) : null}
             />
           </Section>

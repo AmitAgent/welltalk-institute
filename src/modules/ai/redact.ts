@@ -1,3 +1,6 @@
+import { hideWords, PLACEHOLDER, wordsIn } from "@/lib/hidden-words";
+import { likeNames } from "./names";
+
 /**
  * Takes out what must not leave WellTalk and puts it back afterwards. A placeholder such as "[Student 1]" stands for
  * exactly the letters that were there.
@@ -15,7 +18,6 @@ export type Redacted = {
   knows: (text: string) => boolean;
 };
 
-const PLACEHOLDER = /\[(?:Student|Teacher|Place|Detail) \d+\]/gi;
 const LETTER = String.raw`[\p{L}\p{M}\p{N}]`;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const spaced = (text: string) =>
@@ -47,14 +49,25 @@ const DETAILS = [
   String.raw`(?<!${LETTER})(?:aged?|umar|umr|उम्र)\s*(?:is|:)?\s*\p{Nd}{1,2}(?!${LETTER})`,
 ].join("|");
 
-export function redact(text: string, secret: Private): Redacted {
+/** `hidden` holds more words the teacher wants to keep back. */
+export function redact(
+  text: string,
+  secret: Private,
+  hidden: readonly string[] = [],
+): Redacted {
+  text = text.normalize("NFC");
+  const written = [...new Set(wordsIn(text))];
+  const people = (names: string[]) => {
+    const all = namesOf(names);
+    return anyOf([...all, ...likeNames(written, all)]);
+  };
   const originals = new Map<string, string>();
   const given = new Map<string, string>();
   const kinds = [
     ["Detail", DETAILS],
     ["Place", anyOf(secret.places)],
-    ["Student", anyOf(namesOf(secret.students))],
-    ["Teacher", anyOf(namesOf(secret.teachers))],
+    ["Student", people(secret.students)],
+    ["Teacher", people(secret.teachers)],
   ] as const;
   const used = kinds.filter(([, pattern]) => pattern);
   // One pass, so a replacement is never searched again.
@@ -63,7 +76,7 @@ export function redact(text: string, secret: Private): Redacted {
     "giu",
   );
   const counts = new Map<string, number>();
-  const redacted = text.normalize("NFC").replace(all, (match, ...rest) => {
+  const redacted = text.replace(all, (match, ...rest) => {
     const groups = rest.at(-1) as Record<string, string | undefined>;
     const kind = used.find(([name]) => groups[name] !== undefined)![0];
     const known = given.get(`${kind}:${match}`);
@@ -75,8 +88,11 @@ export function redact(text: string, secret: Private): Redacted {
     originals.set(placeholder.toLowerCase(), match);
     return placeholder;
   });
+  const asked = hideWords(redacted, hidden);
+  for (const [placeholder, word] of asked.originals)
+    originals.set(placeholder, word);
   return {
-    text: redacted,
+    text: asked.text,
     restore: (answer) =>
       answer.replace(
         PLACEHOLDER,
