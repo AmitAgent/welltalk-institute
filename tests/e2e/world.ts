@@ -118,6 +118,8 @@ export async function signInAs(page: Page, { email, uri }: Login) {
 
 /** No sideways scroll, no accessibility fault, and everything that can be pressed is large enough. */
 export async function checkScreen(page: Page) {
+  // After an action, Next.js draws the title a moment after the page. It must come back.
+  await expect(page).toHaveTitle(/WellTalk/);
   // A colour read halfway through a transition would be wrong.
   await page.evaluate(async () => {
     await document.fonts.ready;
