@@ -6,7 +6,7 @@ export const Facts = ({
 }) => (
   <dl className="grid gap-x-24 gap-y-12 tablet:grid-cols-[max-content_1fr]">
     {facts.map(([label, value]) => (
-      <div key={label} className="contents">
+      <div key={label} className="tablet:contents">
         <dt className="text-ink-muted">{label}</dt>
         <dd className="[overflow-wrap:anywhere]">{value || "Not recorded"}</dd>
       </div>

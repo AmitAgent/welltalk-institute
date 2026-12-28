@@ -8,10 +8,13 @@ import { readPerson, removeAccess } from "@/modules/people";
 import { createInstitute } from "../db/world";
 import { ownerUrl } from "./settings";
 import {
+  addBatch,
+  addChild,
   addPerson,
   expect,
   fillSignIn,
   invite,
+  newEmail,
   PASSWORD,
   setupDirector,
   signInAs,
@@ -39,7 +42,14 @@ test("without a sign-in, every page behind it leads to sign in", async ({
     "/",
     "/people",
     "/people/new",
+    "/people/import",
     `/people/${randomUUID()}`,
+    `/people/${randomUUID()}/edit`,
+    `/people/${randomUUID()}/consent`,
+    "/batches",
+    `/batches/${randomUUID()}`,
+    `/teacher/batches/${randomUUID()}`,
+    "/activity",
     "/account",
     "/two-factor",
   ]) {
@@ -65,6 +75,7 @@ for (const role of ["teacher", "student"] as const)
     page,
   }) => {
     const other = await addPerson(["student"], "Sample Private Name");
+    const batchId = await addBatch("Sample Private Name", [], [other.id]);
     await signInAs(page, await addPerson([role]));
     const forbidden = Object.entries(HOMES)
       .filter(([home]) => home !== role)
@@ -73,7 +84,18 @@ for (const role of ["teacher", "student"] as const)
       ...forbidden,
       "/people",
       "/people/new",
+      "/people/import",
       `/people/${other.id}`,
+      `/people/${other.id}/edit`,
+      `/people/${other.id}/consent`,
+      "/batches",
+      "/batches/new",
+      "/batches/courses/new",
+      `/batches/${batchId}`,
+      `/batches/${batchId}/edit`,
+      `/batches/${batchId}/students/new`,
+      `/teacher/batches/${batchId}`,
+      "/activity",
       `/people/${randomUUID()}`,
     ]) {
       const response = (await page.goto(path))!;
@@ -91,10 +113,11 @@ test("a changed address never shows another institute's person", async ({
 }) => {
   const elsewhere = await createInstitute(ownerUrl());
   await signInAs(page, await addPerson(["director"]));
-  for (const id of [elsewhere.membershipId, randomUUID(), "1", "%27"]) {
-    const response = await page.goto(`/people/${id}`);
-    expect(response!.status(), id).toBe(404);
-  }
+  for (const id of [elsewhere.membershipId, randomUUID(), "1", "%27"])
+    for (const path of [`/people/${id}`, `/people/${id}/consent`])
+      expect((await page.goto(path))!.status(), path).toBe(404);
+  for (const id of [elsewhere.batchId, randomUUID(), "1"])
+    expect((await page.goto(`/batches/${id}`))!.status(), id).toBe(404);
 });
 
 /** Presses a button and returns the exact request the browser sent to the server. */
@@ -116,6 +139,26 @@ async function replay(context: BrowserContext, request: Request, url?: string) {
     data: request.postDataBuffer()!,
     maxRedirects: 0,
   });
+}
+
+async function expectRefused(
+  contexts: Record<string, BrowserContext>,
+  requests: Request[],
+) {
+  for (const [who, context] of Object.entries(contexts))
+    for (const request of requests)
+      // Also to a page they may open, because the page's own check must not be the only one.
+      for (const url of [undefined, "/sign-in"]) {
+        const response = await replay(context, request, url);
+        const text = await response.text();
+        expect(text, who).not.toMatch(/reset-password#|"created"|"saved"/);
+        // Next.js answers 404, a redirect to sign in, or a 200 that carries the 404 for its own code to show.
+        const refused =
+          response.status() === 404 ||
+          response.headers()["x-action-redirect"]?.startsWith("/sign-in") ||
+          text.includes("NEXT_HTTP_ERROR_FALLBACK;404");
+        expect(refused, `${who} ${url} ${response.status()}`).toBe(true);
+      }
 }
 
 test("a Director's requests, sent directly by others, change nothing", async ({
@@ -144,7 +187,8 @@ test("a Director's requests, sent directly by others, change nothing", async ({
   await expect(page.getByRole("textbox", { name: /Reset link/ })).toBeVisible();
   await page.goto("/people/new");
   await page.getByLabel("Full name").fill(intruder);
-  await page.getByLabel("Student").check();
+  await page.getByLabel("Email").fill(newEmail());
+  await page.getByLabel("Teacher").check();
   const addition = await capture(page, "Add person");
   await expect(page.getByText(/is added/)).toBeVisible();
   // Removed by one Director, then given back, so the same request could work again.
@@ -160,21 +204,7 @@ test("a Director's requests, sent directly by others, change nothing", async ({
   await expect(page.getByText("Can sign in")).toBeVisible();
 
   const before = await written();
-  for (const [who, context] of Object.entries(contexts))
-    for (const request of [resetLink, addition, removal]) {
-      // Also to a page they may open, because the page's own check must not be the only one.
-      for (const url of [undefined, "/sign-in"]) {
-        const response = await replay(context, request, url);
-        const text = await response.text();
-        expect(text, who).not.toMatch(/reset-password#|"created"/);
-        // Next.js answers 404, a redirect to sign in, or a 200 that carries the 404 for its own code to show.
-        const refused =
-          response.status() === 404 ||
-          response.headers()["x-action-redirect"]?.startsWith("/sign-in") ||
-          text.includes("NEXT_HTTP_ERROR_FALLBACK;404");
-        expect(refused, `${who} ${url} ${response.status()}`).toBe(true);
-      }
-    }
+  await expectRefused(contexts, [resetLink, addition, removal]);
   expect(await written()).toEqual(before);
   expect((await readPerson(await setupDirector(), target.id)).status).toBe(
     "active",
@@ -344,4 +374,78 @@ test("too many wrong passwords stop one account, not the class on the same Wi-Fi
   const context = await browser.newContext({ extraHTTPHeaders: classroom });
   await signInAs(await context.newPage(), neighbour);
   await context.close();
+});
+
+test("a Director's requests about consent, batches and imports are refused to others", async ({
+  page,
+  browser,
+}) => {
+  const child = await addChild("Sample Child");
+  const teacher = await addPerson(["teacher"]);
+  const batchId = await addBatch("Sample Batch", [teacher.id], []);
+  await signInAs(page, await addPerson(["director"]));
+
+  await page.goto(`/people/${child}/consent`);
+  await page.getByLabel("Relationship").selectOption("mother");
+  await page.getByLabel("How they agreed").selectOption("in_person");
+  const consent = await capture(page, "Record consent");
+  await page.waitForURL(`**/people/${child}`);
+
+  await page.goto(`/batches/${batchId}/students/new`);
+  await page.getByRole("checkbox", { name: "Sample Child" }).last().check();
+  const enrolment = await capture(page, "Add to the batch");
+  await page.waitForURL(`**/batches/${batchId}`);
+
+  await page.goto("/people/import");
+  await page
+    .getByLabel("Or paste the rows here")
+    .fill(`Name,Email,Phone\nSample Intruder,${newEmail()},0000000000`);
+  await page.getByRole("button", { name: "Check the list" }).click();
+  const button = page.getByRole("button", { name: "Add 1 student" });
+  await expect(button).toBeVisible();
+  const saving = await capture(page, "Add 1 student");
+  await expect(page.getByText("1 student added")).toBeVisible();
+
+  const contexts: Record<string, BrowserContext> = {
+    nobody: await browser.newContext(),
+    // Even the teacher of this very batch.
+    teacher: await browser.newContext(),
+    student: await browser.newContext(),
+  };
+  await signInAs(await contexts.teacher!.newPage(), teacher);
+  await signInAs(
+    await contexts.student!.newPage(),
+    await addPerson(["student"]),
+  );
+  await expectRefused(contexts, [consent, enrolment, saving]);
+  for (const context of Object.values(contexts)) await context.close();
+});
+
+test("what a teacher's browser receives holds no private details, and no other batch", async ({
+  page,
+}) => {
+  const teacher = await addPerson(["teacher"]);
+  const child = await addChild("Sample Child");
+  const mine = await addBatch("Sample Mine", [teacher.id], [child]);
+  const other = await addBatch("Sample Other", [], [child]);
+  const { email, student } = await readPerson(await setupDirector(), child);
+  await signInAs(page, teacher);
+  for (const path of ["/teacher", `/teacher/batches/${mine}`]) {
+    const text = await (await page.goto(path))!.text();
+    expect(text).toContain("Sample Mine");
+    for (const secret of [
+      email!,
+      student!.dateOfBirth!,
+      student!.guardianName!,
+      student!.guardianPhone!,
+      student!.phone,
+      "under 18",
+      "consent",
+      "Sample Other",
+    ])
+      expect(text, `${path} ${secret}`).not.toContain(secret);
+  }
+  const response = await page.goto(`/teacher/batches/${other}`);
+  expect(response!.status()).toBe(404);
+  await expect(page.getByText("Sample Child")).toHaveCount(0);
 });

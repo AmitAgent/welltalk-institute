@@ -9,6 +9,8 @@ import { resolveAccess } from "@/modules/access/resolve";
 import { confirmTwoFactor, startTwoFactor } from "@/modules/identity/account";
 import { getAuth } from "@/modules/identity/auth";
 import { redeemLink } from "@/modules/identity/links";
+import { today } from "@/lib/today";
+import { addPlaces, createBatch, createCourse } from "@/modules/batches";
 import { createPerson } from "@/modules/people";
 import { takePicture } from "../../scripts/lib/picture";
 import { totpFrom } from "../totp";
@@ -16,6 +18,8 @@ import { SETTINGS } from "./settings";
 
 export { expect };
 export const PASSWORD = "a long sample password";
+/** Details of a student who may sign in without anyone's consent. */
+export const ADULT = { phone: "0000000000", dateOfBirth: "1990-05-17" };
 export const newEmail = () => `${randomUUID()}@example.com`;
 
 /** Each test has its own address, as if every test were on its own Wi-Fi. */
@@ -61,8 +65,50 @@ export async function invite(roles: Role[], name = "Sample Person") {
     name,
     email,
     roles,
+    ...ADULT,
   });
   return { id, name, email, url: link!.url };
+}
+
+/** Under 18, with an email and a parent, and no consent yet. Returns the id. */
+export async function addChild(name: string) {
+  const { id } = await createPerson(await setupDirector(), {
+    name,
+    email: newEmail(),
+    roles: ["student"],
+    phone: "0000000003",
+    dateOfBirth: `${new Date().getUTCFullYear() - 15}-01-31`,
+    guardianName: "Sample Parent",
+    guardianPhone: "0000000004",
+  });
+  return id;
+}
+
+export async function addBatch(
+  name: string,
+  teachers: string[],
+  students: string[],
+) {
+  const director = await setupDirector();
+  const courseId = await createCourse(director, { name: "Sample Course" });
+  const batchId = await createBatch(director, {
+    courseId,
+    name,
+    startsOn: "",
+    endsOn: "",
+  });
+  for (const [kind, personIds] of [
+    ["teacher", teachers],
+    ["student", students],
+  ] as const)
+    if (personIds.length > 0)
+      await addPlaces(director, kind, {
+        batchId,
+        personIds: [...personIds],
+        startsOn: today(),
+        lastDay: "",
+      });
+  return batchId;
 }
 
 export type Login = {
