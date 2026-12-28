@@ -40,9 +40,14 @@ export default async function PeoplePage() {
       <PageHeader
         title="People"
         action={
-          <ButtonLink wide variant="secondary" href="/people/new">
-            Add person
-          </ButtonLink>
+          <div className="flex flex-wrap gap-12">
+            <ButtonLink wide variant="secondary" href="/people/new">
+              Add person
+            </ButtonLink>
+            <ButtonLink wide variant="secondary" href="/people/import">
+              Import students
+            </ButtonLink>
+          </div>
         }
       />
       <PageBody>

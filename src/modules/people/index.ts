@@ -41,6 +41,12 @@ export {
   type ConsentInput,
 } from "./consent";
 export { editPerson } from "./edit";
+export {
+  checkImport,
+  importStudents,
+  type ImportCheck,
+  type ImportRow,
+} from "./import";
 export type { PersonInput, StudentDetails } from "./details";
 export type { Person, PersonStatus } from "./records";
 

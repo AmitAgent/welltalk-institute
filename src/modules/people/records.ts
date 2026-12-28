@@ -97,6 +97,7 @@ export const record = (
   action: string,
   id: string,
   changedFields: string[] = [],
+  requestId?: string,
 ) =>
   writeAudit(scope, {
     actorMembershipId: access.membershipId,
@@ -104,6 +105,7 @@ export const record = (
     resourceType: "person",
     resourceId: id,
     changedFields,
+    requestId,
   });
 
 /**

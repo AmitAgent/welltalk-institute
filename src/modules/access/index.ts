@@ -7,6 +7,7 @@ const ROLE_PERMISSIONS = {
     "people.read",
     "people.create",
     "people.edit",
+    "people.import",
     "people.invite",
     "people.reset_password",
     "people.change_access",
