@@ -9,6 +9,7 @@ import {
   batchEnrollments,
   batches,
   courses,
+  guardianConsents,
   membershipRoles,
   memberships,
   studentProfiles,
@@ -84,6 +85,18 @@ export async function createInstitute(
       await tx
         .insert(studentProfiles)
         .values({ tenantId, membershipId, phone: "0000000000" });
+      await tx.insert(guardianConsents).values({
+        tenantId,
+        membershipId,
+        sequence: 1,
+        event: "given",
+        guardianName: "Sample Parent",
+        relationship: "mother",
+        method: "in_person",
+        happenedOn: "2026-01-01",
+        wordingVersion: "placeholder-1",
+        recordedByMembershipId: membershipId,
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",

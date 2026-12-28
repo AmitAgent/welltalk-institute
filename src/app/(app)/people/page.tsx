@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { PersonRow, RowList } from "@/components/ui/person-row";
 import { listPeople, type Person } from "@/modules/people";
-import { rolesText, STATUS_TEXT } from "./text";
+import { rolesText, statusText } from "./text";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -18,15 +18,18 @@ const Rows = ({ people }: { people: Person[] }) => (
         href={`/people/${person.id}`}
         detail={rolesText(person.roles)}
         end={
-          person.status !== "active" && (
-            <Badge>{SHORT_STATUS[person.status]}</Badge>
+          (person.status !== "active" || person.needs) && (
+            <Badge>
+              {person.status === "invited" && !person.needs
+                ? "Invited"
+                : statusText(person)}
+            </Badge>
           )
         }
       />
     ))}
   </RowList>
 );
-const SHORT_STATUS = { ...STATUS_TEXT, invited: "Invited" };
 
 export default async function PeoplePage() {
   const people = await listPeople(await requireAccess("people.read"));

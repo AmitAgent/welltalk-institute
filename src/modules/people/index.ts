@@ -10,6 +10,7 @@ import {
   requirePermission,
   type Access,
 } from "@/modules/access";
+import { needsOf, type Need } from "@/modules/access/readiness";
 import { rolesOf } from "@/modules/access/roles";
 import { createLink, type NewLink } from "@/modules/identity/links";
 import {
@@ -28,9 +29,17 @@ import {
   lockPerson,
   record,
   requireDirectorLeft,
+  requireReady,
   type Person,
 } from "./records";
 
+export {
+  listConsents,
+  recordConsent,
+  withdrawConsent,
+  type ConsentEvent,
+  type ConsentInput,
+} from "./consent";
 export { editPerson } from "./edit";
 export type { PersonInput, StudentDetails } from "./details";
 export type { Person, PersonStatus } from "./records";
@@ -59,11 +68,11 @@ export async function readPerson(
   });
 }
 
-/** The invitation is made at once. */
+/** The invitation is made at once, unless something about a student must be recorded first. */
 export async function createPerson(
   access: Access,
   input: PersonInput,
-): Promise<{ id: string; link: NewLink }> {
+): Promise<{ id: string; link: NewLink | null; needs: Need | null }> {
   requirePermission(access, "people.create");
   const { name, email, roles, student } = personSchema(today()).parse(input);
   try {
@@ -84,7 +93,12 @@ export async function createPerson(
         "roles",
         ...(student ? changedDetails(null, student) : []),
       ]);
-      return { id, link: await invite(scope, access, id) };
+      const needs = (await needsOf(scope, [id])).get(id) ?? null;
+      return {
+        id,
+        needs,
+        link: needs ? null : await invite(scope, access, id),
+      };
     });
   } catch (error) {
     throw isDuplicate(error) ? EMAIL_USED : error;
@@ -93,6 +107,7 @@ export async function createPerson(
 
 async function invite(scope: TenantScope, access: Access, id: string) {
   requirePermission(access, "people.invite");
+  await requireReady(scope, id);
   const link = await createLink(scope, {
     membershipId: id,
     purpose: "invitation",
@@ -139,6 +154,7 @@ export async function createResetLink(
       );
     if (!person.userId || person.endedAt)
       throw new InputError("form", "This person has no working login.");
+    await requireReady(scope, id);
     const link = await createLink(scope, {
       membershipId: id,
       purpose: "password_reset",

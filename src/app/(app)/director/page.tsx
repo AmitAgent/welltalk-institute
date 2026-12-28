@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireAccess } from "@/app/access";
-import { STATUS_TEXT } from "@/app/(app)/people/text";
+import { statusText } from "@/app/(app)/people/text";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { ButtonLink, TextLink } from "@/components/ui/button";
 import { PersonRow, RowList } from "@/components/ui/person-row";
@@ -42,7 +42,7 @@ export default async function DirectorHome() {
                   key={person.id}
                   name={person.name}
                   href={`/people/${person.id}`}
-                  detail={STATUS_TEXT[person.status]}
+                  detail={statusText(person)}
                 />
               ))}
             </RowList>

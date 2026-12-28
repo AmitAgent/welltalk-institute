@@ -22,6 +22,7 @@ const TITLES: Record<Problem, string> = {
   cancelled: "This link was cancelled",
   email_taken: "This email already has a login",
   limited: "Too many tries",
+  not_ready: "You cannot use this link yet",
   offline: "The link could not be checked",
 };
 const ADVICE: Record<Problem, string> = {
@@ -31,6 +32,8 @@ const ADVICE: Record<Problem, string> = {
   cancelled: "There may be a newer link. Look for it, or ask your institute.",
   email_taken: "Ask your institute to invite you with a different email.",
   limited: "Wait 15 minutes, then open the link again.",
+  not_ready:
+    "Your institute must first record your date of birth or a parent's consent. Please ask them.",
   offline: "Check your connection, then open the link again.",
 };
 

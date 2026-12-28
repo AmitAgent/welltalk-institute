@@ -10,6 +10,8 @@ const ROLE_PERMISSIONS = {
     "people.invite",
     "people.reset_password",
     "people.change_access",
+    "consents.read",
+    "consents.manage",
     "batches.read",
     "batches.manage",
   ],

@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase } from "@/db";
-import { memberships } from "@/db/schema";
+import { memberships, users } from "@/db/schema";
 import { getEnv } from "@/lib/env";
+import { memberFor } from "@/modules/access/readiness";
 import { writeAudit } from "@/modules/audit";
 import { callAuth, getAuth, refusalCode } from "./auth";
 import { allowTry, allowTryFrom, clearTries } from "./limits";
@@ -14,7 +15,12 @@ const signInSchema = z.object({
 });
 
 export type SignInResult =
-  "signed_in" | "needs_code" | "wrong" | "limited" | "access_ended";
+  | "signed_in"
+  | "needs_code"
+  | "wrong"
+  | "limited"
+  | "access_ended"
+  | "not_ready";
 
 /** "wrong" never says whether the email exists, and an unknown email is limited like a real one. */
 export async function signIn(
@@ -36,9 +42,21 @@ export async function signIn(
   } catch (error) {
     // Only reached with the right password, so it tells a stranger nothing.
     return refusalCode(error) === "FAILED_TO_CREATE_SESSION"
-      ? "access_ended"
+      ? whyRefused(email)
       : "wrong";
   }
+}
+
+async function whyRefused(email: string) {
+  const { INSTITUTE_ID } = getEnv();
+  const [login] = await getDatabase()
+    .logins.select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email));
+  const member = await getDatabase().withTenant(INSTITUTE_ID, (scope) =>
+    memberFor(scope, login!.id),
+  );
+  return member.ok ? "access_ended" : member.why;
 }
 
 export type CodeResult = "signed_in" | "wrong" | "limited" | "start_again";

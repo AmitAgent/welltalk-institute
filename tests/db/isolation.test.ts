@@ -161,6 +161,12 @@ describe("writing across institutes", () => {
         "insert into student_profiles (tenant_id, membership_id, phone) values ($1, $2, '0000000000')",
         [b.tenantId, b.membershipId],
       ],
+      [
+        `insert into guardian_consents (tenant_id, membership_id, recorded_by_membership_id, sequence, event,
+           guardian_name, relationship, method, happened_on, wording_version)
+         values ($1, $2, $2, 9, 'given', 'x', 'mother', 'in_person', '2026-01-01', 'x')`,
+        [b.tenantId, b.membershipId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

@@ -22,11 +22,19 @@ export function NewPersonForm({ today }: { today: string }) {
     return (
       <div className="flex max-w-[32rem] flex-col items-start gap-24">
         <h2 className="text-22">{created.name} is added</h2>
-        <CopyText
-          label="Invitation link. Send it to this person only. It works once, for 7 days, and is not shown again."
-          text={created.url}
-          button="Copy link"
-        />
+        {created.url ? (
+          <CopyText
+            label="Invitation link. Send it to this person only. It works once, for 7 days, and is not shown again."
+            text={created.url}
+            button="Copy link"
+          />
+        ) : (
+          <p>
+            {created.needs === "consent"
+              ? "They are under 18, so a parent's consent must be recorded before you can invite them. Open their record to do that."
+              : "There is no date of birth, so they cannot be invited yet. Add it in their record."}
+          </p>
+        )}
         <ButtonLink variant="secondary" href={`/people/${created.id}`}>
           See their record
         </ButtonLink>

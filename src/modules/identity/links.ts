@@ -9,6 +9,7 @@ import {
   users,
 } from "@/db/schema";
 import { getEnv } from "@/lib/env";
+import { needsOf } from "@/modules/access/readiness";
 import { rolesOf } from "@/modules/access/roles";
 import { writeAudit } from "@/modules/audit";
 import { getAuth } from "./auth";
@@ -67,7 +68,13 @@ export async function createLink(
 
 /** Why a link does not work. The person holds the token, so telling them is safe. */
 export type LinkProblem =
-  "unknown" | "used" | "expired" | "cancelled" | "email_taken" | "limited";
+  | "unknown"
+  | "used"
+  | "expired"
+  | "cancelled"
+  | "email_taken"
+  | "limited"
+  | "not_ready";
 
 async function findProblem(
   { tenantId, tx }: TenantScope,
@@ -105,7 +112,11 @@ export async function checkLink(
     const why = await findProblem(scope, purpose, token);
     if (why) return { ok: false, why };
     const [person] = await scope.tx
-      .select({ name: memberships.name, email: memberships.email })
+      .select({
+        id: memberships.id,
+        name: memberships.name,
+        email: memberships.email,
+      })
       .from(accessLinks)
       .innerJoin(
         memberships,
@@ -115,6 +126,8 @@ export async function checkLink(
         ),
       )
       .where(eq(accessLinks.tokenHash, hash(token)));
+    if ((await needsOf(scope, [person!.id])).size > 0)
+      return { ok: false, why: "not_ready" };
     return { ok: true, name: person!.name, email: person!.email! };
   });
 }
@@ -173,6 +186,8 @@ export async function redeemLink(
           .for("update");
         if (!person?.email || person.endedAt)
           throw new LinkRefused("cancelled");
+        if ((await needsOf(scope, [person.id])).size > 0)
+          throw new LinkRefused("not_ready");
 
         if (purpose === "invitation")
           await createLogin(scope, person, passwordHash);

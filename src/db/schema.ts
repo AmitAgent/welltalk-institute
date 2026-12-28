@@ -444,3 +444,64 @@ export const studentProfiles = pgTable(
     tenantIsolation(),
   ],
 );
+
+export const CONSENT_RELATIONSHIPS = [
+  "mother",
+  "father",
+  "legal_guardian",
+] as const;
+export const CONSENT_METHODS = [
+  "signed_form",
+  "in_person",
+  "phone_call",
+  "written_message",
+] as const;
+
+/**
+ * A parent's consent for a student under 18. Each row is one event, given or withdrawn, and the newest one counts.
+ * Append-only: grants and triggers in the migration refuse change and removal.
+ */
+export const guardianConsents = pgTable(
+  "guardian_consents",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    /** 1, 2, 3 for each student. */
+    sequence: integer("sequence").notNull(),
+    event: text("event", { enum: ["given", "withdrawn"] }).notNull(),
+    /** As it was that day. The student's own record may change later. */
+    guardianName: text("guardian_name").notNull(),
+    relationship: text("relationship", {
+      enum: CONSENT_RELATIONSHIPS,
+    }).notNull(),
+    method: text("method", { enum: CONSENT_METHODS }).notNull(),
+    happenedOn: date("happened_on").notNull(),
+    /** Names a text in src/modules/people/consent-wording.ts. */
+    wordingVersion: text("wording_version").notNull(),
+    recordedByMembershipId: uuid("recorded_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("guardian_consents_sequence_key").on(
+      t.tenantId,
+      t.membershipId,
+      t.sequence,
+    ),
+    foreignKey({
+      name: "guardian_consents_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    foreignKey({
+      name: "guardian_consents_recorded_by_fk",
+      columns: [t.tenantId, t.recordedByMembershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    check(
+      "guardian_consents_event_check",
+      sql`${t.event} in ('given', 'withdrawn')`,
+    ),
+    tenantIsolation(),
+  ],
+);

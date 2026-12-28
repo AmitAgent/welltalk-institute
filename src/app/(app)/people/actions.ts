@@ -3,16 +3,27 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/app/access";
-import { toErrors, valuesOf, type Errors } from "@/app/form-state";
+import {
+  toErrors,
+  valuesOf,
+  type Errors,
+  type FormState,
+} from "@/app/form-state";
 import {
   createInvitation,
   createPerson,
   createResetLink,
   editPerson,
+  recordConsent,
   removeAccess,
   restoreAccess,
+  withdrawConsent,
+  type ConsentInput,
+  type Person,
 } from "@/modules/people";
 import { PERSON_TEXT_FIELDS, type PersonValues } from "./person-values";
+
+type Need = NonNullable<Person["needs"]>;
 
 const personValues = (form: FormData): PersonValues => ({
   ...(valuesOf(form, PERSON_TEXT_FIELDS) as Omit<PersonValues, "roles">),
@@ -21,7 +32,8 @@ const personValues = (form: FormData): PersonValues => ({
 
 export type PersonState = { errors: Errors; values: PersonValues };
 export type NewPersonState = PersonState & {
-  created?: { id: string; name: string; url: string };
+  /** Without `url` there is no invitation yet, and `needs` says why. */
+  created?: { id: string; name: string; url?: string; needs?: Need };
 };
 
 export async function createPersonAction(
@@ -31,11 +43,16 @@ export async function createPersonAction(
   const access = await requireAccess();
   const values = personValues(form);
   try {
-    const { id, link } = await createPerson(access, values);
+    const { id, link, needs } = await createPerson(access, values);
     return {
       errors: {},
       values,
-      created: { id, name: values.name, url: link.url },
+      created: {
+        id,
+        name: values.name,
+        url: link?.url,
+        needs: needs ?? undefined,
+      },
     };
   } catch (error) {
     return { errors: toErrors(error), values };
@@ -51,6 +68,34 @@ export async function editPersonAction(
   const values = personValues(form);
   try {
     await editPerson(access, String(id), values);
+  } catch (error) {
+    return { errors: toErrors(error), values };
+  }
+  redirect(`/people/${String(id)}`);
+}
+
+export async function consentAction(
+  id: string,
+  event: "given" | "withdrawn",
+  wordingVersion: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requireAccess();
+  const values = valuesOf(form, [
+    "guardianName",
+    "relationship",
+    "method",
+    "happenedOn",
+  ]);
+  const input = values as ConsentInput;
+  try {
+    if (event === "withdrawn") await withdrawConsent(access, String(id), input);
+    else
+      await recordConsent(access, String(id), {
+        ...input,
+        wordingVersion: String(wordingVersion),
+      });
   } catch (error) {
     return { errors: toErrors(error), values };
   }

@@ -4,6 +4,7 @@ import { membershipRoles, memberships, users, type Role } from "@/db/schema";
 import { InputError } from "@/lib/input-error";
 import { today } from "@/lib/today";
 import { requirePermission, type Access } from "@/modules/access";
+import { needsOf } from "@/modules/access/readiness";
 import { rolesOf } from "@/modules/access/roles";
 import { loadPlaces } from "@/modules/batches/places";
 import {
@@ -114,8 +115,10 @@ export async function editPerson(
       if (student) await saveDetails(scope, id, student);
 
       if (before.includes("director")) await requireDirectorLeft(scope);
-      if (newEmail) await revokeLinksFor(scope, id);
-      if (newEmail || [...lost, ...gained].includes("director"))
+      // A corrected date of birth, or becoming a student, can mean that something is missing now.
+      const needs = (await needsOf(scope, [id])).size > 0;
+      if (newEmail || needs) await revokeLinksFor(scope, id);
+      if (newEmail || needs || [...lost, ...gained].includes("director"))
         await endSessions(scope, person);
       await record(scope, access, "person.changed", id, changed);
     });

@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { InputError } from "@/lib/input-error";
 import { AccessError, type Access } from "@/modules/access";
+import { needsOf, type Need } from "@/modules/access/readiness";
 import { writeAudit } from "@/modules/audit";
 import { emailSchema } from "@/modules/identity/password-rules";
 
@@ -26,6 +27,8 @@ export type Person = {
   email: string | null;
   roles: Role[];
   status: PersonStatus;
+  /** Set while a student may not be invited or sign in, even when they have a login. */
+  needs: Need | null;
 };
 
 export async function loadPeople(
@@ -65,6 +68,7 @@ export async function loadPeople(
         isNull(accessLinks.revokedAt),
       ),
     );
+  const needs = await needsOf({ tenantId, tx }, ids);
   return people.map((person) => {
     const expiresAt = invitations.find(
       (link) => link.membershipId === person.id,
@@ -82,6 +86,7 @@ export async function loadPeople(
         roles.some((r) => r.membershipId === person.id && r.role === role),
       ),
       status,
+      needs: needs.get(person.id) ?? null,
     };
   });
 }
@@ -155,7 +160,10 @@ export const isDuplicate = (error: unknown) =>
  */
 export async function requireDirectorLeft(scope: TenantScope) {
   const left = (await loadPeople(scope)).some(
-    (person) => person.status === "active" && person.roles.includes("director"),
+    (person) =>
+      person.status === "active" &&
+      !person.needs &&
+      person.roles.includes("director"),
   );
   if (!left)
     throw new InputError(
@@ -196,3 +204,12 @@ export const personFields = {
     .min(1, "Choose at least one role.")
     .transform((roles) => ROLES.filter((role) => roles.includes(role))),
 };
+
+const NEED_TEXT: Record<Need, string> = {
+  birth_date: "Record the student's date of birth first.",
+  consent: "This student is under 18. Record a parent's consent first.",
+};
+export async function requireReady(scope: TenantScope, id: string) {
+  const need = (await needsOf(scope, [id])).get(id);
+  if (need) throw new InputError("form", NEED_TEXT[need]);
+}
