@@ -203,15 +203,32 @@ async function invite(scope: TenantScope, access: Access, id: string) {
  * Locks both records in a fixed order, then checks that the Director still has access. Two Directors removing each
  * other at the same moment therefore cannot both succeed.
  */
-async function lockPerson(scope: TenantScope, access: Access, id: string) {
+async function lockPerson(
+  scope: TenantScope,
+  access: Access,
+  id: string,
+  { withDirectors = false } = {},
+) {
   if (!z.uuid().safeParse(id).success) throw new AccessError("not_found");
+  const directorIds = scope.tx
+    .select({ id: membershipRoles.membershipId })
+    .from(membershipRoles)
+    .where(
+      and(
+        eq(membershipRoles.tenantId, scope.tenantId),
+        eq(membershipRoles.role, "director"),
+      ),
+    );
   const rows = await scope.tx
     .select()
     .from(memberships)
     .where(
       and(
         eq(memberships.tenantId, scope.tenantId),
-        inArray(memberships.id, [access.membershipId, id]),
+        or(
+          inArray(memberships.id, [access.membershipId, id]),
+          withDirectors ? inArray(memberships.id, directorIds) : undefined,
+        ),
       ),
     )
     .orderBy(asc(memberships.id))
@@ -288,15 +305,37 @@ export async function createResetLink(
   });
 }
 
+/**
+ * The institute must always keep one Director who can sign in. An invited Director does not count: they may never
+ * accept. The caller has locked every Director's record, so nobody can remove the other one meanwhile.
+ */
+async function requireAnotherDirector(
+  scope: TenantScope,
+  person: { id: string },
+) {
+  const active = (await loadPeople(scope)).filter(
+    (p) => p.status === "active" && p.roles.includes("director"),
+  );
+  if (active.length === 1 && active[0]!.id === person.id)
+    throw new PeopleError(
+      "form",
+      "This is the only Director who can sign in. Add another Director first.",
+    );
+}
+
 /** Ends access, every session and every open link in one transaction. The record and its history stay. */
 export async function removeAccess(access: Access, id: string) {
   requirePermission(access, "people.change_access");
   if (id === access.membershipId)
-    throw new PeopleError("form", "You cannot remove your own access.");
+    throw new PeopleError(
+      "form",
+      "You cannot remove your own access. Another Director can do it.",
+    );
   await getDatabase().withTenant(access.tenantId, async (scope) => {
     const { tenantId, tx } = scope;
-    const person = await lockPerson(scope, access, id);
+    const person = await lockPerson(scope, access, id, { withDirectors: true });
     if (person.endedAt) return;
+    await requireAnotherDirector(scope, person);
     const now = new Date();
     await tx
       .update(memberships)

@@ -12,27 +12,36 @@ import {
   twoFactors,
   users,
   verifications,
+  type Role,
 } from "@/db/schema";
 import { getEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
+import { rolesOf } from "@/modules/access/roles";
 import { PASSWORD_MAX, PASSWORD_MIN } from "./password-rules";
 
-export const SESSION_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const LONGEST_SESSION_DAYS = 7;
+
+/** Shorter for anyone who is a Director, whatever else they are. */
+export const sessionDays = (roles: Role[]) =>
+  roles.includes("director") ? 1 : LONGEST_SESSION_DAYS;
+
 const COOKIE_PREFIX = "welltalk";
 
-const hasActiveMembership = (userId: string) =>
-  getDatabase().withTenant(getEnv().INSTITUTE_ID, async ({ tenantId, tx }) => {
-    const rows = await tx
+/** Null when the person has no access to this institute. */
+const activeRoles = (userId: string) =>
+  getDatabase().withTenant(getEnv().INSTITUTE_ID, async (scope) => {
+    const [person] = await scope.tx
       .select({ id: memberships.id })
       .from(memberships)
       .where(
         and(
-          eq(memberships.tenantId, tenantId),
+          eq(memberships.tenantId, scope.tenantId),
           eq(memberships.userId, userId),
           isNull(memberships.endedAt),
         ),
       );
-    return rows.length > 0;
+    return person ? rolesOf(scope, person.id) : null;
   });
 
 /**
@@ -66,9 +75,9 @@ function createAuth() {
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
     },
-    // Counted from sign-in and not extended, so the last day is always known.
+    // Counted from sign-in and not extended. The hook below shortens it for a Director.
     session: {
-      expiresIn: SESSION_DAYS * 24 * 60 * 60,
+      expiresIn: (LONGEST_SESSION_DAYS * DAY_MS) / 1000,
       disableSessionRefresh: true,
     },
     verification: { storeIdentifier: "hashed" },
@@ -77,8 +86,19 @@ function createAuth() {
         create: {
           // Runs for every new session, whichever way the person signs in.
           before: async (session) => {
-            if (!(await hasActiveMembership(session.userId))) return false;
-            return { data: { ...session, ipAddress: null, userAgent: null } };
+            const roles = await activeRoles(session.userId);
+            if (!roles) return false;
+            const expiresAt = new Date(
+              Date.now() + sessionDays(roles) * DAY_MS,
+            );
+            return {
+              data: {
+                ...session,
+                expiresAt,
+                ipAddress: null,
+                userAgent: null,
+              },
+            };
           },
         },
       },

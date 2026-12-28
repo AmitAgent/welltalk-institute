@@ -4,13 +4,14 @@ import { signOutAction } from "@/app/sign-in/actions";
 import { rolesText } from "@/app/(app)/people/text";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { Button } from "@/components/ui/button";
-import { SESSION_DAYS } from "@/modules/identity/auth";
+import { sessionDays } from "@/modules/identity/auth";
 import { BackupCodesForm, PasswordForm } from "./forms";
 
 export const metadata: Metadata = { title: "Account" };
 
 export default async function AccountPage() {
   const access = await requireAccess();
+  const days = sessionDays(access.roles);
   return (
     <>
       <PageHeader title={access.name} after={access.email} />
@@ -18,7 +19,7 @@ export default async function AccountPage() {
         <Section title="This device">
           <p>
             You are signed in as {rolesText(access.roles)}. You stay signed in
-            for {SESSION_DAYS} days after signing in.
+            for {days === 1 ? "1 day" : `${days} days`} after signing in.
           </p>
           <form action={signOutAction}>
             <Button type="submit" variant="secondary" wide>

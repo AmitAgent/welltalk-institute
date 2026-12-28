@@ -452,6 +452,57 @@ describe("removing access", () => {
   });
 });
 
+describe("the last Director who can sign in", () => {
+  it("can never be removed, not by themselves, by others, or while another is only invited", async () => {
+    // The other Directors that earlier tests added leave first.
+    for (const person of await listPeople(director))
+      if (
+        person.id !== director.membershipId &&
+        person.roles.includes("director") &&
+        person.status !== "removed"
+      )
+        await removeAccess(director, person.id);
+    await createPerson(director, {
+      name: "Only Invited",
+      email: newEmail(),
+      roles: ["director"],
+    });
+    const last = director.membershipId;
+    await expect(removeAccess(director, last)).rejects.toThrow(
+      /your own access/,
+    );
+    // Someone whose permission was correct a moment ago: the rule must hold without the "not yourself" rule.
+    const teacher = await join(["teacher"]);
+    const stale = { ...director, membershipId: teacher.id };
+    await expect(removeAccess(stale, last)).rejects.toThrow(
+      /only Director who can sign in/,
+    );
+    expect((await readPerson(director, last)).status).toBe("active");
+
+    // With a second active Director the same request is allowed for that one, and then the rule holds again.
+    const second = await join(["director"]);
+    await removeAccess(stale, second.id);
+    await expect(removeAccess(stale, last)).rejects.toThrow(/only Director/);
+  });
+
+  it("remains when all are removed at the same moment", async () => {
+    const teacher = await join(["teacher"]);
+    const stale = { ...director, membershipId: teacher.id };
+    const others = [await join(["director"]), await join(["director"])];
+    const ids = [director.membershipId, ...others.map((other) => other.id)];
+    const results = await Promise.allSettled(
+      ids.map((id) => removeAccess(stale, id)),
+    );
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    const active = (await listPeople(director)).filter(
+      (p) => p.status === "active" && p.roles.includes("director"),
+    );
+    expect(active).toHaveLength(1);
+    // Puts the Director of this file back for the tests that follow.
+    await restoreAccess(stale, director.membershipId);
+  });
+});
+
 describe("reset links", () => {
   it("are recorded, work once, and end the person's sessions when used", async () => {
     const { id, email } = await join();
@@ -574,7 +625,7 @@ describe("limits", () => {
 });
 
 describe("sessions", () => {
-  it("end after 7 days, counted from sign-in", async () => {
+  it("end after 7 days for a student, counted from sign-in", async () => {
     const { email } = await join();
     const cookie = await cookieFor(email);
     const { userId } = (await accessWith(cookie))!;
@@ -592,6 +643,33 @@ describe("sessions", () => {
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(sessions.userId, userId));
     expect(await accessWith(cookie)).toBeNull();
+  });
+
+  it("end after 1 day for a Director, also one who teaches, however the session was opened", async () => {
+    const daysLeft = async (userId: string) =>
+      (
+        await getDatabase()
+          .logins.select()
+          .from(sessions)
+          .where(eq(sessions.userId, userId))
+      ).map((row) => (row.expiresAt.getTime() - Date.now()) / 86_400_000);
+    const { email } = await join(["director", "teacher"]);
+    const cookie = await cookieFor(email);
+    const access = (await accessWith(cookie))!;
+    expect(await daysLeft(access.userId)).toEqual([expect.closeTo(1, 2)]);
+    // Turning on two-factor, and then signing in with a code, open sessions in two other ways.
+    const start = await startTwoFactor(access, PASSWORD, from(cookie));
+    if (!start.ok) throw new Error(start.why);
+    await confirmTwoFactor(access, totpFrom(start.uri), from(cookie));
+    expect(await daysLeft(access.userId)).toEqual([expect.closeTo(1, 2)]);
+    await signInWithCode(
+      { code: totpFrom(start.uri), backup: false },
+      from(await cookieFor(email)),
+    );
+    expect(await daysLeft(access.userId)).toEqual([
+      expect.closeTo(1, 2),
+      expect.closeTo(1, 2),
+    ]);
   });
 
   it("elsewhere end when the password changes", async () => {

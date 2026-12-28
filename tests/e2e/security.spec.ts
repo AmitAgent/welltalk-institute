@@ -103,13 +103,16 @@ async function capture(page: Page, name: string): Promise<Request> {
   await page.getByRole("button", { name }).click();
   return sent;
 }
-/** Sends the same request again with someone else's sign-in, or none. */
-async function replay(context: BrowserContext, request: Request, url?: string) {
+function withoutCookie(request: Request) {
   const headers = { ...request.headers() };
   delete headers.cookie;
   delete headers["content-length"];
+  return headers;
+}
+/** Sends the same request again with someone else's sign-in, or none. */
+async function replay(context: BrowserContext, request: Request, url?: string) {
   return context.request.post(url ?? request.url(), {
-    headers,
+    headers: withoutCookie(request),
     data: request.postDataBuffer()!,
     maxRedirects: 0,
   });
@@ -176,6 +179,19 @@ test("a Director's requests, sent directly by others, change nothing", async ({
   expect((await readPerson(await setupDirector(), target.id)).status).toBe(
     "active",
   );
+  // A Director's own id in the same request: they cannot remove themselves.
+  const me = await addPerson(["director"]);
+  const own = await browser.newContext();
+  await signInAs(await own.newPage(), me);
+  const response = await own.request.post(removal.url(), {
+    headers: withoutCookie(removal),
+    data: removal.postData()!.replaceAll(target.id, me.id),
+  });
+  expect(await response.text()).toContain("You cannot remove your own access");
+  expect((await readPerson(await setupDirector(), me.id)).status).toBe(
+    "active",
+  );
+  await own.close();
   // The check itself works: the Director's own request, sent the same way, is accepted.
   expect((await replay(page.context(), removal)).status()).toBe(200);
   expect((await readPerson(await setupDirector(), target.id)).status).toBe(
