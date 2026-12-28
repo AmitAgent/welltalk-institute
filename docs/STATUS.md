@@ -5,13 +5,46 @@ Update after every part. Newest first.
 | Item | Value |
 | --- | --- |
 | Current phase | Phase 2 Parts A to D and the preparation of Part E are in draft pull request 6 (`phase-2/feedback-loop`). Phase 3 and parts of Phase 4 are in draft pull request 7 (`phase-3/learning`), which builds on it. Phase 1 is merged |
-| Next step | The product owner tests and merges pull request 6, then 7. Then the rest of Phase 2 Part E: deployment and pilot |
+| Next step | The product owner tests pull requests 6 and 7 and the draft made from `phase-3/demo-ready`. **6 and 7 have faults that are corrected only there** (`docs/REVIEW-29-DECEMBER.md`), so the three belong together. Then the demo (`docs/DEMO.md`), the answers to `docs/QUESTIONS-FOR-WELLTALK.md`, and the rest of Phase 2 Part E |
 | Built, not yet tested by the product owner | Lesson material from a PDF or description, quizzes, practice without recordings, growth profile (pull request 7). |
 | Working today | Speaking activities, notes and marks that survive a lost connection, feedback by hand, AI drafts (off by default), student feedback, history, Director progress. From Phase 1: sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
 | Deployed | No |
 | Real data | None, sample data only |
 
 Phase 1 Part D is merged. The product owner is still testing it by hand.
+
+## Progress: ready to be shown, 29 December 2026
+
+Branch `phase-3/demo-ready`, made from `phase-3/learning`. Nothing is merged.
+
+- [x] Step 1: Phases 2 and 3 checked again, eight faults corrected (`docs/REVIEW-29-DECEMBER.md`)
+- [x] Step 2: the student's home says what to do now, and remembers which feedback was opened
+- [x] Step 3: the Director's overview answers three questions, and each number opens the list behind it
+- [x] Step 4: announcements for a batch or everyone, with versions and a last day
+- [x] Step 5: `npm run demo:up` builds a sample institute in its own local database
+- [x] Step 6: slow phones, lost connections, keyboard, large text, long names and Hindi
+- [x] Step 7: `docs/DEMO.md` and `docs/QUESTIONS-FOR-WELLTALK.md`
+- [x] Closing checks: three protections broken on purpose and caught, the new migrations back and forward on a copy with records of Phases 1 to 3, backup and container proved, pictures in `docs/screenshots/demo`
+
+Measured on one laptop with the sample data, before and after Step 6:
+
+| | Before | After |
+| --- | --- | --- |
+| Student home, time on the server | 33 ms, 48 database statements | 23 ms, 38 |
+| Director's overview | 33 ms, 57 | 25 ms, 50 |
+| Teacher's home | 22 ms, 33 | 18 ms, 33 |
+| Requests when a home is opened again | 26 to 32 | 18 |
+
+The first visit on a slow phone (1 Mbit/s, a processor 4 times slower) shows the page after about 1.1 seconds and has loaded everything after about 3. Nearly all of that is the framework and two fonts, about 280 KB, which the phone then keeps. That part did not get faster.
+
+## Known limits after this work
+
+- The slow phone is simulated in Chromium. No real phone was used.
+- A form that got no answer asks the person to look whether it was saved. If they do not look and press again, a new activity, batch, course, material, quiz or practice can exist twice. Notes, shared feedback, handed-in answers and announcements cannot.
+- The announcement and the feedback are not sent to anyone. People see them when they open WellTalk, or get a link that someone copies.
+- The Hindi in `docs/QUESTIONS-FOR-WELLTALK.md` was not checked by a Hindi speaker.
+- Going back past migration 0026 deletes announcements and what was opened. Everything older stays.
+- In the demo the invitations and logins carry the day it was built, because links end on the database's own clock.
 
 ## Phase 2 progress
 
@@ -66,7 +99,7 @@ Phase 4 is **not** done. Built: Part B without recordings, and Part D without th
 - PDFs are not scanned for viruses, and students can open a PDF that a teacher shares. Text in a scan is not read. Hindi read from a PDF can have letters in the wrong order.
 - Uploaded files are in a folder on the server. Storage in the cloud is not built.
 - The question bank, practice list and growth profile have no search.
-- Students get no message about a new quiz or practice.
+- Students get no message about a new quiz or practice. It appears under "To do" on their home.
 - Everything was tested in Chromium. No real phone, classroom Wi-Fi or screen reader was tried, and nobody but the developer has used these screens.
 
 ## Known limits after Phase 2 Parts A to D
@@ -79,8 +112,7 @@ Phase 4 is **not** done. Built: Part B without recordings, and Part D without th
 - Unsent notes are in the browser's own storage on that device, not encrypted, for at most 7 days. A name the teacher types in the note is stored with it. The browser can delete an old note only when WellTalk is opened again.
 - Offline work and the note screen are tested in Chromium with a simulated lost connection, not on a real phone in a real classroom.
 - Students get no message when feedback is shared. The teacher copies the link by hand.
-- Nobody sees whether a student has read the feedback.
-- "New feedback" is the activity whose feedback was shared last. It does not remember what was already read.
+- Teachers do not see whether a student has read the feedback. The student's own home remembers it, so that it can leave "To do".
 - The activity list and the student history have no search and no pages.
 - Phase 2 Part E: the container, backup, restore, headers and documents are ready and tested on a developer's machine. Nothing is deployed, no pilot has run and no line of `docs/GO-LIVE.md` is signed. Copying backups to a second place, a monitor, and deleting old records are not built.
 
@@ -113,6 +145,7 @@ Phase 4 is **not** done. Built: Part B without recordings, and Part D without th
 
 ## Log
 
+- 29 December 2026: Review of Phases 2 and 3, "To do", the Director's overview, announcements and the demo built on `phase-3/demo-ready`, not merged.
 - 29 December 2026: Preparation of Phase 2 Part E, Phase 3, and parts of Phase 4 built on two branches, not merged.
 - 28 December 2026: Phase 2 Parts A to D built on one branch, not merged.
 - 28 December 2026: Phase 1 finished and merged. Eight phases instead of seven: a Short Video and Story Editor is the new Phase 7.

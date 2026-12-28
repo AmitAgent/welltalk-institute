@@ -147,6 +147,10 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | The Director writes to everyone or to one batch, a teacher only to a batch they teach today. A Director can correct or take down any announcement, a teacher only their own | A teacher must not change the Director's words. The second sentence is our choice. 29 December 2026 |
 | A correction is a new version. Readers see the newest and that it was corrected; it is new to them again. One that was taken down cannot come back | Old words must not return with an old date. 29 December 2026 |
 | The writer sees how many opened the newest version, never who. In a batch with one student that number says who it was | Asked for by the product owner, 29 December 2026 |
+| The demo has its own local database, `welltalk_demo`. Its commands build the address from fixed parts and accept no other name, and all other commands refuse it | It must never touch the development database. 29 December 2026 |
+| The demo is filled through the same services as the pages, with the clock set to an earlier day while they run. Its passwords are made each time and kept only in `.demo/`, which git ignores | It shows nothing the app could not make, and no protection is switched off for it. 29 December 2026 |
+| When a request gets no answer, the form stays with what was typed. Creating something is not repeated by itself | The error page threw the words away. Only the person can see whether it was saved. 29 December 2026 |
+| Only the menu fetches its pages in advance. A tapped link shows a thin line at the top at once | Lists of links made 20 and more extra requests on a slow phone. A loading page would answer 200 instead of 404 for a record someone may not see. 29 December 2026 |
 
 ## Assumed: easy to change
 

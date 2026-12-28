@@ -186,7 +186,7 @@ Not in this phase: tab-switch or cheating signals.
 **Blocked until decided:** D3 and D5 (consent, recordings and how long they are kept), D6 (approved course and fee information), D7 (who handles enquiries).
 
 ### Part A: daily operations
-- Announcements to a batch or everyone, light attendance if WellTalk wants it, schedule view.
+- Announcements to a batch or everyone (built early, on 29 December 2026), light attendance if WellTalk wants it, schedule view.
 - Director overview built only from reliable data, each figure linking to its records. Built early, on 29 December 2026. There is no AI assistant for the Director or office staff.
 - Optional admissions and content staff role with only the access it needs.
 

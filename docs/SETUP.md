@@ -16,6 +16,8 @@ npm run dev
 
 After pulling new work, run `npm ci`, `npm run env:create` (adds only missing settings, changes none) and `npm run db:migrate`.
 
+To show WellTalk with a sample institute, use `npm run demo:up` and `npm run demo:start` (port 3100, its own database). See `docs/DEMO.md`.
+
 Open http://localhost:3000. The component page is http://localhost:3000/dev/components. It exists only under `npm run dev`; a build answers 404. http://localhost:3000/api/health should show `{"status":"ok"}`.
 
 ## Checks
