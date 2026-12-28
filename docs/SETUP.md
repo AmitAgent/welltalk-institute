@@ -31,6 +31,11 @@ npx playwright install chromium      # once
 npm run test:e2e                     # needs db:up and a fresh build; stop npm run dev first
 ```
 
+```bash
+npm run backup:prove                 # needs db:up and data in welltalk_test; a real backup and restore
+npm run container:prove              # builds and starts the production setup, checks it, removes it
+```
+
 Only one `next dev` can run in a folder, so stop yours before the browser tests.
 
 ## Sign-in

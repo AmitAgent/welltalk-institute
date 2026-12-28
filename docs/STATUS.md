@@ -35,7 +35,7 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), everything after that on `phase-3/learning`, made from it. Nothing is merged.
 
 - [x] Step 1: exact text shown before the AI, wider name search, no AI for under-18s, unsent notes for at most 7 days
-- [ ] Step 2: container, backup and restore, headers and limits, GO-LIVE, HOSTING, PILOT
+- [x] Step 2: container, backup and restore, headers and limits, GO-LIVE, HOSTING, PILOT
 - [ ] Step 3: learning resources
 - [ ] Step 4: AI drafting of material
 - [ ] Step 5: quizzes
@@ -56,7 +56,7 @@ Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), 
 - Nobody sees whether a student has read the feedback.
 - "New feedback" is the activity whose feedback was shared last. It does not remember what was already read.
 - The activity list and the student history have no search and no pages.
-- Phase 2 Part E (deployment, backups, pilot) is not started.
+- Phase 2 Part E: the container, backup, restore, headers and documents are ready and tested on a developer's machine. Nothing is deployed, no pilot has run and no line of `docs/GO-LIVE.md` is signed. Copying backups to a second place, a monitor, and deleting old records are not built.
 
 ## Known limits after Phase 1 Part D
 

@@ -29,6 +29,16 @@ export const test = base.extend({
   extraHTTPHeaders: async ({}, provide) => {
     await provide({ "x-client-ip": randomUUID() });
   },
+  // Something the security headers block would be a page that half works.
+  page: async ({ page }, provide) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => {
+      if (/content security policy/i.test(message.text()))
+        blocked.push(message.text());
+    });
+    await provide(page);
+    expect(blocked).toEqual([]);
+  },
 });
 const from = (cookie = "") =>
   new Headers({ "x-client-ip": randomUUID(), cookie });

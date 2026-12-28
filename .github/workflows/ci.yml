@@ -39,8 +39,17 @@ jobs:
           npm run db:generate
           test -z "$(git status --porcelain drizzle)"
       - run: npm run test:db
+      - run: npm run backup:prove
       - name: Migrate, then seed twice
         run: npm run db:migrate && npm run db:seed && npm run db:seed
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the whole production setup, check it from outside, remove it
+        run: bash scripts/ops/prove-container.sh
 
   browser:
     runs-on: ubuntu-latest

@@ -1,0 +1,13 @@
+# Only what the build needs. Never settings, backups or anything private.
+*
+!src
+!scripts
+!drizzle
+!public
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!postcss.config.mjs
+**/.env*
+**/.DS_Store

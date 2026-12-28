@@ -385,11 +385,11 @@ it("is refused when AI is off, when the note has no words, and to everyone else"
     await group.add(["teacher"], "Other"),
   ])
     for (const attempt of [
-      draftWithAi(who, id, confirmed, settings),
-      previewForAi(who, id, settings),
-      aiState(who, id, settings),
+      () => draftWithAi(who, id, confirmed, settings),
+      () => previewForAi(who, id, settings),
+      () => aiState(who, id, settings),
     ])
-      await expect(attempt).rejects.toThrow(/not_found|forbidden/);
+      await expect(attempt()).rejects.toThrow(/not_found|forbidden/);
   expect(complete).not.toHaveBeenCalled();
 });
 
@@ -461,10 +461,11 @@ describe("students under 18", () => {
     const refused = async (id: string) => {
       expect(await aiState(room.teacher, id, settings)).toBe("not_available");
       for (const attempt of [
-        previewForAi(room.teacher, id, settings),
-        draftWithAi(room.teacher, id, { text: NOTE, hidden: [] }, settings),
+        () => previewForAi(room.teacher, id, settings),
+        () =>
+          draftWithAi(room.teacher, id, { text: NOTE, hidden: [] }, settings),
       ])
-        await expect(attempt).rejects.toThrow(NOT_AVAILABLE);
+        await expect(attempt()).rejects.toThrow(NOT_AVAILABLE);
     };
     await refused(await room.note(activityId, "Young Sample"));
     await refused(await room.note(activityId, "Unknown Sample"));

@@ -96,6 +96,11 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Before a note goes to the AI, the teacher sees the exact text, can hide more words, and must agree. The server works the text out again and sends it only when it is the same | Asked for by the product owner, 29 December 2026 |
 | Nothing about a student under 18 goes to the AI, nor about a group with such a member, present or absent. Unknown age counts as under 18. One setting, `AI_UNDER_18`, changes it. The teacher reads only "not available for this feedback" | Until D3 is answered. Asked for by the product owner, 29 December 2026. Counting absent members and unknown ages is our choice |
 
+| Production is a container setup for one server: HTTPS by Caddy, the app, PostgreSQL 16. Migrations and the first Director run from a second image, so the app never has the owner's password | Works on any server, no new service in the app. Phase 2 Part E, 29 December 2026. The hosting itself is still open |
+| Backups are locked with a public key. The key that opens them never touches the server | Someone who takes over the server cannot read old backups. A lost key means lost backups, so it needs two safe places. 29 December 2026 |
+| A deployed database is never rolled back by a migration's undo file. The way back is the last backup, in a new database | An undo file can delete records. 29 December 2026 |
+| Every page is made for one request, and scripts run only with that request's nonce | A strict security header needs it. 29 December 2026 |
+
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.
