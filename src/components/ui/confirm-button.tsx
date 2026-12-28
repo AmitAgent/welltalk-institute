@@ -54,21 +54,23 @@ export function ConfirmButton({
   );
 }
 
-/** The opposite of a confirmed action, such as "Restore": nothing is lost, so it runs at once. */
+/** Runs at once, for an action that loses nothing, such as "Restore". */
 export function ActionButton({
   text,
   busy,
   action,
+  variant = "secondary",
 }: {
   text: string;
   busy: string;
   action: () => Promise<{ form?: string }>;
+  variant?: "primary" | "secondary";
 }) {
   const [errors, run, pending] = useActionState(action, {});
   return (
     <form action={run} className="flex w-full flex-col items-start gap-16">
       <FormError>{errors.form}</FormError>
-      <Button type="submit" variant="secondary" wide pending={pending && busy}>
+      <Button type="submit" variant={variant} wide pending={pending && busy}>
         {text}
       </Button>
     </form>

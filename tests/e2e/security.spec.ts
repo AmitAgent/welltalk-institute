@@ -8,6 +8,7 @@ import { readPerson, removeAccess } from "@/modules/people";
 import { createInstitute } from "../db/world";
 import { ownerUrl } from "./settings";
 import {
+  addActivity,
   addBatch,
   addChild,
   addPerson,
@@ -50,6 +51,10 @@ test("without a sign-in, every page behind it leads to sign in", async ({
     `/batches/${randomUUID()}`,
     `/teacher/batches/${randomUUID()}`,
     "/activity",
+    "/activities",
+    "/activities/new",
+    `/activities/${randomUUID()}`,
+    `/activities/${randomUUID()}/people`,
     "/account",
     "/two-factor",
   ]) {
@@ -75,7 +80,13 @@ for (const role of ["teacher", "student"] as const)
     page,
   }) => {
     const other = await addPerson(["student"], "Sample Private Name");
-    const batchId = await addBatch("Sample Private Name", [], [other.id]);
+    const owner = await addPerson(["teacher"], "Sample Private Name");
+    const batchId = await addBatch(
+      "Sample Private Name",
+      [owner.id],
+      [other.id],
+    );
+    const activityId = await addActivity(owner, batchId, "Sample Private Name");
     await signInAs(page, await addPerson([role]));
     const forbidden = Object.entries(HOMES)
       .filter(([home]) => home !== role)
@@ -96,6 +107,11 @@ for (const role of ["teacher", "student"] as const)
       `/batches/${batchId}/students/new`,
       `/teacher/batches/${batchId}`,
       "/activity",
+      `/activities/${activityId}`,
+      `/activities/${activityId}/edit`,
+      `/activities/${activityId}/people`,
+      `/activities/new?from=${activityId}`,
+      ...(role === "student" ? ["/activities", "/activities/new"] : []),
       `/people/${randomUUID()}`,
     ]) {
       const response = (await page.goto(path))!;

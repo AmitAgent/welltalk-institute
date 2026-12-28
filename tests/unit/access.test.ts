@@ -26,7 +26,7 @@ it("each role has its own home and only the pages it may open", () => {
     "Activity log",
     "Account",
   ]);
-  expect(labels(["teacher"])).toEqual(["Today", "Account"]);
+  expect(labels(["teacher"])).toEqual(["Today", "Activities", "Account"]);
   expect(labels(["student"])).toEqual(["Home", "Account"]);
 });
 
@@ -36,6 +36,7 @@ it("several roles add up", () => {
     "Batches",
     "People",
     "Teacher home",
+    "Activities",
     "Activity log",
     "Account",
   ]);

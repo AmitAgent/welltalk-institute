@@ -7,6 +7,8 @@ type FieldProps = {
   error?: string;
   /** Written beside the label. Fields are required unless they say so. */
   optional?: boolean;
+  /** Only for a field in a list whose row already says it. Screen readers still hear the label. */
+  hideLabel?: boolean;
 };
 
 const CONTROL =
@@ -20,11 +22,12 @@ function Frame({
   hint,
   error,
   optional,
+  hideLabel,
   children,
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-8">
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "font-semibold"}>
         {label}
         {optional && (
           <span className="font-normal text-ink-muted"> (optional)</span>
@@ -110,11 +113,12 @@ export function Select({
   hint,
   error,
   optional,
+  hideLabel,
   children,
   ...input
 }: FieldProps & Native<"select">) {
   const id = useId();
-  const field = { label, hint, error, optional };
+  const field = { label, hint, error, optional, hideLabel };
   return (
     <Frame id={id} {...field}>
       <div className="relative">

@@ -5,6 +5,9 @@ import { getDatabase } from "@/db";
 import { createDatabase } from "@/db/database";
 import {
   accessLinks,
+  activities,
+  activityGroups,
+  activityParticipants,
   auditLogs,
   batchEnrollments,
   batches,
@@ -36,6 +39,7 @@ export type Institute = {
   userId: string;
   membershipId: string;
   batchId: string;
+  activityId: string;
 };
 
 /** One institute with a row in every tenant table. */
@@ -45,6 +49,7 @@ export async function createInstitute(
 ): Promise<Institute> {
   const [userId, membershipId] = [randomUUID(), randomUUID()];
   let batchId = "";
+  let activityId = "";
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -97,6 +102,26 @@ export async function createInstitute(
         wordingVersion: "placeholder-1",
         recordedByMembershipId: membershipId,
       });
+      const [activity] = await tx
+        .insert(activities)
+        .values({
+          tenantId,
+          batchId,
+          createdByMembershipId: membershipId,
+          title: "Sample activity",
+          type: "Debate",
+          heldOn: "2026-01-01",
+          mode: "group",
+        })
+        .returning();
+      activityId = activity!.id;
+      const [group] = await tx
+        .insert(activityGroups)
+        .values({ tenantId, activityId, name: "Group A", position: 0 })
+        .returning();
+      await tx
+        .insert(activityParticipants)
+        .values({ tenantId, activityId, membershipId, groupId: group!.id });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -107,7 +132,7 @@ export async function createInstitute(
   } finally {
     await owner.close();
   }
-  return { tenantId, userId, membershipId, batchId };
+  return { tenantId, userId, membershipId, batchId, activityId };
 }
 
 /** Someone with a record in an institute that exists, and the access they would have when signed in. */

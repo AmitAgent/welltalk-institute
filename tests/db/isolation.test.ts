@@ -167,6 +167,19 @@ describe("writing across institutes", () => {
          values ($1, $2, $2, 9, 'given', 'x', 'mother', 'in_person', '2026-01-01', 'x')`,
         [b.tenantId, b.membershipId],
       ],
+      [
+        `insert into activities (tenant_id, created_by_membership_id, batch_id, title, type, held_on, mode)
+         values ($1, $2, $3, 'x', 'x', '2026-01-01', 'group')`,
+        [b.tenantId, b.membershipId, b.batchId],
+      ],
+      [
+        "insert into activity_groups (tenant_id, activity_id, name, position) values ($1, $2, 'x', 1)",
+        [b.tenantId, b.activityId],
+      ],
+      [
+        "insert into activity_participants (tenant_id, membership_id, activity_id) values ($1, $2, $3)",
+        [b.tenantId, b.membershipId, b.activityId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

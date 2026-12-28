@@ -79,6 +79,9 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Teachers see the names of students in their own current batches, and no contact details, dates of birth, parent details or consent | Decided by the product owner, 28 December 2026. Leaving out email and phone as well is our choice: nothing a teacher does yet needs them. Confirmed by the product owner, 28 December 2026 |
 | A Director's email can be changed only by that Director once they have a login, and nobody can take away their own Director role | One Director must not be able to take over another's login. Confirmed by the product owner, 28 December 2026 |
 | There is no `teacher_profiles` table, although PHASES.md lists it | A teacher has nothing to store beyond name, email, roles and batches. It is added when a real field needs it. Phase 1 Part D, 28 December 2026 |
+| Every teacher who has a batch today shares its activities. When their time in the batch ends, or the batch is archived, they no longer see them | The same rule as for the batch itself. Phase 2 Part A, 28 December 2026 |
+| An activity's criteria are a list of names in the activity, not a table `activity_criteria` | They have no weights or marks of their own. A table is added when they do. Phase 2 Part A, 28 December 2026 |
+| An activity can start only on or after its day, because the day decides who is on the list. Before the start the list can follow the batch both ways; afterwards nobody is taken off | A student moved to another batch on the same afternoon must keep the morning's activity. Phase 2 Part A, 28 December 2026 |
 
 ## Assumed: easy to change
 

@@ -10,6 +10,7 @@ import { confirmTwoFactor, startTwoFactor } from "@/modules/identity/account";
 import { getAuth } from "@/modules/identity/auth";
 import { redeemLink } from "@/modules/identity/links";
 import { today } from "@/lib/today";
+import { createActivity } from "@/modules/activities";
 import { addPlaces, createBatch, createCourse } from "@/modules/batches";
 import { createPerson } from "@/modules/people";
 import { takePicture } from "../../scripts/lib/picture";
@@ -110,6 +111,34 @@ export async function addBatch(
       });
   return batchId;
 }
+
+/** Acts as this teacher through the service. */
+export const accessOf = (person: { id: string; name: string }, role: Role) =>
+  buildAccess({
+    tenantId,
+    membershipId: person.id,
+    userId: randomUUID(),
+    name: person.name,
+    email: "sample@example.com",
+    roles: [role],
+    twoFactorEnabled: true,
+  });
+
+export const addActivity = (
+  teacher: { id: string; name: string },
+  batchId: string,
+  title: string,
+  mode: "individual" | "group" = "individual",
+) =>
+  createActivity(accessOf(teacher, "teacher"), batchId, {
+    title,
+    type: "Debate",
+    heldOn: today(),
+    instructions: "",
+    mode,
+    criteria: "",
+    maxMark: "10",
+  });
 
 export type Login = {
   id: string;

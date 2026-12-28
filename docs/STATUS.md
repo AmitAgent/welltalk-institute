@@ -17,7 +17,7 @@ Phase 1 Part D is merged. The product owner is still testing it by hand.
 The whole of Parts A to D is built on one branch and one pull request, agreed for this time only.
 
 - [x] Step 0: documents
-- [ ] Step 1: speaking activities (Part A)
+- [x] Step 1: speaking activities (Part A)
 - [ ] Step 2: notes, marks and manual feedback (Part B)
 - [ ] Step 3: AI feedback draft (Part C)
 - [ ] Step 4: student view, history and Director progress (Part D)

@@ -14,6 +14,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -502,6 +503,141 @@ export const guardianConsents = pgTable(
       "guardian_consents_event_check",
       sql`${t.event} in ('given', 'withdrawn')`,
     ),
+    tenantIsolation(),
+  ],
+);
+
+export const ACTIVITY_MODES = ["individual", "group"] as const;
+export const ACTIVITY_STATUSES = [
+  "draft",
+  "ready",
+  "in_progress",
+  "completed",
+] as const;
+export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
+
+/** A speaking activity of one batch. Deleted only while it has no notes; after that it is archived. */
+export const activities = pgTable(
+  "activities",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    title: text("title").notNull(),
+    /** The teacher's own words. Suggestions are only suggestions. */
+    type: text("type").notNull(),
+    heldOn: date("held_on").notNull(),
+    instructions: text("instructions"),
+    mode: text("mode", { enum: ACTIVITY_MODES }).notNull(),
+    /** Names only. A note keeps its own copy of the ones that were chosen. */
+    criteria: text("criteria")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Empty when this activity has no marks. */
+    maxMark: integer("max_mark"),
+    status: text("status", { enum: ACTIVITY_STATUSES })
+      .notNull()
+      .default("draft"),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("activities_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "activities_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    foreignKey({
+      name: "activities_created_by_fk",
+      columns: [t.tenantId, t.createdByMembershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    index("activities_batch_idx").on(t.tenantId, t.batchId, t.heldOn),
+    check("activities_mode_check", sql`${t.mode} in ('individual', 'group')`),
+    check(
+      "activities_status_check",
+      sql`${t.status} in ('draft', 'ready', 'in_progress', 'completed')`,
+    ),
+    check("activities_max_mark_check", sql`${t.maxMark} between 1 and 100`),
+    tenantIsolation(),
+  ],
+);
+
+const activityFk = (
+  name: string,
+  t: { tenantId: AnyPgColumn; activityId: AnyPgColumn },
+) =>
+  foreignKey({
+    name,
+    columns: [t.tenantId, t.activityId],
+    foreignColumns: [activities.tenantId, activities.id],
+  });
+
+export const activityGroups = pgTable(
+  "activity_groups",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    activityId: uuid("activity_id").notNull(),
+    name: text("name").notNull(),
+    position: integer("position").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("activity_groups_activity_key").on(t.tenantId, t.id, t.activityId),
+    activityFk("activity_groups_activity_fk", t),
+    index("activity_groups_activity_idx").on(t.tenantId, t.activityId),
+    tenantIsolation(),
+  ],
+);
+
+/** The students of the batch on the activity's day. The row stays when the student leaves the batch. */
+export const activityParticipants = pgTable(
+  "activity_participants",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    activityId: uuid("activity_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    groupId: uuid("group_id"),
+    presenter: boolean("presenter").notNull().default(false),
+    /** Everyone else took part. */
+    absent: boolean("absent").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("activity_participants_activity_key").on(
+      t.tenantId,
+      t.id,
+      t.activityId,
+    ),
+    unique("activity_participants_person_key").on(
+      t.tenantId,
+      t.activityId,
+      t.membershipId,
+    ),
+    activityFk("activity_participants_activity_fk", t),
+    foreignKey({
+      name: "activity_participants_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    // The group must be one of the same activity.
+    foreignKey({
+      name: "activity_participants_group_fk",
+      columns: [t.tenantId, t.groupId, t.activityId],
+      foreignColumns: [
+        activityGroups.tenantId,
+        activityGroups.id,
+        activityGroups.activityId,
+      ],
+    }),
+    index("activity_participants_person_idx").on(t.tenantId, t.membershipId),
     tenantIsolation(),
   ],
 );
