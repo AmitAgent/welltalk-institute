@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -284,6 +285,222 @@ export const accessLinks = pgTable(
     check(
       "access_links_purpose_check",
       sql`${t.purpose} in ('invitation', 'password_reset')`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const courses = pgTable(
+  "courses",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    name: text("name").notNull(),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("courses_tenant_id_id_key").on(t.tenantId, t.id),
+    tenantIsolation(),
+  ],
+);
+
+export const batches = pgTable(
+  "batches",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    courseId: uuid("course_id").notNull(),
+    name: text("name").notNull(),
+    startsOn: date("starts_on"),
+    /** The last day, for people to read. It gives or ends nobody's access. */
+    endsOn: date("ends_on"),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("batches_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "batches_course_fk",
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [courses.tenantId, courses.id],
+    }),
+    index("batches_course_idx").on(t.tenantId, t.courseId),
+    check("batches_dates_check", sql`${t.endsOn} >= ${t.startsOn}`),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * Someone's time in a batch. `ends_before` is the first day it no longer holds, so ending it today works at once and a
+ * move leaves neither a gap nor an overlap. Rows are closed, never deleted: together they are the history.
+ */
+const placeColumns = () => ({
+  id: id(),
+  tenantId: uuid("tenant_id").notNull(),
+  batchId: uuid("batch_id").notNull(),
+  membershipId: uuid("membership_id").notNull(),
+  startsOn: date("starts_on").notNull(),
+  endsBefore: date("ends_before"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const teacherAssignments = pgTable(
+  "teacher_assignments",
+  placeColumns(),
+  (t) => [
+    foreignKey({
+      name: "teacher_assignments_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    foreignKey({
+      name: "teacher_assignments_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    uniqueIndex("teacher_assignments_open_key")
+      .on(t.tenantId, t.batchId, t.membershipId)
+      .where(sql`ends_before is null`),
+    index("teacher_assignments_person_idx").on(t.tenantId, t.membershipId),
+    check(
+      "teacher_assignments_dates_check",
+      sql`${t.endsBefore} >= ${t.startsOn}`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const batchEnrollments = pgTable(
+  "batch_enrollments",
+  {
+    ...placeColumns(),
+    /** The place this one replaced, when the student was moved. */
+    movedFromId: uuid("moved_from_id"),
+  },
+  (t) => [
+    unique("batch_enrollments_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "batch_enrollments_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    foreignKey({
+      name: "batch_enrollments_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    foreignKey({
+      name: "batch_enrollments_moved_from_fk",
+      columns: [t.tenantId, t.movedFromId],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    uniqueIndex("batch_enrollments_open_key")
+      .on(t.tenantId, t.batchId, t.membershipId)
+      .where(sql`ends_before is null`),
+    index("batch_enrollments_person_idx").on(t.tenantId, t.membershipId),
+    check(
+      "batch_enrollments_dates_check",
+      sql`${t.endsBefore} >= ${t.startsOn}`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * What is known about a student beyond name and email. A student from before this table has no row, which counts as no
+ * date of birth. Only a Director reads it.
+ */
+export const studentProfiles = pgTable(
+  "student_profiles",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    /** For contact only, never for signing in (decision D2). Digits, with or without a leading "+". */
+    phone: text("phone").notNull(),
+    dateOfBirth: date("date_of_birth"),
+    /** Kept only while the student is under 18. */
+    guardianName: text("guardian_name"),
+    guardianPhone: text("guardian_phone"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.membershipId] }),
+    foreignKey({
+      name: "student_profiles_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    check(
+      "student_profiles_guardian_check",
+      sql`(${t.guardianName} is null) = (${t.guardianPhone} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const CONSENT_RELATIONSHIPS = [
+  "mother",
+  "father",
+  "legal_guardian",
+] as const;
+export const CONSENT_METHODS = [
+  "signed_form",
+  "in_person",
+  "phone_call",
+  "written_message",
+] as const;
+
+/**
+ * A parent's consent for a student under 18. Each row is one event, given or withdrawn, and the newest one counts.
+ * Append-only: grants and triggers in the migration refuse change and removal.
+ */
+export const guardianConsents = pgTable(
+  "guardian_consents",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    /** 1, 2, 3 for each student. */
+    sequence: integer("sequence").notNull(),
+    event: text("event", { enum: ["given", "withdrawn"] }).notNull(),
+    /** As it was that day. The student's own record may change later. */
+    guardianName: text("guardian_name").notNull(),
+    relationship: text("relationship", {
+      enum: CONSENT_RELATIONSHIPS,
+    }).notNull(),
+    method: text("method", { enum: CONSENT_METHODS }).notNull(),
+    happenedOn: date("happened_on").notNull(),
+    /** Names a text in src/modules/people/consent-wording.ts. */
+    wordingVersion: text("wording_version").notNull(),
+    recordedByMembershipId: uuid("recorded_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("guardian_consents_sequence_key").on(
+      t.tenantId,
+      t.membershipId,
+      t.sequence,
+    ),
+    foreignKey({
+      name: "guardian_consents_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    foreignKey({
+      name: "guardian_consents_recorded_by_fk",
+      columns: [t.tenantId, t.recordedByMembershipId],
+      foreignColumns: [memberships.tenantId, memberships.id],
+    }),
+    check(
+      "guardian_consents_event_check",
+      sql`${t.event} in ('given', 'withdrawn')`,
     ),
     tenantIsolation(),
   ],

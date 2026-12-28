@@ -6,12 +6,19 @@ const ROLE_PERMISSIONS = {
     "home.director",
     "people.read",
     "people.create",
+    "people.edit",
+    "people.import",
     "people.invite",
     "people.reset_password",
     "people.change_access",
+    "activity.read",
+    "consents.read",
+    "consents.manage",
+    "batches.read",
+    "batches.manage",
   ],
-  teacher: ["home.teacher"],
-  student: ["home.student"],
+  teacher: ["home.teacher", "batches.read_assigned"],
+  student: ["home.student", "batches.read_enrolled"],
 } as const satisfies Record<Role, readonly string[]>;
 
 export type Permission = (typeof ROLE_PERMISSIONS)[Role][number];
@@ -27,10 +34,12 @@ export type Access = {
   permissions: ReadonlySet<Permission>;
   /** A Director who has not set up two-factor: signed in, but with no permissions at all. */
   needsTwoFactor: boolean;
+  /** True for anyone who has it on, also someone who is no longer a Director. */
+  hasTwoFactor: boolean;
 };
 
 export function buildAccess(
-  person: Omit<Access, "permissions" | "needsTwoFactor"> & {
+  person: Omit<Access, "permissions" | "needsTwoFactor" | "hasTwoFactor"> & {
     twoFactorEnabled: boolean;
   },
 ): Access {
@@ -39,6 +48,7 @@ export function buildAccess(
   return {
     ...rest,
     needsTwoFactor,
+    hasTwoFactor: twoFactorEnabled,
     permissions: new Set(
       needsTwoFactor ? [] : rest.roles.flatMap((r) => ROLE_PERMISSIONS[r]),
     ),

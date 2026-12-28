@@ -10,8 +10,9 @@ const GOOD = {
 
 describe("environment check", () => {
   it("accepts complete settings, with or without a proxy header", () => {
-    expect(parseEnv(GOOD)).toEqual(GOOD);
-    const withProxy = { ...GOOD, CLIENT_IP_HEADER: "x-real-ip" };
+    const complete = { ...GOOD, TIME_ZONE: "Asia/Kolkata" };
+    expect(parseEnv(GOOD)).toEqual(complete);
+    const withProxy = { ...complete, CLIENT_IP_HEADER: "x-real-ip" };
     expect(parseEnv(withProxy)).toEqual(withProxy);
   });
 
@@ -24,6 +25,7 @@ describe("environment check", () => {
     ["AUTH_SECRET", "hunter2"],
     ["APP_URL", "http://hunter2.example.com"],
     ["INSTITUTE_ID", "hunter2"],
+    ["TIME_ZONE", "hunter2"],
   ])("names %s but never prints its value: %s", (name, value) => {
     let message = "";
     try {

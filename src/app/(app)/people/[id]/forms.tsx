@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { ActionButton, ConfirmButton } from "@/components/ui/confirm-button";
 import { CopyText } from "@/components/ui/copy-text";
-import { Dialog } from "@/components/ui/dialog";
-import { TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import {
   changeAccessAction,
@@ -16,18 +15,15 @@ const FORM = "flex max-w-[32rem] flex-col items-start gap-16";
 
 export function InvitationForm({
   id,
-  needsEmail,
   again,
 }: {
   id: string;
-  needsEmail: boolean;
   /** They were invited before, so this replaces that link. */
   again: boolean;
 }) {
-  const [state, action, pending] = useActionState(
-    invitationAction.bind(null, id),
-    { errors: {} },
-  );
+  const [state, action, pending] = useActionState(() => invitationAction(id), {
+    errors: {},
+  });
   if (state.url)
     return (
       <div className={FORM}>
@@ -39,17 +35,7 @@ export function InvitationForm({
       </div>
     );
   return (
-    <form action={action} className={`${FORM} [&>div]:w-full`}>
-      {needsEmail && (
-        <TextField
-          label="Email"
-          hint="They need one to sign in."
-          name="email"
-          type="email"
-          autoComplete="off"
-          error={state.errors.email}
-        />
-      )}
+    <form action={action} className={FORM}>
       {again && <p>The link is shown only once. A new one cancels the old.</p>}
       <FormError>{state.errors.form}</FormError>
       <Button type="submit" wide pending={pending && "Making the link"}>
@@ -92,7 +78,7 @@ export function ResetForm({ id }: { id: string }) {
   );
 }
 
-export function AccessForm({
+export const AccessForm = ({
   id,
   name,
   removed,
@@ -100,49 +86,25 @@ export function AccessForm({
   id: string;
   name: string;
   removed: boolean;
-}) {
-  const [asking, setAsking] = useState(false);
-  const [errors, action, pending] = useActionState(async () => {
-    const result = await changeAccessAction(id, removed ? "restore" : "remove");
-    setAsking(false);
-    return result;
-  }, {});
-  const submit = (text: string, busy: string) => (
-    <form action={action}>
-      <Button
-        type="submit"
-        variant={removed ? "secondary" : "primary"}
-        pending={pending && busy}
-      >
-        {text}
-      </Button>
-    </form>
-  );
-  return (
+}) =>
+  removed ? (
     <div className={FORM}>
-      <FormError>{errors.form}</FormError>
-      {removed ? (
-        <>
-          <p>Their record is kept. They cannot sign in.</p>
-          {submit("Give access again", "Saving")}
-        </>
-      ) : (
-        <>
-          <Button variant="secondary" wide onClick={() => setAsking(true)}>
-            Remove access
-          </Button>
-          <Dialog
-            open={asking}
-            onClose={() => setAsking(false)}
-            title={`Remove access for ${name}?`}
-            closeLabel="Keep access"
-            actions={submit("Remove access", "Removing")}
-          >
-            They are signed out everywhere at once, and their open links stop
-            working. Their record is kept, and you can give access again later.
-          </Dialog>
-        </>
-      )}
+      <p>Their record is kept. They cannot sign in.</p>
+      <ActionButton
+        text="Give access again"
+        busy="Saving"
+        action={() => changeAccessAction(id, "restore")}
+      />
     </div>
+  ) : (
+    <ConfirmButton
+      text="Remove access"
+      busy="Removing"
+      title={`Remove access for ${name}?`}
+      keep="Keep access"
+      action={() => changeAccessAction(id, "remove")}
+    >
+      They are signed out everywhere at once, and their open links stop working.
+      Their record is kept, and you can give access again later.
+    </ConfirmButton>
   );
-}

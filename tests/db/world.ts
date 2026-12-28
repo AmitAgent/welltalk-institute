@@ -1,14 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
+import { eq } from "drizzle-orm";
+import { getDatabase } from "@/db";
 import { createDatabase } from "@/db/database";
 import {
   accessLinks,
   auditLogs,
+  batchEnrollments,
+  batches,
+  courses,
+  guardianConsents,
   membershipRoles,
   memberships,
+  studentProfiles,
+  teacherAssignments,
   tenants,
   users,
+  type Role,
 } from "@/db/schema";
+import { buildAccess, type Access } from "@/modules/access";
 import { requireSetting } from "../../scripts/lib/env";
 
 export const appUrl = () => requireSetting("TEST_DATABASE_URL");
@@ -25,15 +35,16 @@ export type Institute = {
   tenantId: string;
   userId: string;
   membershipId: string;
+  batchId: string;
 };
 
 /** One institute with a row in every tenant table. */
-export async function createInstitute(url = ownerUrl()): Promise<Institute> {
-  const [tenantId, userId, membershipId] = [
-    randomUUID(),
-    randomUUID(),
-    randomUUID(),
-  ];
+export async function createInstitute(
+  url = ownerUrl(),
+  tenantId: string = randomUUID(),
+): Promise<Institute> {
+  const [userId, membershipId] = [randomUUID(), randomUUID()];
+  let batchId = "";
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -59,6 +70,33 @@ export async function createInstitute(url = ownerUrl()): Promise<Institute> {
         expiresAt: new Date(),
         usedAt: new Date(),
       });
+      const [course] = await tx
+        .insert(courses)
+        .values({ tenantId, name: "Sample course" })
+        .returning();
+      const [batch] = await tx
+        .insert(batches)
+        .values({ tenantId, courseId: course!.id, name: "Sample batch" })
+        .returning();
+      batchId = batch!.id;
+      const place = { tenantId, batchId, membershipId, startsOn: "2026-01-01" };
+      await tx.insert(teacherAssignments).values(place);
+      await tx.insert(batchEnrollments).values(place);
+      await tx
+        .insert(studentProfiles)
+        .values({ tenantId, membershipId, phone: "0000000000" });
+      await tx.insert(guardianConsents).values({
+        tenantId,
+        membershipId,
+        sequence: 1,
+        event: "given",
+        guardianName: "Sample Parent",
+        relationship: "mother",
+        method: "in_person",
+        happenedOn: "2026-01-01",
+        wordingVersion: "placeholder-1",
+        recordedByMembershipId: membershipId,
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -69,5 +107,48 @@ export async function createInstitute(url = ownerUrl()): Promise<Institute> {
   } finally {
     await owner.close();
   }
-  return { tenantId, userId, membershipId };
+  return { tenantId, userId, membershipId, batchId };
 }
+
+/** Someone with a record in an institute that exists, and the access they would have when signed in. */
+export async function addMember(
+  tenantId: string,
+  roles: Role[],
+  name = "Sample Person",
+): Promise<Access> {
+  const membershipId = await getDatabase().withTenant(
+    tenantId,
+    async ({ tx }) => {
+      const [person] = await tx
+        .insert(memberships)
+        .values({ tenantId, name })
+        .returning();
+      await tx
+        .insert(membershipRoles)
+        .values(
+          roles.map((role) => ({ tenantId, membershipId: person!.id, role })),
+        );
+      return person!.id;
+    },
+  );
+  return buildAccess({
+    tenantId,
+    membershipId,
+    userId: randomUUID(),
+    name,
+    email: "sample@example.com",
+    roles,
+    twoFactorEnabled: true,
+  });
+}
+
+/** What the audit log says about one record, oldest first. */
+export const auditedActions = (tenantId: string, id: string) =>
+  getDatabase().withTenant(tenantId, async ({ tx }) => {
+    const rows = await tx
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.resourceId, id))
+      .orderBy(auditLogs.createdAt);
+    return rows.map((row) => row.action);
+  });

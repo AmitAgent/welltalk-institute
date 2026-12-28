@@ -3,11 +3,9 @@ import { getSessionCookie } from "better-auth/cookies";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
-import { and, eq, isNull } from "drizzle-orm";
 import { getDatabase, withoutValues } from "@/db";
 import {
   accounts,
-  memberships,
   sessions,
   twoFactors,
   users,
@@ -16,7 +14,7 @@ import {
 } from "@/db/schema";
 import { getEnv } from "@/lib/env";
 import { logError } from "@/lib/log";
-import { rolesOf } from "@/modules/access/roles";
+import { memberFor } from "@/modules/access/readiness";
 import { PASSWORD_MAX, PASSWORD_MIN } from "./password-rules";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -27,22 +25,6 @@ export const sessionDays = (roles: Role[]) =>
   roles.includes("director") ? 1 : LONGEST_SESSION_DAYS;
 
 const COOKIE_PREFIX = "welltalk";
-
-/** Null when the person has no access to this institute. */
-const activeRoles = (userId: string) =>
-  getDatabase().withTenant(getEnv().INSTITUTE_ID, async (scope) => {
-    const [person] = await scope.tx
-      .select({ id: memberships.id })
-      .from(memberships)
-      .where(
-        and(
-          eq(memberships.tenantId, scope.tenantId),
-          eq(memberships.userId, userId),
-          isNull(memberships.endedAt),
-        ),
-      );
-    return person ? rolesOf(scope, person.id) : null;
-  });
 
 /**
  * Better Auth handles passwords, sessions and two-factor. Its own HTTP routes are deliberately not mounted: they would
@@ -86,10 +68,13 @@ function createAuth() {
         create: {
           // Runs for every new session, whichever way the person signs in.
           before: async (session) => {
-            const roles = await activeRoles(session.userId);
-            if (!roles) return false;
+            const member = await getDatabase().withTenant(
+              getEnv().INSTITUTE_ID,
+              (scope) => memberFor(scope, session.userId),
+            );
+            if (!member.ok) return false;
             const expiresAt = new Date(
-              Date.now() + sessionDays(roles) * DAY_MS,
+              Date.now() + sessionDays(member.roles) * DAY_MS,
             );
             return {
               data: {

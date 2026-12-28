@@ -3,6 +3,7 @@ import { createResetLink } from "@/modules/people";
 import { totpFrom } from "../totp";
 import {
   addPerson,
+  ADULT,
   expect,
   fillSignIn,
   invite,
@@ -59,6 +60,9 @@ test("a new Director chooses a password, must set up two-factor, and signs in wi
   await page.waitForURL("**/director");
   await screen(page, "director-home");
 
+  // A Director has five pages, so on a phone the last ones are under "More".
+  const more = page.getByRole("button", { name: "More" });
+  if (await more.isVisible()) await more.click();
   await page
     .getByRole("link", { name: "Account" })
     .filter({ visible: true })
@@ -85,18 +89,22 @@ test("a Director adds a teacher and a student, and each lands in their own home"
   await signInAs(page, await addPerson(["director"], "Sample Director"));
   for (const [role, home, title] of [
     ["Teacher", "teacher", "You have no batches yet"],
-    ["Student", "student", "You have no feedback yet"],
+    ["Student", "student", "You are not in a batch yet"],
   ] as const) {
     const email = newEmail();
     await page.goto("/people/new");
     await page.getByRole("button", { name: "Add person" }).click();
     await page.getByLabel("Full name").fill(`Sample ${role}`);
+    await page.getByLabel("Email").fill(email);
     await page.getByRole("button", { name: "Add person" }).click();
     await expect(page.getByText("Choose at least one role.")).toBeVisible();
     await expect(page.getByLabel("Full name")).toHaveValue(`Sample ${role}`);
     if (role === "Teacher") await screen(page, "person-new");
-    await page.getByLabel("Email").fill(email);
     await page.getByLabel(role).check();
+    if (role === "Student") {
+      await page.getByLabel("Phone").fill(ADULT.phone);
+      await page.getByLabel("Date of birth").fill(ADULT.dateOfBirth);
+    }
     await page.getByRole("button", { name: "Add person" }).click();
     const link = page.getByRole("textbox", { name: /Invitation link/ });
     await expect(link).toBeVisible();
@@ -123,25 +131,6 @@ test("a Director adds a teacher and a student, and each lands in their own home"
     }
     await context.close();
   }
-});
-
-test("a person without an email has a record and no login", async ({
-  page,
-}) => {
-  await signInAs(page, await addPerson(["director"], "Sample Director"));
-  await page.goto("/people/new");
-  await page.getByLabel("Full name").fill("Sample Student");
-  await page.getByLabel("Student").check();
-  await page.getByRole("button", { name: "Add person" }).click();
-  await expect(page.getByText(/a record and no login/)).toBeVisible();
-  await page.getByRole("link", { name: "See their record" }).click();
-  await expect(page.getByText("No login")).toBeVisible();
-  await screen(page, "person-no-login");
-  await page.getByLabel("Email").fill(newEmail());
-  await page.getByRole("button", { name: "Make an invitation link" }).click();
-  await expect(
-    page.getByRole("textbox", { name: /Invitation link/ }),
-  ).toHaveValue(/\/invitation#/);
 });
 
 test("one person with several roles sees each home in one menu", async ({

@@ -12,8 +12,7 @@ import {
   users,
   type Role,
 } from "@/db/schema";
-import type { Access } from "@/modules/access";
-import { resolveAccess } from "@/modules/access/resolve";
+import { buildAccess, type Access } from "@/modules/access";
 import {
   changePassword,
   confirmTwoFactor,
@@ -38,49 +37,27 @@ import {
   restoreAccess,
 } from "@/modules/people";
 import { totpFrom } from "../totp";
+import {
+  accessWith,
+  ADULT,
+  cookieFor,
+  from,
+  joinAs,
+  newEmail,
+  NEW_PASSWORD,
+  PASSWORD,
+  sessionsOf,
+  tokenOf,
+} from "./logins";
 import { createInstitute, ownerUrl } from "./world";
 
 const tenantId = process.env.INSTITUTE_ID!;
-const PASSWORD = "a long sample password";
-const NEW_PASSWORD = "another sample password";
 let owner: AppDatabase;
 let director: Access;
 
-/** Each request comes from its own address, so the loose limit never meets the strict one by accident. */
-const from = (cookie = "", address: string = randomUUID()) =>
-  new Headers({ "x-client-ip": address, cookie });
-const tokenOf = (link: { url: string } | null) =>
-  new URL(link!.url).hash.slice(1);
 const hashOf = (token: string) =>
   createHash("sha256").update(token).digest("hex");
-const newEmail = () => `${randomUUID()}@example.com`;
-
-/** The library's own answer holds the cookies a browser would keep. */
-async function cookieFor(email: string, password = PASSWORD) {
-  const { headers } = await getAuth().api.signInEmail({
-    body: { email, password },
-    headers: from(),
-    returnHeaders: true,
-  });
-  return headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
-}
-const accessWith = (cookie: string) => resolveAccess(from(cookie));
-
-async function join(roles: Role[] = ["student"]) {
-  const email = newEmail();
-  const { id, link } = await createPerson(director, {
-    name: "Sample Person",
-    email,
-    roles,
-  });
-  expect(
-    await redeemLink("invitation", tokenOf(link), PASSWORD, from()),
-  ).toEqual({ ok: true, email });
-  return { id, email };
-}
+const join = (roles?: Role[]) => joinAs(director, roles);
 
 const audited = async (id: string) =>
   getDatabase().withTenant(tenantId, async ({ tx }) => {
@@ -132,27 +109,13 @@ beforeAll(async () => {
   director = {
     ...locked,
     needsTwoFactor: false,
-    permissions: new Set([
-      "home.director",
-      "people.read",
-      "people.create",
-      "people.invite",
-      "people.reset_password",
-      "people.change_access",
-    ]),
+    hasTwoFactor: true,
+    permissions: buildAccess({ ...locked, twoFactorEnabled: true }).permissions,
   };
 });
 afterAll(async () => {
   await Promise.all([owner?.close(), getDatabase().close()]);
 });
-
-const sessionsOf = async (userId: string) =>
-  (
-    await getDatabase()
-      .logins.select()
-      .from(sessions)
-      .where(eq(sessions.userId, userId))
-  ).length;
 
 describe("the first Director", () => {
   it("cannot be created twice", async () => {
@@ -196,6 +159,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const url = new URL(link!.url);
     expect(url.pathname + url.search).toBe("/invitation");
@@ -212,6 +176,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const results = await Promise.all(
       [PASSWORD, NEW_PASSWORD].map((password) =>
@@ -234,6 +199,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const { id } = await getDatabase().withTenant(tenantId, async ({ tx }) => {
       const [row] = await tx
@@ -254,6 +220,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: newEmail(),
       roles: ["student"],
+      ...ADULT,
     });
     const newer = await createInvitation(director, id);
     expect(await checkLink("invitation", tokenOf(link), from())).toEqual({
@@ -302,6 +269,7 @@ describe("invitations", () => {
       name: "Sample Person",
       email: login!.email,
       roles: ["student"],
+      ...ADULT,
     });
     expect(
       await redeemLink("invitation", tokenOf(link), PASSWORD, from()),
@@ -314,39 +282,19 @@ describe("invitations", () => {
 });
 
 describe("people", () => {
-  it("can have a record and no login without an email, and be invited later", async () => {
-    const { id, link } = await createPerson(director, {
-      name: "Sample Student",
-      email: "",
-      roles: ["student"],
-    });
-    expect(link).toBeNull();
-    expect(await readPerson(director, id)).toMatchObject({
-      email: null,
-      status: "no_login",
-    });
-    await expect(createInvitation(director, id)).rejects.toThrow(/email/);
-    await createInvitation(director, id, newEmail());
-    expect((await readPerson(director, id)).status).toBe("invited");
-    expect(await audited(id)).toEqual([
-      "person.created",
-      "person.changed",
-      "invitation.created",
-    ]);
-  });
-
-  it("have one email each, and a Director must have one", async () => {
+  it("have one email each, and must have one", async () => {
     const { email } = await join();
     await expect(
       createPerson(director, {
         name: "Copy",
         email: email.toUpperCase(),
         roles: ["student"],
+        ...ADULT,
       }),
-    ).rejects.toThrow(/already uses this email/);
+    ).rejects.toThrow(/already in use/);
     await expect(
-      createPerson(director, { name: "D", email: "", roles: ["director"] }),
-    ).rejects.toThrow(/needs an email/);
+      createPerson(director, { name: "D", email: "", roles: ["student"] }),
+    ).rejects.toThrow(/Enter an email/);
   });
 
   it("in another institute are not found", async () => {
@@ -374,7 +322,7 @@ describe("people", () => {
       expect(access.roles).toEqual([role]);
       await expect(readPerson(access, target.id)).rejects.toThrow("not_found");
       await expect(listPeople(access)).rejects.toThrow("forbidden");
-      const input = { name: "X", email: "", roles: ["student"] };
+      const input = { name: "X", email: newEmail(), roles: ["teacher"] };
       await expect(createPerson(access, input)).rejects.toThrow("forbidden");
       for (const work of [
         createInvitation,
@@ -723,22 +671,71 @@ describe("two-factor", () => {
     );
   });
 
-  it("gives new backup codes for the password, and the old ones stop working", async () => {
+  const signedInDirector = async () => {
     const { headers } = await getAuth().api.verifyTOTP({
       body: { code: totpFrom(directorUri) },
       headers: from(await pending()),
       returnHeaders: true,
     });
-    const signedIn = from(headers.getSetCookie().join("; "));
-    expect(
-      await renewBackupCodes(director, "wrong password", signedIn),
-    ).toEqual({ ok: false, why: "wrong" });
-    const renewed = await renewBackupCodes(director, PASSWORD, signedIn);
-    if (!renewed.ok) throw new Error(renewed.why);
+    return from(headers.getSetCookie().join("; "));
+  };
+
+  it("gives new backup codes for the password and a current code, and the old ones stop at once", async () => {
+    const request = await signedInDirector();
+    const renew = (password: string, code: string) =>
+      renewBackupCodes(director, { password, code }, request);
     const enter = async (code: string) =>
       signInWithCode({ code, backup: true }, from(await pending()));
-    expect(await enter(backupCodes[1]!)).toBe("wrong");
+    // Someone who has reached the second step with an old code in hand.
+    const waiting = from(await pending());
+
+    expect(await renew("wrong password", totpFrom(directorUri))).toEqual({
+      ok: false,
+      why: "wrong",
+    });
+    for (const code of ["000000", "", backupCodes[1]!])
+      expect(await renew(PASSWORD, code)).toEqual({ ok: false, why: "code" });
+    expect(await audited(director.membershipId)).not.toContain(
+      "two_factor.backup_codes_renewed",
+    );
+
+    const renewed = await renew(PASSWORD, totpFrom(directorUri));
+    if (!renewed.ok) throw new Error(renewed.why);
+    expect(renewed.backupCodes).toHaveLength(10);
+    expect(
+      await signInWithCode({ code: backupCodes[1]!, backup: true }, waiting),
+    ).toBe("wrong");
+    for (const old of backupCodes.slice(1, 3))
+      expect(await enter(old)).toBe("wrong");
     expect(await enter(renewed.backupCodes[0]!)).toBe("signed_in");
+    expect(await audited(director.membershipId)).toContain(
+      "two_factor.backup_codes_renewed",
+    );
+  });
+
+  it("limits wrong codes for new backup codes, even with the right password", async () => {
+    const request = await signedInDirector();
+    const renew = (code: string) =>
+      renewBackupCodes(director, { password: PASSWORD, code }, request);
+    for (let n = 0; n < LIMITS.confirm; n++)
+      expect(await renew("000000")).toEqual({ ok: false, why: "code" });
+    expect(await renew(totpFrom(directorUri))).toEqual({
+      ok: false,
+      why: "limited",
+    });
+  });
+
+  it("new backup codes are refused to someone without two-factor", async () => {
+    const { email } = await join(["teacher"]);
+    const cookie = await cookieFor(email);
+    const access = (await accessWith(cookie))!;
+    await expect(
+      renewBackupCodes(
+        access,
+        { password: PASSWORD, code: "000000" },
+        from(cookie),
+      ),
+    ).rejects.toThrow("forbidden");
   });
 
   it("locks after five wrong codes, even across new sign-ins", async () => {

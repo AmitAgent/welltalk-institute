@@ -1,0 +1,37 @@
+import { globSync, readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { ACTION_TEXT, fieldsText } from "@/app/(app)/activity/text";
+
+it("every action the code writes has words on the activity screen", () => {
+  const code = globSync("src/modules/**/*.ts")
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  const written = new Set(
+    [
+      ...code.matchAll(
+        /"((?:institute|person|invitation|password|password_reset|access|two_factor)\.[a-z_]+)"/g,
+      ),
+    ].map((match) => match[1]!),
+  );
+  expect(written.size).toBeGreaterThan(10);
+  // These are put together from two words, so they are listed here.
+  for (const action of ["created", "changed", "archived", "restored"])
+    for (const what of ["course", "batch"]) written.add(`${what}.${action}`);
+  for (const action of ["created", "changed", "ended"])
+    for (const what of ["teacher_assignment", "enrollment"])
+      written.add(`${what}.${action}`);
+  for (const action of [
+    "enrollment.moved",
+    "consent.given",
+    "consent.withdrawn",
+  ])
+    written.add(action);
+  expect(Object.keys(ACTION_TEXT).sort()).toEqual([...written].sort());
+});
+
+it("names changed fields in plain words, and only for a change", () => {
+  expect(
+    fieldsText("person.changed", ["guardian_phone", "date_of_birth"]),
+  ).toBe("parent's phone, date of birth");
+  expect(fieldsText("person.created", ["name"])).toBeNull();
+});

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { renewCodesAction } from "@/app/two-factor/actions";
 import { BackupCodes } from "@/app/two-factor/backup-codes";
 import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { PasswordField } from "@/components/ui/password-field";
 import { changePasswordAction } from "./actions";
@@ -54,11 +55,21 @@ export function BackupCodesForm() {
     );
   return (
     <form action={action} className={FORM}>
-      <p>Two-factor is on. New codes replace all your old ones.</p>
+      <p>
+        Two-factor is on. New codes replace all your old ones, which stop
+        working at once.
+      </p>
       <PasswordField
         label="Your password"
         name="password"
         autoComplete="current-password"
+      />
+      <TextField
+        label="6-digit code"
+        hint="The code your authenticator app shows now."
+        name="code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
       />
       <FormError>{state.error}</FormError>
       <Button

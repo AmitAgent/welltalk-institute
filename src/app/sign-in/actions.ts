@@ -22,6 +22,8 @@ export async function signInAction(
     limited: TOO_MANY,
     access_ended:
       "Your access to WellTalk has ended. If this is a mistake, ask your institute.",
+    not_ready:
+      "You cannot sign in yet. Your institute must first record your date of birth or a parent's consent. Please ask them.",
   }[result];
   return { email, error };
 }

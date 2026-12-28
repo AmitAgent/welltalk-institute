@@ -29,6 +29,48 @@
       "when": 1798473248428,
       "tag": "0003_identity_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798478055140,
+      "tag": "0004_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798478055691,
+      "tag": "0005_batches_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798478544836,
+      "tag": "0006_student_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798478545368,
+      "tag": "0007_student_profiles_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798478641340,
+      "tag": "0008_guardian_consents",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798478641877,
+      "tag": "0009_guardian_consents_access",
+      "breakpoints": true
     }
   ]
 }

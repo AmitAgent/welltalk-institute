@@ -1,19 +1,19 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useActionState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CopyText } from "@/components/ui/copy-text";
-import { TextField } from "@/components/ui/field";
+import { FormError } from "@/components/ui/form-error";
 import { createPersonAction, type NewPersonState } from "../actions";
-import { ROLE_TEXT } from "../text";
+import { PersonFields } from "../person-fields";
+import { NO_VALUES } from "../person-values";
 
 const START: NewPersonState = {
   errors: {},
-  values: { name: "", email: "", roles: [] },
+  values: NO_VALUES,
 };
 
-export function NewPersonForm() {
-  const rolesError = useId();
+export function NewPersonForm({ today }: { today: string }) {
   const [{ errors, values, created }, action, pending] = useActionState(
     createPersonAction,
     START,
@@ -29,7 +29,11 @@ export function NewPersonForm() {
             button="Copy link"
           />
         ) : (
-          <p>They have a record and no login, because there is no email.</p>
+          <p>
+            {created.needs === "consent"
+              ? "They are under 18, so a parent's consent must be recorded before you can invite them. Open their record to do that."
+              : "There is no date of birth, so they cannot be invited yet. Add it in their record."}
+          </p>
         )}
         <ButtonLink variant="secondary" href={`/people/${created.id}`}>
           See their record
@@ -38,47 +42,13 @@ export function NewPersonForm() {
     );
   return (
     <form action={action} className="flex max-w-[32rem] flex-col gap-24">
-      <TextField
-        label="Full name"
-        name="name"
-        autoComplete="off"
-        defaultValue={values.name}
-        error={errors.name}
+      <PersonFields
+        values={values}
+        errors={errors}
+        emailHint="They sign in with it."
+        today={today}
       />
-      <TextField
-        label="Email"
-        optional
-        hint="They sign in with it. Without one, they get a record and no login."
-        name="email"
-        type="email"
-        autoComplete="off"
-        defaultValue={values.email}
-        error={errors.email}
-      />
-      <fieldset
-        aria-describedby={errors.roles && rolesError}
-        className="flex flex-col"
-      >
-        <legend className="font-semibold">Roles</legend>
-        <p className="text-ink-muted">One person can have several.</p>
-        {Object.entries(ROLE_TEXT).map(([role, label]) => (
-          <label key={role} className="flex min-h-tap items-center gap-12">
-            <input
-              type="checkbox"
-              name="roles"
-              value={role}
-              defaultChecked={values.roles.includes(role)}
-              className="size-24 accent-brand"
-            />
-            {label}
-          </label>
-        ))}
-        {errors.roles && (
-          <p id={rolesError} className="text-error">
-            {errors.roles}
-          </p>
-        )}
-      </fieldset>
+      <FormError>{errors.form}</FormError>
       <div>
         <Button type="submit" wide pending={pending && "Adding"}>
           Add person

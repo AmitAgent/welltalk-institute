@@ -11,6 +11,12 @@ Nothing here is signed yet. Phase 2 Part E completes this list with consent, age
   4. Set `CLIENT_IP_HEADER` to the header's name and start the app again.
   5. Prove it: from one connection, open a broken invitation link more than 150 times in 15 minutes until it says "Too many tries". A phone on mobile data must still be able to sign in.
 
+## Students under 18
+
+- [ ] **Legal advice on a parent's consent is received** (decision D3): how it is verified, who may give it, and the wording.
+- [ ] **The real wording replaces the placeholder.** Add it as a new version in `src/modules/people/consent-wording.ts` and make it current. Never change a version that was used.
+- [ ] No consent recorded with the wording `placeholder-1` is relied on. Each of those parents is asked again: withdraw the old record, then record the new consent.
+
 | Signed by | Date |
 | --- | --- |
 | | |

@@ -4,8 +4,7 @@
 
 | ID | Question | Blocks | Answer | Confirmed by, date |
 | --- | --- | --- | --- | --- |
-| D2 | Do all students have email, or do we need phone sign-in? Phone needs a paid message provider. | Phase 2 | | |
-| D3 | Are any students under 18? If yes, how is a parent's consent collected? Needs legal advice (India's DPDP rules, main duties from May 2027). | Phase 2 go-live, Phase 4 | | |
+| D3 | Some students are under 18 (confirmed by the product owner, 28 December 2026). Still open: how must a parent's consent be verified, and what must the wording say? Needs legal advice (India's DPDP rules, main duties from May 2027). Until then the app records consent with placeholder wording. | Phase 2 go-live, Phase 4 | | |
 | D4 | Do students see marks, or only written feedback? Do group members see group feedback, their own, or both? | Phase 2 Part D | | |
 | D5 | Which recordings may be kept, and for how long? | Phase 4 | | |
 | D6 | Approved course, batch, duration, fee and location details | Phase 5 | | |
@@ -32,7 +31,7 @@
 | One person can hold several roles | Phase 1 plan approved 28 December 2026 |
 | Audit entries hold ids and names of changed fields, never values | The log cannot collect personal data. Phase 1 Part A, 28 December 2026 |
 | Sharing parts with Institute OS is reviewed after the pilot. Until then WellTalk shows no "Powered by Institute OS" label | Decided by the product owner, 28 December 2026 |
-| Email and password sign-in for now. A student without email can have a record and no login. D2 stays open | Requested by the product owner, 28 December 2026. Phone sign-in would be one plugin and one form |
+| D2: students have both an email and a phone. Sign-in is by email and password; the phone is for contact only | Decided by the product owner, 28 December 2026. It replaces "a student without email can have a record and no login" from Part C |
 | Two-factor is required for a Director. Without it they are signed in but may do nothing. Only a script on the server can remove it | Requested by the product owner, 28 December 2026 |
 | A Director cannot make a reset link for another Director | One Director must not be able to take over another's login. Requested by the product owner, 28 December 2026 |
 | One running server serves one institute, named in `INSTITUTE_ID`. It is never read from the request | Nothing the browser sends can choose the institute. Several institutes on one server would need a new decision. Phase 1 Part C, 28 December 2026 |
@@ -43,8 +42,18 @@
 | The last Director who can sign in can never be removed. An invited Director who has not accepted does not count | Decided by the product owner, 28 December 2026 |
 | Pictures in this repository never show QR codes, two-factor keys, backup codes, links or passwords, not even test values | The repository is public. Decided by the product owner, 28 December 2026 |
 | Colours come from the WellTalk logo | Requested by the product owner, 28 December 2026 |
+| A student under 18, or with no date of birth, cannot be invited, use a link or sign in until the age and any needed consent are recorded. Withdrawing consent ends their sessions | Decided by the product owner, 28 December 2026 |
+| Consent records are only ever added, never changed. A withdrawal is a new record | Decided by the product owner, 28 December 2026 |
+| Teachers see the names of students in their own current batches, and no contact details, dates of birth, parent details or consent | Decided by the product owner, 28 December 2026. Leaving out email and phone as well is our choice: nothing a teacher does yet needs them |
+| A Director's email can be changed only by that Director once they have a login, and nobody can take away their own Director role | One Director must not be able to take over another's login. Phase 1 Part D, 28 December 2026 |
+| There is no `teacher_profiles` table, although PHASES.md lists it | A teacher has nothing to store beyond name, email, roles and batches. It is added when a real field needs it. Phase 1 Part D, 28 December 2026 |
 
 ## Assumed: easy to change
+
+- Dates and ages follow the time in India. `TIME_ZONE` changes it.
+- Ways to receive consent in the list: signed form, in person, phone call, written message. Relationships: mother, father, legal guardian. Legal advice may change both.
+- A parent's name and phone are kept only while the student is under 18. The consent record keeps the parent's name.
+- Importing students adds records only. The Director makes each invitation link afterwards.
 
 - English interface first, built so Hindi can be added.
 - A student can be in several batches, and a batch can have several teachers.

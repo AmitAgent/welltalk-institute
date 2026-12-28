@@ -4,14 +4,13 @@ import logo from "./logo.png";
 import type { MenuItem } from "./menu";
 import { BottomBar, SideMenu } from "./navigation";
 
+/** Made from docs/design/welltalk-logo.png at three times the shown width, for sharp screens. */
 export const Logo = () => (
   <Image
     src={logo}
     alt="WellTalk, Institute of English Language"
     width={150}
     priority
-    // The file has a white background; this lets the page colour through.
-    className="mix-blend-multiply"
   />
 );
 
