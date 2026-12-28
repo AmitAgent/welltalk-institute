@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review the AI draft</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#B80C0C}a:hover{color:#8F0A0A}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFBFA; color: #1F1A1A; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.45; display: flex; flex-direction: column">
+<header style="background: #E00B0B; color: #FFFFFF; padding: 20px 20px 18px; display: flex; flex-direction: column; gap: 6px">
+<span>Student 9, debate</span>
+<h1 style="margin: 0; font-family: 'Anek Latin', sans-serif; font-weight: 600; font-size: 30px; line-height: 1.1">Check before sending</h1>
+</header>
+<div style="flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 20px">
+<section style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Your note, kept as written</h2>
+<div><span style="background: #FFE4E0; padding: 2px 3px; line-height: 1.7">Content good, grammar mistakes, expression needs improvement, confidence good.</span></div>
+</section>
+<section style="border: 1.5px dashed #5F5858; border-radius: 14px; background: #FFFFFF; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><strong style="font-weight: 600">AI draft</strong><span style="font-size: 14px; color: #5F5858">Student cannot see this yet</span></div>
+<div><div style="font-size: 14px; color: #5F5858">Did well</div>Your content was good, and you spoke with confidence.</div>
+<div><div style="font-size: 14px; color: #5F5858">Work on</div>There were some grammar mistakes. Your expression can also improve.</div>
+<div><div style="font-size: 14px; color: #5F5858">Next step</div>Say your main argument again in three short sentences, checking the grammar in each.</div>
+<div style="display: flex; gap: 10px"><button style="flex: 1; min-height: 44px; border: 1.5px solid #E00B0B; border-radius: 10px; background: #FFFFFF; color: #E00B0B; font-weight: 600">Edit</button><button style="flex: 1; min-height: 44px; border: 1.5px solid #8C8080; border-radius: 10px; background: #FFFFFF; color: #1F1A1A; font-weight: 600">Write my own</button></div>
+</section>
+<div style="color: #5F5858; font-size: 15px">Only points from your note are used. The next step is a suggestion.</div>
+</div>
+<div style="padding: 14px 20px 22px; border-top: 1px solid #EADFDD; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px">
+<button style="min-height: 54px; border: 0; border-radius: 12px; background: #E00B0B; color: #FFFFFF; font-weight: 600; font-size: 17px">Approve and share</button>
+<button style="min-height: 44px; border: 0; background: #FFFFFF; color: #1F1A1A; font-weight: 600">Reject draft</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teacher dashboard</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#B80C0C}a:hover{color:#8F0A0A}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; background: #FFFBFA; color: #1F1A1A; font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-wrap: wrap">
+<nav aria-label="Main" style="flex: 1 1 216px; max-width: 100%; box-sizing: border-box; background: #FFFFFF; color: #1F1A1A; border-right: 1px solid #EADFDD; padding: 28px 16px; display: flex; flex-direction: column; gap: 28px">
+<div style="padding: 0 8px"><img src="logo-small.png" alt="WellTalk, Institute of English Language" style="width: 150px; height: auto; display: block"></div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="#today" aria-current="page" style="color: #FFFFFF; background: #E00B0B; text-decoration: none; font-weight: 600; padding: 10px 12px; border-radius: 8px">Today</a>
+<a href="#activities" style="color: #1F1A1A; text-decoration: none; padding: 10px 12px; border-radius: 8px">Activities</a>
+<a href="#batches" style="color: #1F1A1A; text-decoration: none; padding: 10px 12px; border-radius: 8px">My batches</a>
+<a href="#history" style="color: #1F1A1A; text-decoration: none; padding: 10px 12px; border-radius: 8px">Feedback history</a>
+</div>
+<div style="margin-top: auto; padding: 0 12px; font-size: 14px; color: #5F5858">Sample data for design review</div>
+</nav>
+<main id="today" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px clamp(20px, 4vw, 56px); display: flex; flex-direction: column; gap: 36px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="color: #5F5858">Monday, 28 December</div>
+<h1 style="margin: 0; font-family: 'Anek Latin', sans-serif; font-weight: 600; font-size: 40px; line-height: 1.1">6 students still need feedback</h1>
+</div>
+<button style="min-height: 48px; padding: 0 20px; border: 1.5px solid #E00B0B; border-radius: 10px; background: #FFFFFF; color: #E00B0B; font-weight: 600">New activity</button>
+</header>
+<section aria-label="Continue" style="background: #FFFFFF; border: 1px solid #EADFDD; border-radius: 16px; padding: 28px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center">
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="color: #5F5858">Sample batch A, group activity</div>
+<h2 style="margin: 0; font-family: 'Anek Latin', sans-serif; font-weight: 600; font-size: 28px; line-height: 1.15">Debate: Should phones be allowed in class?</h2>
+<div>8 of 14 students have a note. Next is Student 9.</div>
+<div role="img" aria-label="8 of 14 students done" style="display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin-top: 8px">
+<sc-for list="{{ ticks }}" as="t" hint-placeholder-count="14"><span style="height: 10px; border-radius: 3px; background: {{ t.c }}"></span></sc-for>
+</div>
+</div>
+<button style="min-height: 56px; padding: 0 28px; border: 0; border-radius: 12px; background: #E00B0B; color: #FFFFFF; font-weight: 600; font-size: 18px">Continue notes</button>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 40px">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: 'Anek Latin', sans-serif; font-weight: 600; font-size: 22px">Drafts to approve</h2>
+<a href="#all">See all 3</a>
+</div>
+<div style="border: 1.5px dashed #8C8080; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF">
+<div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Student 3</strong><span style="color: #5F5858; font-size: 14px">AI draft, not sent</span></div>
+<div>Your note: <span style="background: #FFE4E0; padding: 1px 3px">content good, grammar mistakes, confidence good</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #E00B0B; color: #FFFFFF; font-weight: 600">Review</button></div>
+</div>
+<div style="border: 1.5px dashed #8C8080; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF">
+<div style="display: flex; justify-content: space-between; gap: 12px"><strong style="font-weight: 600">Student 7</strong><span style="color: #5F5858; font-size: 14px">AI draft, not sent</span></div>
+<div>Your note: <span style="background: #FFE4E0; padding: 1px 3px">strong opening, rushed the end</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #E00B0B; color: #FFFFFF; font-weight: 600">Review</button></div>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Anek Latin', sans-serif; font-weight: 600; font-size: 22px">Next in class</h2>
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; gap: 20px; padding: 16px 0; border-top: 1px solid #EADFDD"><div style="width: 76px; flex: none; color: #5F5858">Today</div><div><strong style="font-weight: 600">Impromptu speaking</strong><br>Sample batch B, individual</div></div>
+<div style="display: flex; gap: 20px; padding: 16px 0; border-top: 1px solid #EADFDD"><div style="width: 76px; flex: none; color: #5F5858">Tuesday</div><div><strong style="font-weight: 600">Role-play: at the bank</strong><br>Sample batch A, 4 groups</div></div>
+<div style="display: flex; gap: 20px; padding: 16px 0; border-top: 1px solid #EADFDD; border-bottom: 1px solid #EADFDD"><div style="width: 76px; flex: none; color: #5F5858">Thursday</div><div><strong style="font-weight: 600">Storytelling</strong><br>Sample batch B, individual</div></div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ticks: Array.from({ length: 14 }, (_, i) => ({ c: i < 8 ? '#3B3F8F' : '#EADFDD' })) };
+}
+}
+</script>
+</body>
+</html>
