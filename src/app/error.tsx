@@ -1,13 +1,13 @@
 "use client";
 
+import { PlainPage } from "@/components/shell/plain-page";
+import { Button } from "@/components/ui/button";
+
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
-    <main>
-      <h1>Something went wrong</h1>
+    <PlainPage title="Something went wrong">
       <p>Your last action may not have been saved. Please try again.</p>
-      <button type="button" onClick={reset}>
-        Try again
-      </button>
-    </main>
+      <Button onClick={reset}>Try again</Button>
+    </PlainPage>
   );
 }

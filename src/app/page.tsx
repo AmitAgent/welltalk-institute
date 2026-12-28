@@ -1,8 +1,9 @@
+import { PlainPage } from "@/components/shell/plain-page";
+
 export default function HomePage() {
   return (
-    <main>
-      <h1>WellTalk</h1>
+    <PlainPage title="WellTalk">
       <p>The foundation is running. Sign-in is not built yet.</p>
-    </main>
+    </PlainPage>
   );
 }
