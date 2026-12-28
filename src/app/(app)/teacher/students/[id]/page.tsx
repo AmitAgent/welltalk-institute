@@ -14,10 +14,10 @@ export default async function StudentHistoryPage({
   params,
 }: PageProps<"/teacher/students/[id]">) {
   const access = await requireAccess();
-  const { name, entries } = await readStudentHistory(
-    access,
-    (await params).id,
-  ).catch(hideRefusal);
+  const studentId = (await params).id;
+  const { name, entries } = await readStudentHistory(access, studentId).catch(
+    hideRefusal,
+  );
   return (
     <>
       <PageHeader
@@ -26,6 +26,11 @@ export default async function StudentHistoryPage({
         after={`${count(entries.length, "activity", "activities")} in your batches`}
       />
       <PageBody>
+        <p>
+          <TextLink href={`/teacher/students/${studentId}/growth`}>
+            Growth: quizzes, practice and next steps
+          </TextLink>
+        </p>
         {entries.length === 0 && (
           <EmptyState title="Nothing yet">
             Notes and feedback appear here after the first activity.

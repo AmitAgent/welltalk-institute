@@ -11,6 +11,7 @@ import {
   pgPolicy,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -895,7 +896,10 @@ export const aiUsage = pgTable(
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    evaluationId: uuid("evaluation_id").notNull(),
+    /** What it was for. Exactly one of these is set. */
+    evaluationId: uuid("evaluation_id"),
+    resourceId: uuid("resource_id"),
+    practiceAttemptId: uuid("practice_attempt_id"),
     requestedByMembershipId: uuid("requested_by_membership_id").notNull(),
     model: text("model").notNull(),
     promptVersion: text("prompt_version").notNull(),
@@ -917,6 +921,20 @@ export const aiUsage = pgTable(
       columns: [t.tenantId, t.evaluationId],
       foreignColumns: [evaluations.tenantId, evaluations.id],
     }),
+    foreignKey({
+      name: "ai_usage_resource_fk",
+      columns: [t.tenantId, t.resourceId],
+      foreignColumns: [learningResources.tenantId, learningResources.id],
+    }),
+    foreignKey({
+      name: "ai_usage_practice_attempt_fk",
+      columns: [t.tenantId, t.practiceAttemptId],
+      foreignColumns: [practiceAttempts.tenantId, practiceAttempts.id],
+    }),
+    check(
+      "ai_usage_purpose_check",
+      sql`num_nonnulls(${t.evaluationId}, ${t.resourceId}, ${t.practiceAttemptId}) = 1`,
+    ),
     authorFk("ai_usage_requested_by_fk", t, t.requestedByMembershipId),
     index("ai_usage_month_idx").on(t.tenantId, t.createdAt),
     check(
@@ -960,6 +978,758 @@ export const feedbackAiDetails = pgTable(
       columns: [t.tenantId, t.usageId],
       foreignColumns: [aiUsage.tenantId, aiUsage.id],
     }),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * Lesson material for one batch. Every teacher of the batch shares it. Students see only the published version.
+ */
+export const learningResources = pgTable(
+  "learning_resources",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    title: text("title").notNull(),
+    /** In the teacher's own words, such as "Beginners". */
+    level: text("level"),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("learning_resources_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "learning_resources_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("learning_resources_created_by_fk", t, t.createdByMembershipId),
+    index("learning_resources_batch_idx").on(t.tenantId, t.batchId),
+    tenantIsolation(),
+  ],
+);
+
+/** What the material is made from: the teacher's description or the text of a PDF. Never changed, only added to. */
+export const resourceSources = pgTable(
+  "resource_sources",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    kind: text("kind", { enum: ["description", "pdf"] }).notNull(),
+    /** One text for each page. A description is one page. */
+    pages: jsonb("pages").$type<string[]>().notNull(),
+    fileName: text("file_name"),
+    /** Where the file store keeps it. Never shown to anyone. */
+    fileKey: text("file_key"),
+    fileSize: integer("file_size"),
+    addedByMembershipId: uuid("added_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("resource_sources_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("resource_sources_resource_key").on(t.tenantId, t.id, t.resourceId),
+    foreignKey({
+      name: "resource_sources_resource_fk",
+      columns: [t.tenantId, t.resourceId],
+      foreignColumns: [learningResources.tenantId, learningResources.id],
+    }),
+    authorFk("resource_sources_added_by_fk", t, t.addedByMembershipId),
+    index("resource_sources_resource_idx").on(t.tenantId, t.resourceId),
+    check(
+      "resource_sources_kind_check",
+      sql`(${t.kind} = 'pdf' and ${t.fileName} is not null and ${t.fileKey} is not null and ${t.fileSize} is not null)
+        or (${t.kind} = 'description' and ${t.fileName} is null and ${t.fileKey} is null and ${t.fileSize} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const SECTION_KINDS = [
+  "notes",
+  "vocabulary",
+  "grammar",
+  "speaking",
+  "role_play",
+  "debate",
+  "interview",
+  "storytelling",
+  "real_life",
+] as const;
+export type SectionKind = (typeof SECTION_KINDS)[number];
+export type ResourceItem = {
+  id: string;
+  text: string;
+  /** A meaning, an example or a hint. */
+  more: string;
+  by: "teacher" | "ai";
+  /** Where it comes from. Always set for an item that AI wrote. */
+  place: { sourceId: string; page: number; quote: string } | null;
+};
+export type ResourceSection = {
+  key: string;
+  kind: SectionKind;
+  title: string;
+  /** Goes up with every change, so two teachers do not overwrite each other. */
+  rev: number;
+  items: ResourceItem[];
+  /** What AI wrote without a true source. For teachers only. */
+  removed: { text: string; why: string }[];
+  ai: { model: string; promptVersion: string } | null;
+};
+
+/** A draft may change. Once approved, its words are fixed; the migration adds the trigger. */
+export const resourceVersions = pgTable(
+  "resource_versions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    version: integer("version").notNull(),
+    status: text("status", { enum: ["draft", "approved", "discarded"] })
+      .notNull()
+      .default("draft"),
+    sections: jsonb("sections").$type<ResourceSection[]>().notNull(),
+    writtenByMembershipId: uuid("written_by_membership_id").notNull(),
+    decidedByMembershipId: uuid("decided_by_membership_id"),
+    decidedAt: moment("decided_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("resource_versions_version_key").on(
+      t.tenantId,
+      t.resourceId,
+      t.version,
+    ),
+    // `resource_publications` points at this with the word "approved", so nothing else can be published.
+    unique("resource_versions_status_key").on(
+      t.tenantId,
+      t.id,
+      t.resourceId,
+      t.status,
+    ),
+    uniqueIndex("resource_versions_one_draft_key")
+      .on(t.tenantId, t.resourceId)
+      .where(sql`${t.status} = 'draft'`),
+    foreignKey({
+      name: "resource_versions_resource_fk",
+      columns: [t.tenantId, t.resourceId],
+      foreignColumns: [learningResources.tenantId, learningResources.id],
+    }),
+    authorFk("resource_versions_written_by_fk", t, t.writtenByMembershipId),
+    authorFk("resource_versions_decided_by_fk", t, t.decidedByMembershipId),
+    check(
+      "resource_versions_status_check",
+      sql`${t.status} in ('draft', 'approved', 'discarded')`,
+    ),
+    check(
+      "resource_versions_decided_check",
+      sql`(${t.status} = 'draft') = (${t.decidedAt} is null) and (${t.decidedAt} is null) = (${t.decidedByMembershipId} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** What students of the batch can read. One at a time for each resource; ended ones stay as history. */
+export const resourcePublications = pgTable(
+  "resource_publications",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    versionId: uuid("version_id").notNull(),
+    /** Always "approved". It is part of the link to the version, so the database refuses a draft. */
+    versionStatus: text("version_status", { enum: ["approved"] })
+      .notNull()
+      .default("approved"),
+    /** The PDF students may open too, when the teacher chose it. */
+    fileSourceId: uuid("file_source_id"),
+    publishedByMembershipId: uuid("published_by_membership_id").notNull(),
+    publishedAt: moment("published_at").notNull().defaultNow(),
+    endedAt: moment("ended_at"),
+  },
+  (t) => [
+    foreignKey({
+      name: "resource_publications_version_fk",
+      columns: [t.tenantId, t.versionId, t.resourceId, t.versionStatus],
+      foreignColumns: [
+        resourceVersions.tenantId,
+        resourceVersions.id,
+        resourceVersions.resourceId,
+        resourceVersions.status,
+      ],
+    }),
+    foreignKey({
+      name: "resource_publications_file_fk",
+      columns: [t.tenantId, t.fileSourceId, t.resourceId],
+      foreignColumns: [
+        resourceSources.tenantId,
+        resourceSources.id,
+        resourceSources.resourceId,
+      ],
+    }),
+    authorFk("resource_publications_by_fk", t, t.publishedByMembershipId),
+    uniqueIndex("resource_publications_one_key")
+      .on(t.tenantId, t.resourceId)
+      .where(sql`${t.endedAt} is null`),
+    check(
+      "resource_publications_status_check",
+      sql`${t.versionStatus} = 'approved'`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** A choice is marked by the server. "Open" ones are read by a teacher. */
+export const CHOICE_KINDS = ["mcq", "true_false", "vocabulary"] as const;
+export const OPEN_KINDS = ["short_answer", "correction", "scenario"] as const;
+export const QUESTION_KINDS = [...CHOICE_KINDS, ...OPEN_KINDS] as const;
+export type QuestionKind = (typeof QUESTION_KINDS)[number];
+export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** The question bank of a course. Quizzes copy from it, so a change here never changes a quiz that was made. */
+export const questions = pgTable(
+  "questions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    courseId: uuid("course_id").notNull(),
+    kind: text("kind", { enum: QUESTION_KINDS }).notNull(),
+    /** What it checks, in the teacher's words, such as "Polite requests". */
+    topic: text("topic").notNull(),
+    difficulty: text("difficulty", { enum: DIFFICULTIES }).notNull(),
+    prompt: text("prompt").notNull(),
+    /** Null for an open question. */
+    choices: jsonb("choices").$type<string[]>(),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("questions_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "questions_course_fk",
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [courses.tenantId, courses.id],
+    }),
+    authorFk("questions_created_by_fk", t, t.createdByMembershipId),
+    index("questions_course_idx").on(t.tenantId, t.courseId, t.topic),
+    check(
+      "questions_kind_check",
+      sql`(${t.kind} in ('mcq', 'true_false', 'vocabulary') and ${t.choices} is not null)
+        or (${t.kind} in ('short_answer', 'correction', 'scenario') and ${t.choices} is null)`,
+    ),
+    check(
+      "questions_difficulty_check",
+      sql`${t.difficulty} in ('easy', 'medium', 'hard')`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export type AnswerKey = {
+  /** The place of the right choice, from 0. Null for an open question. */
+  correct: number | null;
+  /** An example of a good answer, for an open question. */
+  example: string;
+  /** Shown to students after the quiz has closed. */
+  explanation: string;
+};
+
+/** Apart from the questions, so nothing that reads a question can take its answer along by accident. */
+export const questionKeys = pgTable(
+  "question_keys",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    key: jsonb("key").$type<AnswerKey>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.questionId] }),
+    foreignKey({
+      name: "question_keys_question_fk",
+      columns: [t.tenantId, t.questionId],
+      foreignColumns: [questions.tenantId, questions.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+/** So many questions of this topic, difficulty and way of answering in every set. */
+export type QuizPart = {
+  topic: string;
+  difficulty: Difficulty;
+  open: boolean;
+  count: number;
+};
+
+export const quizzes = pgTable(
+  "quizzes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    title: text("title").notNull(),
+    minutes: smallint("minutes").notNull(),
+    opensAt: moment("opens_at").notNull(),
+    closesAt: moment("closes_at").notNull(),
+    parts: jsonb("parts").$type<QuizPart[]>().notNull(),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    /** From here on students can see it, and its questions are fixed. */
+    publishedAt: moment("published_at"),
+    archivedAt: moment("archived_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("quizzes_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "quizzes_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("quizzes_created_by_fk", t, t.createdByMembershipId),
+    index("quizzes_batch_idx").on(t.tenantId, t.batchId),
+    check("quizzes_minutes_check", sql`${t.minutes} between 1 and 180`),
+    check("quizzes_times_check", sql`${t.closesAt} > ${t.opensAt}`),
+    tenantIsolation(),
+  ],
+);
+
+export type QuizQuestion = {
+  id: string;
+  kind: QuestionKind;
+  topic: string;
+  difficulty: Difficulty;
+  prompt: string;
+  choices: string[] | null;
+};
+
+/** One set of questions, copied from the bank. The migration adds the trigger that fixes it at publishing. */
+export const quizVariants = pgTable(
+  "quiz_variants",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    quizId: uuid("quiz_id").notNull(),
+    /** "A", "B", "C". */
+    label: text("label").notNull(),
+    questions: jsonb("questions").$type<QuizQuestion[]>().notNull(),
+  },
+  (t) => [
+    unique("quiz_variants_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("quiz_variants_quiz_key").on(t.tenantId, t.id, t.quizId),
+    unique("quiz_variants_label_key").on(t.tenantId, t.quizId, t.label),
+    foreignKey({
+      name: "quiz_variants_quiz_fk",
+      columns: [t.tenantId, t.quizId],
+      foreignColumns: [quizzes.tenantId, quizzes.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+/** The answers to one set, by question id. Student pages may read it only after the quiz has closed. */
+export const quizKeys = pgTable(
+  "quiz_keys",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    variantId: uuid("variant_id").notNull(),
+    keys: jsonb("keys").$type<Record<string, AnswerKey>>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.variantId] }),
+    foreignKey({
+      name: "quiz_keys_variant_fk",
+      columns: [t.tenantId, t.variantId],
+      foreignColumns: [quizVariants.tenantId, quizVariants.id],
+    }).onDelete("cascade"),
+    tenantIsolation(),
+  ],
+);
+
+/** One try by one student. The set they had is part of it. */
+export const quizAttempts = pgTable(
+  "quiz_attempts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    quizId: uuid("quiz_id").notNull(),
+    variantId: uuid("variant_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    number: smallint("number").notNull(),
+    /** Null when a teacher allowed another try and the student has not begun. */
+    startedAt: moment("started_at"),
+    /** After this moment nothing is accepted. */
+    dueAt: moment("due_at"),
+    submittedAt: moment("submitted_at"),
+    /** Every try after the first needs a teacher and a reason. */
+    allowedByMembershipId: uuid("allowed_by_membership_id"),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("quiz_attempts_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("quiz_attempts_number_key").on(
+      t.tenantId,
+      t.quizId,
+      t.membershipId,
+      t.number,
+    ),
+    foreignKey({
+      name: "quiz_attempts_variant_fk",
+      columns: [t.tenantId, t.variantId, t.quizId],
+      foreignColumns: [
+        quizVariants.tenantId,
+        quizVariants.id,
+        quizVariants.quizId,
+      ],
+    }),
+    authorFk("quiz_attempts_student_fk", t, t.membershipId),
+    authorFk("quiz_attempts_allowed_by_fk", t, t.allowedByMembershipId),
+    index("quiz_attempts_student_idx").on(t.tenantId, t.membershipId),
+    check(
+      "quiz_attempts_reason_check",
+      sql`(${t.number} = 1) = (${t.allowedByMembershipId} is null) and (${t.allowedByMembershipId} is null) = (${t.reason} is null)`,
+    ),
+    check(
+      "quiz_attempts_times_check",
+      sql`(${t.startedAt} is null) = (${t.dueAt} is null) and (${t.submittedAt} is null or ${t.startedAt} is not null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const quizAnswers = pgTable(
+  "quiz_answers",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    attemptId: uuid("attempt_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    /** One of the two is set. */
+    choice: smallint("choice"),
+    text: text("text"),
+    savedAt: moment("saved_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.attemptId, t.questionId] }),
+    foreignKey({
+      name: "quiz_answers_attempt_fk",
+      columns: [t.tenantId, t.attemptId],
+      foreignColumns: [quizAttempts.tenantId, quizAttempts.id],
+    }),
+    check(
+      "quiz_answers_one_check",
+      sql`num_nonnulls(${t.choice}, ${t.text}) = 1`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const RESULTS = ["right", "partly", "wrong"] as const;
+export type Result = (typeof RESULTS)[number];
+
+/** What a teacher decided about an open answer. Append-only: a correction is a new version with a reason. */
+export const quizMarks = pgTable(
+  "quiz_marks",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    attemptId: uuid("attempt_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    version: integer("version").notNull(),
+    result: text("result", { enum: RESULTS }).notNull(),
+    /** For the student. */
+    comment: text("comment").notNull().default(""),
+    /** For teachers. Needed from the second version on. */
+    reason: text("reason"),
+    markedByMembershipId: uuid("marked_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({
+      columns: [t.tenantId, t.attemptId, t.questionId, t.version],
+    }),
+    foreignKey({
+      name: "quiz_marks_answer_fk",
+      columns: [t.tenantId, t.attemptId, t.questionId],
+      foreignColumns: [
+        quizAnswers.tenantId,
+        quizAnswers.attemptId,
+        quizAnswers.questionId,
+      ],
+    }),
+    authorFk("quiz_marks_marked_by_fk", t, t.markedByMembershipId),
+    check(
+      "quiz_marks_result_check",
+      sql`${t.result} in ('right', 'partly', 'wrong')`,
+    ),
+    check(
+      "quiz_marks_reason_check",
+      sql`(${t.version} = 1) = (${t.reason} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** A question a teacher asked one student in class. Not a quiz, not a mark, and only for teachers. */
+export const oralQuestions = pgTable(
+  "oral_questions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    askedOn: date("asked_on").notNull(),
+    topic: text("topic").notNull(),
+    question: text("question").notNull().default(""),
+    result: text("result", { enum: RESULTS }).notNull(),
+    askedByMembershipId: uuid("asked_by_membership_id").notNull(),
+    /** Entered by mistake. It stays, struck out, with the reason. */
+    withdrawnAt: moment("withdrawn_at"),
+    withdrawnReason: text("withdrawn_reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "oral_questions_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("oral_questions_student_fk", t, t.membershipId),
+    authorFk("oral_questions_asked_by_fk", t, t.askedByMembershipId),
+    index("oral_questions_batch_idx").on(t.tenantId, t.batchId, t.askedOn),
+    check(
+      "oral_questions_result_check",
+      sql`${t.result} in ('right', 'partly', 'wrong')`,
+    ),
+    check(
+      "oral_questions_withdrawn_check",
+      sql`(${t.withdrawnAt} is null) = (${t.withdrawnReason} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** "speaking": a prompt with a countdown, answered in writing. The others are checked against the teacher's answers. */
+export const PRACTICE_KINDS = [
+  "sentence",
+  "grammar",
+  "vocabulary",
+  "speaking",
+] as const;
+export type PracticeKind = (typeof PRACTICE_KINDS)[number];
+
+export type PracticeItem = {
+  id: string;
+  prompt: string;
+  /** Only for vocabulary. */
+  choices: string[] | null;
+  /** The answers the teacher has checked. Empty for a speaking prompt. */
+  accepted: string[];
+  /** A good answer written by the teacher, for a speaking prompt. */
+  example: string;
+  explanation: string;
+};
+
+/** A short practice of one kind. It belongs to a course, and its teachers share it. */
+export const practiceTasks = pgTable(
+  "practice_tasks",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    courseId: uuid("course_id").notNull(),
+    kind: text("kind", { enum: PRACTICE_KINDS }).notNull(),
+    title: text("title").notNull(),
+    /** The same words as in quizzes, so that a next step can be found. */
+    topic: text("topic").notNull(),
+    /** The countdown for each speaking prompt. Null for the other kinds. */
+    seconds: smallint("seconds"),
+    items: jsonb("items").$type<PracticeItem[]>().notNull(),
+    /** Goes up with every change, so nobody is checked against words they did not see. */
+    rev: integer("rev").notNull().default(1),
+    /** From here on every student of the course may choose it. */
+    openedAt: moment("opened_at"),
+    archivedAt: moment("archived_at"),
+    createdByMembershipId: uuid("created_by_membership_id").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("practice_tasks_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "practice_tasks_course_fk",
+      columns: [t.tenantId, t.courseId],
+      foreignColumns: [courses.tenantId, courses.id],
+    }),
+    authorFk("practice_tasks_created_by_fk", t, t.createdByMembershipId),
+    index("practice_tasks_course_idx").on(t.tenantId, t.courseId),
+    check(
+      "practice_tasks_kind_check",
+      sql`${t.kind} in ('sentence', 'grammar', 'vocabulary', 'speaking')`,
+    ),
+    check(
+      "practice_tasks_seconds_check",
+      sql`(${t.kind} = 'speaking') = (${t.seconds} is not null) and (${t.seconds} is null or ${t.seconds} between 15 and 600)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** Given to a whole batch, or to one student of it. */
+export const practiceAssignments = pgTable(
+  "practice_assignments",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    /** Null for the whole batch. */
+    membershipId: uuid("membership_id"),
+    dueOn: date("due_on"),
+    /** For the student. */
+    note: text("note").notNull().default(""),
+    assignedByMembershipId: uuid("assigned_by_membership_id").notNull(),
+    endedAt: moment("ended_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("practice_assignments_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "practice_assignments_task_fk",
+      columns: [t.tenantId, t.taskId],
+      foreignColumns: [practiceTasks.tenantId, practiceTasks.id],
+    }),
+    foreignKey({
+      name: "practice_assignments_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("practice_assignments_student_fk", t, t.membershipId),
+    authorFk("practice_assignments_by_fk", t, t.assignedByMembershipId),
+    uniqueIndex("practice_assignments_one_key")
+      .on(
+        t.tenantId,
+        t.taskId,
+        t.batchId,
+        sql`coalesce(${t.membershipId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      )
+      .where(sql`${t.endedAt} is null`),
+    tenantIsolation(),
+  ],
+);
+
+/** What a student handed in, with the task as they saw it. Append-only: a retry is a new attempt. */
+export const practiceAttempts = pgTable(
+  "practice_attempts",
+  {
+    /** Made by the browser, so handing in twice on a bad connection is one attempt. */
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    items: jsonb("items").$type<PracticeItem[]>().notNull(),
+    /** By item id. */
+    answers: jsonb("answers").$type<Record<string, string>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("practice_attempts_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "practice_attempts_task_fk",
+      columns: [t.tenantId, t.taskId],
+      foreignColumns: [practiceTasks.tenantId, practiceTasks.id],
+    }),
+    authorFk("practice_attempts_student_fk", t, t.membershipId),
+    index("practice_attempts_student_idx").on(
+      t.tenantId,
+      t.membershipId,
+      t.createdAt,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+export const PRACTICE_AI_ABOUT = [
+  "relevance",
+  "structure",
+  "grammar",
+  "vocabulary",
+] as const;
+export type PracticeAiPoint = {
+  about: (typeof PRACTICE_AI_ABOUT)[number];
+  text: string;
+  /** The student's own words that it is about. */
+  quote: string;
+};
+
+/** Written by AI about one attempt. In its own table: it is never a teacher's feedback, a mark or a result. */
+export const practiceAiFeedback = pgTable(
+  "practice_ai_feedback",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    attemptId: uuid("attempt_id").notNull(),
+    usageId: uuid("usage_id").notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    points: jsonb("points").$type<PracticeAiPoint[]>().notNull(),
+    tryNext: text("try_next").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.attemptId] }),
+    foreignKey({
+      name: "practice_ai_feedback_attempt_fk",
+      columns: [t.tenantId, t.attemptId],
+      foreignColumns: [practiceAttempts.tenantId, practiceAttempts.id],
+    }),
+    foreignKey({
+      name: "practice_ai_feedback_usage_fk",
+      columns: [t.tenantId, t.usageId],
+      foreignColumns: [aiUsage.tenantId, aiUsage.id],
+    }),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * What a teacher did with a suggested next step. The suggestions themselves are worked out from the records each time,
+ * so only this is stored. Append-only: the newest row for a key counts.
+ */
+export const growthStepChanges = pgTable(
+  "growth_step_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    /** The student. */
+    membershipId: uuid("membership_id").notNull(),
+    /** What the suggestion rests on, such as "quiz:<id>:<topic>". */
+    key: text("key").notNull(),
+    change: text("change", {
+      enum: ["changed", "removed", "restored"],
+    }).notNull(),
+    /** The teacher's words, when it was changed. */
+    text: text("text"),
+    changedByMembershipId: uuid("changed_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    authorFk("growth_step_changes_student_fk", t, t.membershipId),
+    authorFk("growth_step_changes_by_fk", t, t.changedByMembershipId),
+    index("growth_step_changes_student_idx").on(
+      t.tenantId,
+      t.membershipId,
+      t.createdAt,
+    ),
+    check(
+      "growth_step_changes_change_check",
+      sql`${t.change} in ('changed', 'removed', 'restored') and (${t.change} = 'changed') = (${t.text} is not null)`,
+    ),
     tenantIsolation(),
   ],
 );

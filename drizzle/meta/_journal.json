@@ -120,6 +120,69 @@
       "when": 1798482440565,
       "tag": "0016_show_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798485801103,
+      "tag": "0017_learning_resources",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798485801655,
+      "tag": "0018_learning_resources_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798486561574,
+      "tag": "0019_ai_material",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798486942195,
+      "tag": "0020_quizzes",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798486945955,
+      "tag": "0021_quizzes_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798487976174,
+      "tag": "0022_practice",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798487978995,
+      "tag": "0023_practice_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798488812565,
+      "tag": "0024_growth_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798488817961,
+      "tag": "0025_growth_steps_access",
+      "breakpoints": true
     }
   ]
 }

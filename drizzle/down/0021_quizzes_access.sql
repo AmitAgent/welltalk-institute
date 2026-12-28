@@ -1,0 +1,22 @@
+DROP TRIGGER quiz_marks_append_only ON "quiz_marks";
+DROP TRIGGER quiz_answers_submitted ON "quiz_answers";
+DROP FUNCTION quiz_answers_keep_late();
+DROP TRIGGER quizzes_published ON "quizzes";
+DROP FUNCTION quizzes_keep_published();
+DROP TRIGGER quiz_keys_published ON "quiz_keys";
+DROP TRIGGER quiz_variants_published ON "quiz_variants";
+DROP FUNCTION quiz_variants_keep_published();
+REVOKE ALL ("withdrawn_at", "withdrawn_reason") ON "oral_questions" FROM welltalk_app;
+REVOKE ALL ("choice", "text", "saved_at") ON "quiz_answers" FROM welltalk_app;
+REVOKE ALL ("started_at", "due_at", "submitted_at") ON "quiz_attempts" FROM welltalk_app;
+REVOKE ALL ON "questions", "question_keys", "quizzes", "quiz_variants", "quiz_keys", "quiz_attempts", "quiz_answers",
+  "quiz_marks", "oral_questions" FROM welltalk_app;
+ALTER TABLE "questions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "question_keys" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "quizzes" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "quiz_variants" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "quiz_keys" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "quiz_attempts" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "quiz_answers" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "quiz_marks" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "oral_questions" NO FORCE ROW LEVEL SECURITY;

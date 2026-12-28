@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isQuoteOf, jsonIn, LINK } from "./answer";
 import type { TextRequest } from "./provider";
 import type { Redacted } from "./redact";
 
@@ -58,31 +59,6 @@ export const WHY = {
   placeholder: "It names something that is not in your note.",
 };
 
-const plain = (words: string) =>
-  words
-    .normalize("NFC")
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/\s+/g, " ")
-    .toLowerCase()
-    .trim();
-const isLetter = (character: string | undefined) =>
-  !!character && /[\p{L}\p{M}\p{N}]/u.test(character);
-
-/** Whole words only: "art" is not in "start". */
-export function isQuoteOf(quote: string, note: string) {
-  const [part, whole] = [plain(quote), plain(note)];
-  if (!/\p{L}/u.test(part)) return false;
-  for (let at = whole.indexOf(part); at >= 0; at = whole.indexOf(part, at + 1))
-    if (
-      !(isLetter(whole[at - 1]) && isLetter(part[0])) &&
-      !(isLetter(whole[at + part.length]) && isLetter(part.at(-1)))
-    )
-      return true;
-  return false;
-}
-
-const LINK = /https?:|www\.|\b[a-z0-9-]+\.(?:com|in|org|net|io)\b/i;
 const numbersIn = (words: string): string[] =>
   words.replace(/\[[^\]]*\]/g, "").match(/\p{Nd}+/gu) ?? [];
 
@@ -91,13 +67,7 @@ const numbersIn = (words: string): string[] =>
  * that really come from the note, with the private words put back.
  */
 export function readDraft(answer: string, note: Redacted): Draft | null {
-  let json: unknown;
-  try {
-    json = JSON.parse(answer.replace(/^\s*```(?:json)?|```\s*$/g, ""));
-  } catch {
-    return null;
-  }
-  const parsed = draftSchema.safeParse(json);
+  const parsed = draftSchema.safeParse(jsonIn(answer));
   if (!parsed.success) return null;
   const points: Point[] = [];
   const removed: Removed[] = [];

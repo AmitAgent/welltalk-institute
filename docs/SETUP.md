@@ -74,7 +74,7 @@ AI is off until `AI_TEXT_PROVIDER` is set in `.env`. Everything works without it
 
 - Colours, sizes and spacing live in `src/styles/tokens.css`, and nowhere else. A test compares them with `docs/DESIGN.md` and fails on a raw colour in any other file.
 - Components are in `src/components/ui`, the app shell in `src/components/shell`.
-- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the browser tests for activities, notes, feedback and the whole workflow, and saves the real screens in `docs/screenshots/phase-2`.
+- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the browser tests for material, quizzes, practice, growth and the whole story, and saves the real screens in `docs/screenshots/phase-3`.
 - This repository is public. Both commands cover everything marked `data-secret`, and stop if they see a link, key, code or typed password that is not marked. Mark any new one in its component.
 
 ## Database

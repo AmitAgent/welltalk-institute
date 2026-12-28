@@ -14,6 +14,14 @@ import { createActivity, setActivityStatus } from "@/modules/activities";
 import { readNotes, saveNote } from "@/modules/evaluations/notes";
 import { addPlaces, createBatch, createCourse } from "@/modules/batches";
 import { createPerson } from "@/modules/people";
+import {
+  approveVersion,
+  createResource,
+  publish,
+  readResource,
+  saveSection,
+  stateOf,
+} from "@/modules/resources";
 import { takePicture } from "../../scripts/lib/picture";
 import { totpFrom } from "../totp";
 import { SETTINGS } from "./settings";
@@ -174,6 +182,32 @@ export async function addNote(
   return result.saved.evaluationId!;
 }
 
+/** Published for the batch: one section with these items. Returns the id. */
+export async function addMaterial(
+  teacher: { id: string; name: string },
+  batchId: string,
+  title: string,
+  items: { text: string; more: string }[],
+) {
+  const access = accessOf(teacher, "teacher");
+  const id = await createResource(access, batchId, {
+    title,
+    level: "",
+    description: "",
+  });
+  await saveSection(access, id, {
+    key: null,
+    rev: 0,
+    kind: "vocabulary",
+    title: "Words",
+    items,
+  });
+  const { versions } = await readResource(access, id);
+  await approveVersion(access, id, stateOf(versions[0]!.sections));
+  await publish(access, id, { withFile: false });
+  return id;
+}
+
 export type Login = {
   id: string;
   name: string;
@@ -251,7 +285,7 @@ export async function checkScreen(page: Page) {
   ).toEqual([]);
   const small = await page
     .locator(
-      "button:visible, a:visible, label:has(input[type=checkbox]):visible, input:not([type=checkbox]):visible",
+      "button:visible, a:visible, label:has(input[type=checkbox], input[type=radio]):visible, input:not([type=checkbox], label input[type=radio]):visible",
     )
     .evaluateAll((elements) =>
       elements

@@ -13,6 +13,7 @@ describe("environment check", () => {
     const complete = {
       ...GOOD,
       TIME_ZONE: "Asia/Kolkata",
+      FILES_FOLDER: ".files",
       AI_TEXT_PROVIDER: "off",
       AI_UNDER_18: "blocked",
     };

@@ -258,7 +258,10 @@ test("a note that could not be sent for 7 days is deleted from the device, and t
   await page.context().setOffline(true);
   await page.getByLabel(/What did you notice/).fill("Only here");
   await expect(page.getByText(/No connection/)).toBeVisible();
-  await page.evaluate(() => {
+  await page.goto("about:blank").catch(() => {});
+  // Made older as the next page opens. Earlier, the page that is closing could still save the note with today's date.
+  await page.addInitScript(() => {
+    if (window.location.protocol === "about:") return;
     for (const key of Object.keys(localStorage))
       if (key.startsWith("welltalk-note:")) {
         const note = JSON.parse(localStorage.getItem(key)!);
@@ -266,7 +269,6 @@ test("a note that could not be sent for 7 days is deleted from the device, and t
         localStorage.setItem(key, JSON.stringify(note));
       }
   });
-  await page.goto("about:blank").catch(() => {});
   await page.context().setOffline(false);
   await page.goto("/teacher");
   await expect(page.getByText("1 note deleted from this device")).toBeVisible();

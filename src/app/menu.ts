@@ -29,10 +29,24 @@ export function menuFor(access: Access): MenuItem[] {
     );
   // After the teacher's home.
   if (can(access, "activities.manage"))
-    items.splice(items.findIndex((item) => item.href === "/teacher") + 1, 0, {
-      href: "/activities",
-      label: "Activities",
-    });
+    items.splice(
+      items.findIndex((item) => item.href === "/teacher") + 1,
+      0,
+      { href: "/activities", label: "Activities" },
+      { href: "/resources", label: "Material" },
+      { href: "/quizzes", label: "Quizzes" },
+      { href: "/practice", label: "Practice" },
+    );
+  // After the student's home.
+  const mine = (label: string) =>
+    homes.length === 1 ? label : `My ${label.toLowerCase()}`;
+  if (can(access, "resources.read_published"))
+    items.push(
+      { href: "/learn", label: mine("Material") },
+      { href: "/my-quizzes", label: mine("Quizzes") },
+      { href: "/my-practice", label: mine("Practice") },
+      { href: "/growth", label: "My growth" },
+    );
   if (can(access, "activity.read"))
     items.push({ href: "/activity", label: "Activity log" });
   return [...items, { href: "/account", label: "Account" }];

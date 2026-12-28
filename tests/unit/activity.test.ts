@@ -9,7 +9,7 @@ it("every action the code writes has words on the activity screen", () => {
   const written = new Set(
     [
       ...code.matchAll(
-        /"((?:institute|person|invitation|password|password_reset|access|two_factor)\.[a-z_]+)"/g,
+        /"((?:institute|person|invitation|password|password_reset|access|two_factor|oral_question)\.[a-z_]+)"/g,
       ),
     ].map((match) => match[1]!),
   );
@@ -30,6 +30,45 @@ it("every action the code writes has words on the activity screen", () => {
     "deleted",
   ])
     written.add(`activity.${action}`);
+  for (const action of [
+    "created",
+    "changed",
+    "source_added",
+    "drafted",
+    "ai_drafted",
+    "approved",
+    "discarded",
+    "published",
+    "unpublished",
+    "archived",
+    "restored",
+  ])
+    written.add(`resource.${action}`);
+  for (const action of ["created", "changed", "archived", "restored"])
+    written.add(`question.${action}`);
+  for (const action of [
+    "created",
+    "published",
+    "changed",
+    "closed",
+    "archived",
+    "attempt_allowed",
+    "marked",
+  ])
+    written.add(`quiz.${action}`);
+  for (const action of [
+    "created",
+    "changed",
+    "opened",
+    "closed",
+    "archived",
+    "restored",
+    "assigned",
+    "unassigned",
+  ])
+    written.add(`practice.${action}`);
+  for (const action of ["changed", "removed", "restored"])
+    written.add(`growth_step.${action}`);
   for (const action of [
     "enrollment.moved",
     "consent.given",

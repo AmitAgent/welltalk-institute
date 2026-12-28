@@ -35,6 +35,8 @@ const settings = z.object({
       }
     })
     .default("Asia/Kolkata"),
+  /** Uploaded files are kept in this folder, outside anything the web server shows. */
+  FILES_FOLDER: z.string().min(1).default(".files"),
   /** Who writes the feedback drafts. "mock" is for tests and trying things out on this machine only. */
   AI_TEXT_PROVIDER: z.enum(["off", "openai_compatible", "mock"]).default("off"),
   /** For example https://provider.example/v1. "/chat/completions" is added. */

@@ -142,7 +142,13 @@ test("one person with several roles sees each home in one menu", async ({
   );
   expect(new URL(page.url()).pathname).toBe("/teacher");
   const menu = page.getByRole("navigation", { name: "Main" });
-  await menu.getByRole("link", { name: /Student/ }).click();
+  const student = menu.getByRole("link", { name: /Student/ });
+  // A phone's bar holds four places. The others are one tap further.
+  if (page.viewportSize()!.width === 390) {
+    await expect(student).toBeHidden();
+    await menu.getByRole("button", { name: "More" }).click();
+    await page.getByRole("link", { name: /Student/ }).click();
+  } else await student.click();
   await page.waitForURL("**/student");
   await screen(page, "several-roles");
 });

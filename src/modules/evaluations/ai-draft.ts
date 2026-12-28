@@ -1,9 +1,8 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
 import {
   activityParticipants,
-  aiUsage,
   batchEnrollments,
   batches,
   courses,
@@ -12,11 +11,7 @@ import {
   memberships,
   teacherAssignments,
 } from "@/db/schema";
-import { dayIn } from "@/lib/dates";
-import { getEnv } from "@/lib/env";
 import { wordsIn } from "@/lib/hidden-words";
-import { InputError } from "@/lib/input-error";
-import { logError } from "@/lib/log";
 import { AccessError, requirePermission, type Access } from "@/modules/access";
 import { allAdults } from "@/modules/access/readiness";
 import {
@@ -24,56 +19,20 @@ import {
   lockOpenActivity,
   requireOwnActivity,
 } from "@/modules/activities/records";
+import { ask, hasBudget, refuse, reserve } from "@/modules/ai/budget";
 import {
   PROMPT_VERSION,
   readDraft,
   requestFor,
-  type Draft,
 } from "@/modules/ai/feedback-draft";
-import { ProviderError, type TextAnswer } from "@/modules/ai/provider";
 import { redact, type Private } from "@/modules/ai/redact";
-import {
-  aiSettings,
-  costOf,
-  worstCost,
-  type AiSettings,
-} from "@/modules/ai/settings";
+import { aiSettings, type AiSettings } from "@/modules/ai/settings";
 import { activityOf, decide, loadFeedback, recordFeedback } from "./feedback";
 import { loadNoteVersions } from "./notes";
 
 const BY_HAND = "Your note is safe. Write the feedback by hand, or try again.";
-const PROBLEMS = {
-  timeout: `The AI took too long. ${BY_HAND}`,
-  unavailable: `The AI cannot be reached right now. ${BY_HAND}`,
-  refused: `The AI service refused the request. ${BY_HAND} If it happens again, tell the person who looks after WellTalk.`,
-  cut_off: `The AI's answer was cut off. ${BY_HAND}`,
-  unreadable: `The AI's answer could not be used. ${BY_HAND}`,
-};
 export const OVER_BUDGET =
   "This month's AI budget is used up. Write the feedback by hand.";
-
-/** Turns a refusal into what the teacher reads. */
-const refuse = (message: string): never => {
-  throw new InputError("ai", message);
-};
-
-/** Starts on the first of the month at the institute. */
-const monthStart = () => {
-  const { TIME_ZONE: zone } = getEnv();
-  return sql`(${`${dayIn(zone).slice(0, 7)}-01`}::timestamp at time zone ${zone})`;
-};
-
-async function spentThisMonth({ tenantId, tx }: TenantScope) {
-  const [row] = await tx
-    .select({
-      total: sql<string>`coalesce(sum(coalesce(${aiUsage.cost}, ${aiUsage.reservedCost})), 0)`,
-    })
-    .from(aiUsage)
-    .where(
-      and(eq(aiUsage.tenantId, tenantId), gte(aiUsage.createdAt, monthStart())),
-    );
-  return Number(row!.total);
-}
 
 /** Every name that could be in a note about this activity: all students the batch ever had, and all its teachers. */
 async function loadPrivate(
@@ -193,9 +152,7 @@ export async function aiState(
     const row = await activityOf(scope, evaluationId);
     await requireOwnActivity(scope, access, row.activityId);
     if (!(await mayUseAi(scope, row, settings))) return "not_available";
-    return (await spentThisMonth(scope)) < settings.monthlyBudget
-      ? "ready"
-      : "over_budget";
+    return (await hasBudget(scope, settings)) ? "ready" : "over_budget";
   });
 }
 
@@ -238,18 +195,14 @@ const confirmedSchema = z.object({
 });
 export type Confirmed = z.infer<typeof confirmedSchema>;
 
-/** Someone pressed twice. After this long the first request has certainly ended. */
-const RUNNING_MS = 60_000;
-
 /** The note to work from, with its worst-case cost already taken from the month's budget. */
-async function reserve(
+async function take(
   scope: TenantScope,
   access: Access,
   evaluationId: string,
   settings: AiSettings,
   confirmed: Confirmed,
 ) {
-  const { tenantId, tx } = scope;
   const { row, note, safe } = await prepare(
     scope,
     access,
@@ -263,57 +216,17 @@ async function reserve(
   if (wordsIn(safe.text).length === 0)
     refuse("Every word is hidden, so there is nothing to work from.");
   const request = requestFor(safe.text, row.groupId ? "group" : "student");
-  const reservedCost = worstCost(settings, request);
-  // One at a time for the institute, so two requests cannot both take the last of the budget.
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${`ai-budget:${tenantId}`}, 0))`,
+  const usageId = await reserve(
+    scope,
+    access,
+    settings,
+    request,
+    { evaluationId },
+    PROMPT_VERSION,
+    OVER_BUDGET,
   );
-  const running = await tx.$count(
-    aiUsage,
-    and(
-      eq(aiUsage.tenantId, tenantId),
-      eq(aiUsage.evaluationId, evaluationId),
-      eq(aiUsage.status, "reserved"),
-      gte(aiUsage.createdAt, new Date(Date.now() - RUNNING_MS)),
-    ),
-  );
-  if (running > 0) refuse("A draft is already being written. Wait a moment.");
-  if ((await spentThisMonth(scope)) + reservedCost > settings.monthlyBudget)
-    refuse(OVER_BUDGET);
-  const [usage] = await tx
-    .insert(aiUsage)
-    .values({
-      tenantId,
-      evaluationId,
-      requestedByMembershipId: access.membershipId,
-      model: settings.provider.model,
-      promptVersion: PROMPT_VERSION,
-      reservedCost,
-    })
-    .returning({ id: aiUsage.id });
   const seen = (await loadFeedback(scope, [evaluationId])).at(-1)?.version ?? 0;
-  return { usageId: usage!.id, note, safe, request, seen };
-}
-
-/** The real cost. Without the provider's own numbers the reserved cost stays. */
-async function settle(
-  { tenantId, tx }: TenantScope,
-  settings: AiSettings,
-  usageId: string,
-  status: "done" | "failed",
-  usage: TextAnswer["usage"],
-  free = false,
-) {
-  await tx
-    .update(aiUsage)
-    .set({
-      status,
-      cost: free ? 0 : usage ? costOf(settings, usage) : null,
-      inputTokens: usage?.inputTokens ?? null,
-      outputTokens: usage?.outputTokens ?? null,
-      finishedAt: new Date(),
-    })
-    .where(and(eq(aiUsage.tenantId, tenantId), eq(aiUsage.id, usageId)));
+  return { usageId, note, safe, request, seen };
 }
 
 /**
@@ -332,36 +245,17 @@ export async function draftWithAi(
   const database = getDatabase();
   const { usageId, note, safe, request, seen } = await database.withTenant(
     access.tenantId,
-    (scope) => reserve(scope, access, evaluationId, settings, confirmed),
+    (scope) => take(scope, access, evaluationId, settings, confirmed),
   );
 
-  let answer: TextAnswer;
-  let draft: Draft | null;
-  try {
-    answer = await settings.provider.complete(request);
-    draft = readDraft(answer.text, safe);
-  } catch (error) {
-    const known = error instanceof ProviderError ? error : null;
-    await database.withTenant(access.tenantId, (scope) =>
-      settle(
-        scope,
-        settings,
-        usageId,
-        "failed",
-        known?.usage ?? null,
-        known?.free,
-      ),
-    );
-    if (!known) throw error;
-    logError("ai.failed", known, { tenantId: access.tenantId });
-    return refuse(PROBLEMS[known.kind]);
-  }
-
-  // By itself, so the cost is written down even when the draft cannot be saved.
-  await database.withTenant(access.tenantId, (scope) =>
-    settle(scope, settings, usageId, draft ? "done" : "failed", answer.usage),
+  const draft = await ask(
+    access,
+    settings,
+    usageId,
+    request,
+    (answer) => readDraft(answer, safe),
+    BY_HAND,
   );
-  if (!draft) return refuse(PROBLEMS.unreadable);
   const { points, removed, ...words } = draft;
   if (points.length === 0)
     return refuse(

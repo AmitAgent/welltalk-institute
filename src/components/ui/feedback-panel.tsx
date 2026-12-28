@@ -27,6 +27,7 @@ export function FeedbackPanel({
   didWell,
   workOn,
   nextStep,
+  children,
   actions,
 }: {
   source: FeedbackSource;
@@ -42,6 +43,7 @@ export function FeedbackPanel({
   nextStep?: string;
   /** Set when a newer version replaced one the student may have read. */
   correctedOn?: string;
+  children?: ReactNode;
   actions?: ReactNode;
 }) {
   const parts = [
@@ -66,16 +68,19 @@ export function FeedbackPanel({
         {date && <span className="flex-none text-ink-muted">{date}</span>}
       </div>
       {about && <p className="font-semibold">{about}</p>}
-      <dl className="flex flex-col gap-12">
-        {parts.map(([label, text]) => (
-          <div key={label}>
-            <dt className="text-14 text-ink-muted">{label}</dt>
-            <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {text}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {parts.length > 0 && (
+        <dl className="flex flex-col gap-12">
+          {parts.map(([label, text]) => (
+            <div key={label}>
+              <dt className="text-14 text-ink-muted">{label}</dt>
+              <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {text}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {children}
       {source.kind === "teacher" && (
         <p className="text-14 font-semibold text-indigo">
           Approved by {source.approvedBy}.

@@ -18,6 +18,10 @@
 - Can a teacher change feedback after the student has read it? Until answered: yes, as a new version with a reason.
 - Real course and batch names. Until answered: only marked sample data.
 - Monthly limit for hosting and AI, and which provider. Until answered: AI is off.
+- When is a topic explained again? Until answered: when fewer than 7 of 10 answers were right.
+- May students see the record of questions they were asked in class? Until answered: no, teachers only.
+- May students themselves send their written practice to an AI? Until answered: only adults, only when AI is switched on, after seeing the text, 5 times a day.
+- Do all teachers of a course share one question bank and one list of practice? Until answered: yes.
 
 ## Open: to ask WellTalk
 
@@ -100,6 +104,35 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | Backups are locked with a public key. The key that opens them never touches the server | Someone who takes over the server cannot read old backups. A lost key means lost backups, so it needs two safe places. 29 December 2026 |
 | A deployed database is never rolled back by a migration's undo file. The way back is the last backup, in a new database | An undo file can delete records. 29 December 2026 |
 | Every page is made for one request, and scripts run only with that request's nonce | A strict security header needs it. 29 December 2026 |
+
+| Uploaded files sit behind one small interface (`src/modules/files/store.ts`): a private folder now, a service that speaks S3 later. They go out only through our own address, which works for one signed-in person and 5 minutes, and asks again whether they may | Asked for by the product owner, 29 December 2026. The S3 version is not built: it needs an account |
+| `pdfjs-dist` reads the text of a PDF, in its own thread with limits on time (15 seconds), memory, size (10 MB) and pages (60) | Mozilla's reader, kept up to date, and nothing from the file is run. A file made to do harm is stopped with its thread. Phase 3 Part A, 29 December 2026 |
+| `pdfkit` writes PDFs, with the font Noto Sans Devanagari (Open Font License) kept in `src/assets/fonts` | It joins Hindi letters correctly and needs no browser on the server. Phase 3 Part A, 29 December 2026 |
+| Lesson material belongs to one batch and is shared by its teachers, like activities. The Director does not see it, unless they teach the batch | The rule for activities. Phase 3 Part A, 29 December 2026 |
+| Material has versions. An approved version never changes, and the database refuses to publish any other. Students get the PDF itself only when the teacher ticks it | The same rule as for feedback. A PDF can be under copyright or hold more than the lesson. Phase 3 Part A, 29 December 2026 |
+| Material is drafted from the pages a teacher chooses, about five at most, after they have seen the exact text. Names of everyone at the institute, contacts and ages are taken out first | The same care as for notes. The rule for under-18s does not apply, because no student is the subject. Phase 3 Part B, 29 December 2026 |
+| An AI item is kept only when its quote is on the page it names, and removed when it says what was taught. Drafting a section again replaces the AI's items and keeps the teacher's | Asked for by the product owner, 29 December 2026. The server checks it, not the model |
+| Every AI request shares one monthly budget, whatever it is for (`src/modules/ai/budget.ts`) | One number to watch. Phase 3 Part B, 29 December 2026 |
+| Right answers are in their own tables (`question_keys`, `quiz_keys`). The student side reads them in one function, only after the closing time, and not while another class is still answering the same question | They must not leave the server early, not even by mistake. Phase 3 Parts C and D, 29 December 2026 |
+| Every teacher of a course shares its question bank. A quiz copies its questions, so a later change in the bank does not change it | A result must keep its meaning. Phase 3 Part C, 29 December 2026 |
+| A quiz is picked by topic, difficulty and way of answering, the same number in every set, and no question is in two sets. The questions used least come first | Asked for by the product owner. "Similar difficulty" is what the teacher wrote on the question. 29 December 2026 |
+| Another try needs a teacher and a reason, and is possible only until the quiz closes. A closed quiz never opens again | Afterwards students have seen the answers. 29 December 2026 |
+| Written answers are marked right, partly right or not right, by a teacher only. There is no AI suggestion. A changed mark is a new version with a reason | The rule for notes. Leaving the suggestion out is the safer choice. 29 December 2026 |
+| Results are counts, such as "2 of 3 right", without percentages. A topic is listed "to explain again" when fewer than 7 of 10 answers were right (`RIGHT_OF_TEN`) | A plain rule that a teacher can check. The number is our choice and easy to change. 29 December 2026 |
+| Questions asked in class have their own table and are seen by teachers of the batch only | They are not marks and not quiz results. Whether students should see them is for WellTalk to say. 29 December 2026 |
+| Practice belongs to a course and is shared by its teachers. Students see it when it is given to them or their batch, or offered to the whole course | The same rule as the question bank. Phase 4 Part B, 29 December 2026 |
+| Four kinds, all without recordings: build a sentence, grammar, vocabulary in context, and written answers to speaking prompts with a countdown | No microphone, sound or video before D3 and D5. 29 December 2026 |
+| The countdown in practice is a guide. Nothing is cut off when it ends | Practice is not an exam. Quizzes keep the server's limit. 29 December 2026 |
+| A typed answer that is not on the teacher's list is called "Not one of the checked answers", not wrong. Capitals, spaces and the full stop do not count | It may still be good English. 29 December 2026 |
+| AI practice feedback covers only written answers to speaking prompts, only when the student asks, and after they have seen the text that is sent. At most 5 times a day for each student (`PER_DAY`) | It has its own module and table. The under-18 rule for teacher's notes applies here too. One student cannot use up the budget. 29 December 2026 |
+| AI points without the student's own words, about the person (confidence, accent, effort), or with a score are removed. If none is left, the student is told that there is no feedback | Never a judgement of personality and never a default. 29 December 2026 |
+| Teachers of a student's batches can read what the student handed in, with AI feedback labelled. The student is told so on the page | Assigned practice needs to be seen. 29 December 2026 |
+| The growth profile shows feedback, marks, quiz results, practice and AI practice feedback as separate entries with source and date. Nothing is added up | Product principle. Phase 4 Part D, 29 December 2026 |
+| Next steps come from fixed rules in `src/modules/growth/rules.ts`, without AI: practice a teacher gave, the newest feedback's next step, a topic below 7 of 10 right in its newest quiz, then practice below 7 of 10. At most 3, from the last 60 days | Each reason can be said in one sentence. The numbers are our choice and easy to change. 29 December 2026 |
+| Practising a topic after a quiz ends the suggestion about it | The next quiz has to show whether it helped. 29 December 2026 |
+| A teacher's change or removal belongs to one piece of evidence. New evidence gives a new suggestion | A removal must not hide a later problem. 29 December 2026 |
+| Compared are only: marks for the same type of activity out of the same highest mark, quiz topics of the same difficulty with 3 or more questions, and the same practice on another day | "Compare only similar tasks." Without two such days it says "Not enough evidence yet". 29 December 2026 |
+| Every teacher of a batch the student is in today sees the whole profile, also what came from another batch. The Director sees numbers for the institute only | The approved scope: the student and the teachers of their batches. 29 December 2026 |
 
 ## Assumed: easy to change
 

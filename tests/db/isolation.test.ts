@@ -210,6 +210,90 @@ describe("writing across institutes", () => {
          values ($1, $2, $3, $4)`,
         [b.tenantId, b.evaluationId, b.noteId, b.membershipId],
       ],
+      [
+        "insert into learning_resources (tenant_id, batch_id, created_by_membership_id, title) values ($1, $2, $3, 'x')",
+        [b.tenantId, b.batchId, b.membershipId],
+      ],
+      [
+        `insert into resource_sources (tenant_id, resource_id, added_by_membership_id, kind, pages)
+         values ($1, $2, $3, 'description', '["x"]')`,
+        [b.tenantId, b.resourceId, b.membershipId],
+      ],
+      [
+        `insert into resource_versions (tenant_id, resource_id, written_by_membership_id, version, sections)
+         values ($1, $2, $3, 2, '[]')`,
+        [b.tenantId, b.resourceId, b.membershipId],
+      ],
+      [
+        `insert into resource_publications (tenant_id, resource_id, version_id, published_by_membership_id)
+         values ($1, $2, $3, $4)`,
+        [b.tenantId, b.resourceId, b.versionId, b.membershipId],
+      ],
+      [
+        `insert into questions (tenant_id, course_id, created_by_membership_id, kind, topic, difficulty, prompt)
+         values ($1, $2, $3, 'short_answer', 'x', 'easy', 'x')`,
+        [b.tenantId, b.courseId, b.membershipId],
+      ],
+      [
+        "insert into question_keys (tenant_id, question_id, key) values ($1, $2, '{}')",
+        [b.tenantId, b.questionId],
+      ],
+      [
+        `insert into quizzes (tenant_id, batch_id, created_by_membership_id, title, minutes, opens_at, closes_at, parts)
+         values ($1, $2, $3, 'x', 5, now(), now() + interval '1 hour', '[]')`,
+        [b.tenantId, b.batchId, b.membershipId],
+      ],
+      [
+        "insert into quiz_variants (tenant_id, quiz_id, label, questions) values ($1, $2, 'B', '[]')",
+        [b.tenantId, b.quizId],
+      ],
+      [
+        "insert into quiz_keys (tenant_id, variant_id, keys) values ($1, $2, '{}')",
+        [b.tenantId, b.variantId],
+      ],
+      [
+        "insert into quiz_attempts (tenant_id, quiz_id, variant_id, membership_id, number) values ($1, $2, $3, $4, 1)",
+        [b.tenantId, b.quizId, b.variantId, b.membershipId],
+      ],
+      [
+        "insert into quiz_answers (tenant_id, attempt_id, question_id, text) values ($1, $2, $3, 'x')",
+        [b.tenantId, b.attemptId, b.questionId],
+      ],
+      [
+        `insert into quiz_marks (tenant_id, attempt_id, question_id, version, result, marked_by_membership_id, reason)
+         values ($1, $2, $3, 2, 'right', $4, 'x')`,
+        [b.tenantId, b.attemptId, b.questionId, b.membershipId],
+      ],
+      [
+        `insert into oral_questions (tenant_id, batch_id, membership_id, asked_by_membership_id, asked_on, topic, result)
+         values ($1, $2, $3, $3, '2026-01-01', 'x', 'right')`,
+        [b.tenantId, b.batchId, b.membershipId],
+      ],
+      [
+        `insert into growth_step_changes (tenant_id, membership_id, key, change, changed_by_membership_id)
+         values ($1, $2, 'x', 'removed', $2)`,
+        [b.tenantId, b.membershipId],
+      ],
+      [
+        `insert into practice_tasks (tenant_id, course_id, created_by_membership_id, kind, title, topic, items)
+         values ($1, $2, $3, 'grammar', 'x', 'x', '[]')`,
+        [b.tenantId, b.courseId, b.membershipId],
+      ],
+      [
+        `insert into practice_assignments (tenant_id, task_id, batch_id, membership_id, assigned_by_membership_id)
+         values ($1, $2, $3, $4, $4)`,
+        [b.tenantId, b.taskId, b.batchId, b.membershipId],
+      ],
+      [
+        `insert into practice_attempts (id, tenant_id, task_id, membership_id, items, answers)
+         values (gen_random_uuid(), $1, $2, $3, '[]', '{}')`,
+        [b.tenantId, b.taskId, b.membershipId],
+      ],
+      [
+        `insert into practice_ai_feedback (tenant_id, attempt_id, usage_id, model, prompt_version, points, try_next)
+         values ($1, $2, $3, 'x', 'x', '[]', '')`,
+        [b.tenantId, b.practiceAttemptId, b.usageId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

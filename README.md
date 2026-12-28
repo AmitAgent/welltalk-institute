@@ -74,15 +74,15 @@ The screens below use sample data.
 | Phase | What it delivers | State |
 | --- | --- | --- |
 | 1 | Foundation, design system, sign-in, people and batches | **Finished** |
-| 2 | Teacher feedback loop and first pilot | **In progress** |
-| 3 | Learning material and quizzes | Planned |
-| 4 | Practice Lab and growth profile | Planned |
+| 2 | Teacher feedback loop and first pilot | **Built, in review.** The pilot has not started |
+| 3 | Learning material and quizzes | **Built, in review** |
+| 4 | Practice Lab and growth profile | **Partly built, in review.** No recordings yet |
 | 5 | Institute operations, enquiries, achievements, and media with consent | Planned |
 | 6 | Batch campaigns, uploading a finished video, approval and publishing | Planned |
 | 7 | Short Video and Story Editor, only after the pilot and only if staff want it | Planned |
 | 8 | Improvements from real use | Planned |
 
-**Phase 2 so far:** speaking activities, notes and approved feedback are being built. The pilot with a real teacher has not started. Day-to-day progress is in [docs/STATUS.md](docs/STATUS.md).
+**In review** means that it works with sample data and passes the automated tests, but is not merged and no teacher or student has used it. AI has been tested only with a stand-in, not with a real provider. Day-to-day progress is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Technology
 

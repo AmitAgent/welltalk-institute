@@ -60,15 +60,17 @@ The first start needs the web address to point to the server, because the HTTPS 
 2. On the server, every night (`crontab -e`):
 
    ```bash
-   30 2 * * * cd /srv/welltalk/app && docker compose -f compose.production.yaml --env-file .env.production exec -T db bash /ops/backup.sh welltalk /backups /backups/backup-public.pem
+   30 2 * * * cd /srv/welltalk/app && docker compose -f compose.production.yaml --env-file .env.production exec -T db bash /ops/backup.sh welltalk /backups /backups/backup-public.pem /files
    ```
 
+   It writes two files: the database, and `-files.backup` with the uploaded PDFs. Keep both.
    Backups older than 30 days are deleted. `KEEP_DAYS` changes it; it must fit the retention rule in `docs/GO-LIVE.md`.
 3. **Copy the backups to another place every day**, for example the provider's object storage or an office computer that fetches them. A backup on the same server is lost with the server. This copying is not built, because it depends on the choice above.
 4. Restore into a **new, empty** database, never over the old one:
 
    ```bash
    scripts/ops/restore.sh <file.backup> <backup-private.pem> <empty database>
+   scripts/ops/restore-files.sh <name-files.backup> <backup-private.pem> <empty folder>
    ```
 
    It needs `pg_restore` 16, `openssl` 3 and the two roles from `docker/production/init.sh`. It refuses a database that is not empty, a wrong key and a damaged file.
