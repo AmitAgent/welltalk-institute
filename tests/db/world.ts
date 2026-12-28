@@ -9,6 +9,9 @@ import {
   activityGroups,
   activityParticipants,
   aiUsage,
+  announcementOpenings,
+  announcements,
+  announcementVersions,
   auditLogs,
   batchEnrollments,
   batches,
@@ -388,6 +391,29 @@ export async function createInstitute(
         points: [],
         tryNext: "",
       });
+      const [announcement] = await tx
+        .insert(announcements)
+        .values({
+          id: randomUUID(),
+          tenantId,
+          batchId,
+          writtenByMembershipId: membershipId,
+        })
+        .returning();
+      const [words] = await tx
+        .insert(announcementVersions)
+        .values({
+          tenantId,
+          announcementId: announcement!.id,
+          version: 1,
+          title: "Sample announcement",
+          text: "Sample text",
+          writtenByMembershipId: membershipId,
+        })
+        .returning();
+      await tx
+        .insert(announcementOpenings)
+        .values({ tenantId, versionId: words!.id, membershipId });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",

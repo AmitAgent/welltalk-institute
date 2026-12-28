@@ -69,6 +69,8 @@ it("every action the code writes has words on the activity screen", () => {
     written.add(`practice.${action}`);
   for (const action of ["changed", "removed", "restored"])
     written.add(`growth_step.${action}`);
+  for (const action of ["published", "corrected", "taken_down"])
+    written.add(`announcement.${action}`);
   for (const action of [
     "enrollment.moved",
     "consent.given",

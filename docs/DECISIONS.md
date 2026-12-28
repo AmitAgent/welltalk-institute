@@ -143,6 +143,11 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | The Director sees titles, names and counts. No note, mark, feedback, answer or result is read for these pages | The rule since Phase 2, now also for quizzes and practice. 29 December 2026 |
 | "What is happening" covers 30 days. A note counts as late when it was saved more than three days ago and nothing was shared | The three days were asked for by the product owner, the 30 are our choice. 29 December 2026 |
 
+| Announcements appear only inside WellTalk. Nothing is sent. The screen says so, and "Copy text" helps to send it by hand | Asked for by the product owner, 29 December 2026. Phase 5 Part A |
+| The Director writes to everyone or to one batch, a teacher only to a batch they teach today. A Director can correct or take down any announcement, a teacher only their own | A teacher must not change the Director's words. The second sentence is our choice. 29 December 2026 |
+| A correction is a new version. Readers see the newest and that it was corrected; it is new to them again. One that was taken down cannot come back | Old words must not return with an old date. 29 December 2026 |
+| The writer sees how many opened the newest version, never who. In a batch with one student that number says who it was | Asked for by the product owner, 29 December 2026 |
+
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.

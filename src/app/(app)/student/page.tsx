@@ -8,6 +8,7 @@ import { dayText } from "@/lib/dates";
 import { listOwnBatches } from "@/modules/batches";
 import { listOwnFeedback } from "@/modules/evaluations/student";
 import { readTodo } from "@/modules/todo";
+import { NewAnnouncements } from "../announcements/list";
 import { count, teachersText } from "../batches/text";
 import { aboutText, Feedback } from "./feedback-text";
 import { TodoRows } from "./todo-rows";
@@ -81,6 +82,7 @@ export default async function StudentHome() {
             <TodoRows todos={todos.slice(0, SHOWN)} />
           </Section>
         )}
+        <NewAnnouncements access={access} />
         {newest.length > 0 && (
           <Section title="Your newest feedback">
             {newest.map((one) => (

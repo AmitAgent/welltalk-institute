@@ -8,6 +8,7 @@ import { ButtonLink, TextLink } from "@/components/ui/button";
 import { listActivities, type ActivitySummary } from "@/modules/activities";
 import { listTaughtBatches } from "@/modules/batches";
 import { kindAndDay, progressOf, stepOf } from "../activities/text";
+import { NewAnnouncements } from "../announcements/list";
 import { count } from "../batches/text";
 import { UnsentNotes } from "../device-notes";
 
@@ -117,6 +118,7 @@ export default async function TeacherHome() {
         {running.length > 0 && (
           <div className="tablet:hidden">{newActivity}</div>
         )}
+        <NewAnnouncements access={access} />
         {toShare.length > 0 && (
           <Section title="Feedback to share">
             <RowList>

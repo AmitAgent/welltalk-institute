@@ -5,6 +5,7 @@ import {
   activities,
   activityGroups,
   activityParticipants,
+  announcementVersions,
   auditLogs,
   batchEnrollments,
   batches,
@@ -96,6 +97,20 @@ export async function listActivity(
           .from(table)
           .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
           names.set(id, title);
+      for (const { id, title } of await tx
+        .select({
+          id: announcementVersions.announcementId,
+          title: announcementVersions.title,
+        })
+        .from(announcementVersions)
+        .where(
+          and(
+            eq(announcementVersions.tenantId, tenantId),
+            inArray(announcementVersions.announcementId, ids),
+          ),
+        )
+        .orderBy(announcementVersions.version))
+        names.set(id, title);
       // The question itself could hold an answer, so only its topic is named.
       for (const { id, topic } of await tx
         .select({ id: questions.id, topic: questions.topic })

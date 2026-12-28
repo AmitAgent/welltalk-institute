@@ -1761,3 +1761,91 @@ export const growthStepChanges = pgTable(
     tenantIsolation(),
   ],
 );
+
+/** Something the Director or a teacher says to a batch or to everyone, inside WellTalk only. */
+export const announcements = pgTable(
+  "announcements",
+  {
+    /** Made by the browser, so publishing twice on a bad connection is one announcement. */
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    /** Null for everyone at the institute. It never changes, because people have read it. */
+    batchId: uuid("batch_id"),
+    writtenByMembershipId: uuid("written_by_membership_id").notNull(),
+    takenDownAt: moment("taken_down_at"),
+    takenDownByMembershipId: uuid("taken_down_by_membership_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("announcements_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "announcements_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [batches.tenantId, batches.id],
+    }),
+    authorFk("announcements_written_by_fk", t, t.writtenByMembershipId),
+    authorFk("announcements_taken_down_by_fk", t, t.takenDownByMembershipId),
+    index("announcements_batch_idx").on(t.tenantId, t.batchId),
+    check(
+      "announcements_taken_down_check",
+      sql`(${t.takenDownAt} is null) = (${t.takenDownByMembershipId} is null)`,
+    ),
+    tenantIsolation(),
+  ],
+);
+
+/** The words. Append-only: a correction is a new version, and the newest one is shown. */
+export const announcementVersions = pgTable(
+  "announcement_versions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    announcementId: uuid("announcement_id").notNull(),
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    text: text("text").notNull(),
+    /** The last day it is shown. Null until someone takes it down. */
+    lastDay: date("last_day"),
+    writtenByMembershipId: uuid("written_by_membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("announcement_versions_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("announcement_versions_version_key").on(
+      t.tenantId,
+      t.announcementId,
+      t.version,
+    ),
+    foreignKey({
+      name: "announcement_versions_announcement_fk",
+      columns: [t.tenantId, t.announcementId],
+      foreignColumns: [announcements.tenantId, announcements.id],
+    }),
+    authorFk("announcement_versions_written_by_fk", t, t.writtenByMembershipId),
+    tenantIsolation(),
+  ],
+);
+
+/** Who opened which version. It is only ever counted for the writer, and shows the reader what is new. */
+export const announcementOpenings = pgTable(
+  "announcement_openings",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    versionId: uuid("version_id").notNull(),
+    membershipId: uuid("membership_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({
+      name: "announcement_openings_pk",
+      columns: [t.tenantId, t.versionId, t.membershipId],
+    }),
+    foreignKey({
+      name: "announcement_openings_version_fk",
+      columns: [t.tenantId, t.versionId],
+      foreignColumns: [announcementVersions.tenantId, announcementVersions.id],
+    }),
+    authorFk("announcement_openings_reader_fk", t, t.membershipId),
+    tenantIsolation(),
+  ],
+);

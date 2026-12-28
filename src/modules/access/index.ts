@@ -18,6 +18,9 @@ const ROLE_PERMISSIONS = {
     "batches.manage",
     "feedback.progress",
     "growth.counts",
+    "announcements.read",
+    "announcements.write",
+    "announcements.write_everyone",
   ],
   teacher: [
     "home.teacher",
@@ -27,6 +30,8 @@ const ROLE_PERMISSIONS = {
     "quizzes.manage",
     "practice.manage",
     "growth.read_assigned",
+    "announcements.read",
+    "announcements.write",
   ],
   student: [
     "home.student",
@@ -36,6 +41,7 @@ const ROLE_PERMISSIONS = {
     "quizzes.take",
     "practice.do",
     "growth.read_own",
+    "announcements.read",
   ],
 } as const satisfies Record<Role, readonly string[]>;
 

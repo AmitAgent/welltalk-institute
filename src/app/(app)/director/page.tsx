@@ -9,6 +9,7 @@ import { listActivity } from "@/modules/audit/activity";
 import { listCoursesAndBatches } from "@/modules/batches";
 import { OVERVIEW_DAYS, readOverview } from "@/modules/overview";
 import { ACTION_TEXT, IMPORTANT_ACTIONS } from "../activity/text";
+import { NewAnnouncements } from "../announcements/list";
 import { count, teachersText } from "../batches/text";
 import { batchNumbers, NEEDS, type Need } from "./text";
 
@@ -87,6 +88,7 @@ export default async function DirectorHome() {
             </ButtonLink>
           </div>
         )}
+        <NewAnnouncements access={access} />
         {batches.length > 0 && (
           <Section
             title={`What is happening, last ${OVERVIEW_DAYS} days`}
