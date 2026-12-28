@@ -88,7 +88,7 @@ export function TextLink<T extends string>({
   return (
     <Link
       href={href}
-      className="link -my-[0.625rem] inline-flex min-h-tap items-center font-semibold"
+      className="link -my-[0.625rem] inline-flex min-h-tap items-center py-[0.625rem] font-semibold"
     >
       {children}
     </Link>

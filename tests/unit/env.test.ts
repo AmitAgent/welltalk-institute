@@ -1,23 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/lib/env";
 
+const GOOD = {
+  DATABASE_URL: "postgresql://app:x@127.0.0.1:5434/welltalk_dev",
+  AUTH_SECRET: "x".repeat(32),
+  APP_URL: "http://localhost:3000",
+  INSTITUTE_ID: "00000000-0000-4000-8000-000000000100",
+};
+
 describe("environment check", () => {
-  it("accepts a PostgreSQL address", () => {
-    const DATABASE_URL = "postgresql://app:x@127.0.0.1:5434/welltalk_dev";
-    expect(parseEnv({ DATABASE_URL })).toEqual({ DATABASE_URL });
+  it("accepts complete settings, with or without a proxy header", () => {
+    expect(parseEnv(GOOD)).toEqual(GOOD);
+    const withProxy = { ...GOOD, CLIENT_IP_HEADER: "x-real-ip" };
+    expect(parseEnv(withProxy)).toEqual(withProxy);
   });
 
-  it.each([undefined, "", "hunter2", "https://user:hunter2@example.com"])(
-    "names the setting but never prints its value: %s",
-    (DATABASE_URL) => {
-      let message = "";
-      try {
-        parseEnv({ DATABASE_URL });
-      } catch (error) {
-        message = (error as Error).message;
-      }
-      expect(message).toContain("DATABASE_URL");
-      expect(message).not.toContain("hunter2");
-    },
-  );
+  it.each([
+    ["DATABASE_URL", undefined],
+    ["DATABASE_URL", ""],
+    ["DATABASE_URL", "hunter2"],
+    ["DATABASE_URL", "https://user:hunter2@example.com"],
+    ["AUTH_SECRET", undefined],
+    ["AUTH_SECRET", "hunter2"],
+    ["APP_URL", "http://hunter2.example.com"],
+    ["INSTITUTE_ID", "hunter2"],
+  ])("names %s but never prints its value: %s", (name, value) => {
+    let message = "";
+    try {
+      parseEnv({ ...GOOD, [name]: value });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain(name);
+    expect(message).not.toContain("hunter2");
+  });
 });

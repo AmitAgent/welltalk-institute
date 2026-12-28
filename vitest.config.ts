@@ -15,6 +15,7 @@ export default defineConfig({
           name: "db",
           include: ["tests/db/**/*.test.ts"],
           globalSetup: "tests/db/global-setup.ts",
+          setupFiles: "tests/db/setup.ts",
           // One database, and the migration test rebuilds it.
           fileParallelism: false,
         },

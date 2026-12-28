@@ -57,13 +57,14 @@ describe("the app's database role", () => {
     await asOwner.close();
   });
 
-  it("cannot change tables, switch security off, or read logins", async () => {
+  it("cannot change tables, switch security off, or delete a login", async () => {
     for (const statement of [
       "create table intruder (id int)",
       "alter table memberships disable row level security",
       "truncate memberships",
       "set role welltalk_owner",
-      "select * from users",
+      "delete from users",
+      "delete from accounts",
       "select * from drizzle.__drizzle_migrations",
     ])
       await expect(app.query(statement), statement).rejects.toThrow(
@@ -129,7 +130,7 @@ describe("writing across institutes", () => {
   it("refuses a new row for another institute", async () => {
     const inserts: [string, string[]][] = [
       [
-        "insert into memberships (tenant_id, user_id) values ($1, $2)",
+        "insert into memberships (tenant_id, user_id, name) values ($1, $2, 'Sample')",
         [b.tenantId, a.userId],
       ],
       [
@@ -138,6 +139,10 @@ describe("writing across institutes", () => {
       ],
       [
         "insert into audit_logs (tenant_id, action, resource_type, resource_id) values ($1, 'x.y', 'x', $2)",
+        [b.tenantId, b.membershipId],
+      ],
+      [
+        "insert into access_links (tenant_id, membership_id, purpose, token_hash, expires_at) values ($1, $2, 'invitation', 'x', now())",
         [b.tenantId, b.membershipId],
       ],
     ];

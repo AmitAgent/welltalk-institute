@@ -49,6 +49,13 @@ Red is the brand, so it never means error or low performance. The logo red itsel
 - Tablet: student list beside the note. Desktop: side menu.
 - Tap targets at least 44 px. Text contrast at least 4.5:1.
 
+- On phones the main task comes before "New activity" and other ways to start something new.
+- A button directly under the red header is outline, not solid red.
+
+## Words
+
+- Headlines state facts from data, such as "30 of 39 students have feedback". Never an opinion, such as "Feedback is reaching most students".
+
 ## Motion
 
 Short transitions on save, approve and next student. None when the device asks for reduced motion.

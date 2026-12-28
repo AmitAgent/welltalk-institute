@@ -15,6 +15,20 @@
       "when": 1798471179527,
       "tag": "0001_access_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798473247854,
+      "tag": "0002_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798473248428,
+      "tag": "0003_identity_access",
+      "breakpoints": true
     }
   ]
 }

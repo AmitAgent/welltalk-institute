@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import { takePicture } from "./lib/picture";
 
-/** Needs `npm run dev`. Pass another address if it is not on port 3000. */
+/** The component page and sample shells. `npm run screenshots:app` takes the real screens. Needs `npm run dev`. Pass another address if it is not on port 3000. */
 const base = process.argv[2] ?? "http://localhost:3000";
 const folder = "docs/screenshots/phase-1-part-b";
 const SIZES = {
@@ -17,7 +18,7 @@ try {
     for (const role of ["director", "teacher", "student"]) {
       await page.goto(`${base}/dev/shells/${role}`);
       await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `${folder}/${role}-${size}.png` });
+      await takePicture(page, { path: `${folder}/${role}-${size}.png` });
     }
     await page.goto(`${base}/dev/components`);
     await page.evaluate(() => document.fonts.ready);
@@ -25,7 +26,7 @@ try {
     await page.addStyleTag({
       content: "section:has(iframe) { display: none }",
     });
-    await page.screenshot({
+    await takePicture(page, {
       path: `${folder}/components-${size}.png`,
       fullPage: true,
     });

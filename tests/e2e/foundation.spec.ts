@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the start page fits the screen and has no browser errors", async ({
+test("the start page leads to sign in and has no browser errors", async ({
   page,
 }) => {
   const problems: string[] = [];
@@ -10,7 +10,7 @@ test("the start page fits the screen and has no browser errors", async ({
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "WellTalk", level: 1 }),
+    page.getByRole("heading", { name: "Sign in", level: 1 }),
   ).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -28,7 +28,7 @@ test("an unknown address gives 404 and a way back by keyboard", async ({
   await page.keyboard.press("Tab");
   await expect(link).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "WellTalk" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("health reports the restricted database connection and nothing else", async ({

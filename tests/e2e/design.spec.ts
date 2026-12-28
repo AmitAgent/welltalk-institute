@@ -11,7 +11,12 @@ const isPhone = (page: Page) => page.viewportSize()!.width < 768;
 const focusedText = (page: Page) =>
   page.evaluate(() => document.activeElement?.textContent?.trim());
 
-for (const path of ["/", "/no-such-page", "/dev/components", ...SHELLS]) {
+for (const path of [
+  "/sign-in",
+  "/no-such-page",
+  "/dev/components",
+  ...SHELLS,
+]) {
   test(`${path} has no sideways scroll, accessibility or browser errors`, async ({
     page,
   }) => {
@@ -104,6 +109,22 @@ test("the menu shows on the right side for the screen and marks the page", async
     page.getByRole("heading", { level: 1, name: "Students" }),
   ).toBeVisible();
   await expect(menu.locator("[aria-current=page]")).toHaveText("Students");
+});
+
+test("on phones the main task comes before starting something new", async ({
+  page,
+}) => {
+  await page.goto("/dev/shells/teacher");
+  const top = async (name: string) =>
+    (await page
+      .getByRole("link", { name })
+      .filter({ visible: true })
+      .boundingBox())!.y;
+  const taskFirst = (await top("Continue notes")) < (await top("New activity"));
+  expect(taskFirst).toBe(isPhone(page));
+  await expect(page.locator("header a:visible")).toHaveCount(
+    isPhone(page) ? 0 : 1,
+  );
 });
 
 test("the shell works by keyboard, from the skip link to the last page", async ({
