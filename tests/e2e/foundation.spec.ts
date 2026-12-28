@@ -40,3 +40,17 @@ test("health reports the restricted database connection and nothing else", async
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response.headers()["x-powered-by"]).toBeUndefined();
 });
+
+test("the component page and shells do not exist in a build", async ({
+  request,
+}) => {
+  for (const path of [
+    "/dev/components",
+    "/dev/shells/director",
+    "/dev/shells/student/me",
+  ]) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(404);
+    expect(await response.text(), path).not.toMatch(/sample/i);
+  }
+});

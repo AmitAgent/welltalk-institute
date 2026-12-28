@@ -13,7 +13,7 @@ npm run db:seed        # sample institutes A and B, safe to repeat
 npm run dev
 ```
 
-Open http://localhost:3000. http://localhost:3000/api/health should show `{"status":"ok"}`.
+Open http://localhost:3000. The component page is http://localhost:3000/dev/components. It exists only under `npm run dev`; a build answers 404. http://localhost:3000/api/health should show `{"status":"ok"}`.
 
 ## Checks
 
@@ -25,8 +25,14 @@ npm test                             # unit tests
 npm run test:db                      # needs db:up; rebuilds welltalk_test
 npm run build
 npx playwright install chromium      # once
-npm run test:e2e                     # needs db:up and a fresh build
+npm run test:e2e                     # needs db:up and a fresh build; stop npm run dev first
 ```
+
+## Design
+
+- Colours, sizes and spacing live in `src/styles/tokens.css`, and nowhere else. A test compares them with `docs/DESIGN.md` and fails on a raw colour in any other file.
+- Components are in `src/components/ui`, the app shell in `src/components/shell`.
+- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`.
 
 ## Database
 

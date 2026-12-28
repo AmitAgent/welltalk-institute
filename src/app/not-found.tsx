@@ -1,11 +1,11 @@
-import Link from "next/link";
+import { PlainPage } from "@/components/shell/plain-page";
+import { ButtonLink } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <main>
-      <h1>Page not found</h1>
+    <PlainPage title="Page not found">
       <p>The address may be wrong, or you may not have access.</p>
-      <Link href="/">Go to the start page</Link>
-    </main>
+      <ButtonLink href="/">Go to the start page</ButtonLink>
+    </PlainPage>
   );
 }
