@@ -1,0 +1,22 @@
+# Local and CI database only. Reachable from this machine only.
+name: welltalk
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Run npm run env:create first}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Run npm run env:create first}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Run npm run env:create first}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      # Over TCP: the temporary server used during first start listens on a socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+volumes:
+  pgdata:

@@ -1,0 +1,9 @@
+.next
+package-lock.json
+drizzle
+docs
+CLAUDE.md
+README.md
+next-env.d.ts
+test-results
+playwright-report

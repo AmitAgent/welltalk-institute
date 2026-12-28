@@ -32,14 +32,13 @@ Order: 1, 2, 3, 4 in sequence. Phase 5 needs only Phase 2. Phase 6 needs only th
 
 **Goal:** a secure base with the real WellTalk look, where the Director can set up the institute.
 **Read in VISION.md:** sections 3, 4, 7, 8, 11.
-**Blocked until decided:** D1 (where the core code comes from).
+**Decided:** D1, write new. See `docs/DECISIONS.md`.
 
 ### Part A: project foundation
 - Next.js app, strict TypeScript, lint, format, Vitest, Playwright, CI on every pull request.
 - Local PostgreSQL with Docker Compose, Drizzle migrations with rollback files, environment checks at start.
 - `tenant_id` plus row-level security, with a test that proves one institute cannot read another.
 - Audit log and structured error logging without personal data.
-- If D1 is "port": bring over database layer, sign-in, permissions, audit and storage from Institute OS file by file **with their tests**. Leave out everything about schools, guardians, fees, salary and exams.
 
 ### Part B: design system
 - Tokens from `docs/DESIGN.md` in one CSS file. A test fails if a page uses a raw colour.
