@@ -40,8 +40,8 @@ Red is the brand, so it never means error or low performance. The logo red itsel
 | Role | First | Then |
 | --- | --- | --- |
 | Teacher | Unfinished activity with one button to continue | Drafts to approve, next activities |
-| Director | Feedback shared by batch | Things needing a decision, activities held |
-| Student | One next step from the teacher | New feedback, earlier feedback |
+| Director | What needs a decision | What is happening in each batch, what changed |
+| Student | One next step from the teacher | To do, newest feedback, earlier feedback |
 
 ## Screen sizes
 

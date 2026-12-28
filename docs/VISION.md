@@ -117,7 +117,7 @@ The exact role model must be validated. Initial roles:
 ### Director / administrator
 - Manage institute configuration, approved public information and users
 - Manage courses, batches, teachers and students
-- View authorised learning and operational summaries
+- View authorised learning and operational summaries, on clear pages and without an AI assistant
 - Manage enquiries and follow-ups
 - Manage promotion workflows and connected accounts
 - Configure permissions and retention

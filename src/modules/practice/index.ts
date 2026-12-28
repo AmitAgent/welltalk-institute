@@ -125,7 +125,12 @@ async function batchesOf(
   return rows.map((row) => ({
     ...row,
     students: places
-      .filter((place) => place.batchId === row.id && place.when === "now")
+      .filter(
+        (place) =>
+          place.batchId === row.id &&
+          place.when === "now" &&
+          !place.personRemoved,
+      )
       .map((place) => ({ id: place.personId, name: place.personName })),
   }));
 }

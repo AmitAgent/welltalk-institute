@@ -36,7 +36,8 @@ const checkId = (id: string) => {
 };
 const present = (place: Place) => place.when === "now" && !place.personRemoved;
 
-async function loadBatches({ tenantId, tx }: TenantScope, id?: string) {
+/** The caller has checked permission. */
+export async function loadBatches({ tenantId, tx }: TenantScope, id?: string) {
   const rows = await tx
     .select({ batch: batches, courseName: courses.name })
     .from(batches)

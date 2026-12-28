@@ -1,13 +1,8 @@
-import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
-import {
-  growthStepChanges,
-  memberships,
-  practiceAttempts,
-  quizAttempts,
-} from "@/db/schema";
-import { addDays, dayIn, momentAt, type Day } from "@/lib/dates";
+import { growthStepChanges, memberships } from "@/db/schema";
+import { addDays, dayIn, type Day } from "@/lib/dates";
 import { getEnv } from "@/lib/env";
 import { InputError } from "@/lib/input-error";
 import { today } from "@/lib/today";
@@ -236,50 +231,5 @@ export async function changeStep(
       resourceType: "membership",
       resourceId: studentId,
     });
-  });
-}
-
-export const COUNT_DAYS = 30;
-export type GrowthCounts = {
-  quizStudents: number;
-  practiceStudents: number;
-  practices: number;
-};
-
-/** For the Director: how many, never who, and nothing of what was written or how well it went. */
-export async function readGrowthCounts(access: Access): Promise<GrowthCounts> {
-  requirePermission(access, "growth.counts");
-  const zone = getEnv().TIME_ZONE;
-  const from = momentAt(`${addDays(today(), 1 - COUNT_DAYS)}T00:00`, zone)!;
-  return getDatabase().withTenant(access.tenantId, async ({ tenantId, tx }) => {
-    const [quiz] = await tx
-      .select({
-        students: sql<number>`count(distinct ${quizAttempts.membershipId})::int`,
-      })
-      .from(quizAttempts)
-      .where(
-        and(
-          eq(quizAttempts.tenantId, tenantId),
-          isNotNull(quizAttempts.startedAt),
-          gte(quizAttempts.startedAt, from),
-        ),
-      );
-    const [practice] = await tx
-      .select({
-        students: sql<number>`count(distinct ${practiceAttempts.membershipId})::int`,
-        practices: sql<number>`count(*)::int`,
-      })
-      .from(practiceAttempts)
-      .where(
-        and(
-          eq(practiceAttempts.tenantId, tenantId),
-          gte(practiceAttempts.createdAt, from),
-        ),
-      );
-    return {
-      quizStudents: quiz!.students,
-      practiceStudents: practice!.students,
-      practices: practice!.practices,
-    };
   });
 }

@@ -83,6 +83,29 @@ export const ACTION_TEXT: Record<string, string> = {
   "oral_question.withdrawn": "Question asked in class struck out",
 };
 
+/** What a Director would want to hear about. The rest is in the full log. */
+export const IMPORTANT_ACTIONS = [
+  "person.created",
+  "person.imported",
+  "access.removed",
+  "access.restored",
+  "consent.given",
+  "consent.withdrawn",
+  "two_factor.removed_by_script",
+  "batch.created",
+  "batch.archived",
+  "teacher_assignment.created",
+  "teacher_assignment.ended",
+  "enrollment.created",
+  "enrollment.ended",
+  "enrollment.moved",
+  "note.corrected",
+  "feedback.corrected",
+  "resource.published",
+  "quiz.published",
+  "practice.assigned",
+];
+
 const FIELD_TEXT: Record<string, string> = {
   course_id: "course",
   batch_id: "batch",

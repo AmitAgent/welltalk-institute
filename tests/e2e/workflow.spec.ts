@@ -111,7 +111,7 @@ for (const [name, port, ai] of [
       await desk.getByRole("button", { name: "Edit" }).click();
     }
     const phone = await device(browser, page, port, one);
-    await expect(phone.getByText("No feedback yet")).toBeVisible();
+    await expect(phone.getByText(/^Nothing waits for you now/)).toBeVisible();
 
     // 6. The teacher changes the words and approves them.
     await desk.getByLabel(/Did well/).fill("Your group knew the topic.");
@@ -137,6 +137,13 @@ for (const [name, port, ai] of [
         name: "Explain one reason in 30 seconds.",
       }),
     ).toBeVisible();
+    // One line for the activity. Its page has what was said to the student and to the group.
+    await phone.getByRole("link", { name: /^Read your feedback/ }).click();
+    await expect(phone.getByText("Your opening was clear.")).toBeVisible();
+    await phone.getByRole("link", { name: "See all your feedback" }).click();
+    await expect(
+      phone.getByRole("link", { name: /^Read your feedback/ }),
+    ).toHaveCount(0);
     await expect(phone.getByText("For you", { exact: true })).toBeVisible();
     await expect(
       phone.getByText("For your whole group, Group A"),
@@ -184,7 +191,14 @@ for (const [name, port, ai] of [
     await office.goto("/director");
     await expect(
       office.getByRole("listitem").filter({ hasText: batch }).first(),
-    ).toContainText("1 of 1 shared");
+    ).toContainText("1 of 1");
+    await office.getByRole("link", { name: batch }).first().click();
+    await expect(
+      office.getByRole("listitem").filter({ hasText: "1 of 1 shared" }),
+    ).toHaveCount(1);
+    expect(await office.content()).not.toContain("expression needs");
+    await screen(office, `director-batch-${mark}`);
+    await office.getByRole("link", { name: "Back to the overview" }).click();
     expect(await office.content()).not.toContain("expression needs");
     await screen(office, `director-home-${mark}`);
     for (const each of [office, desk, phone, shared])

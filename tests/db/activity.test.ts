@@ -5,12 +5,60 @@ import { today } from "@/lib/today";
 import { writeAudit } from "@/modules/audit";
 import { ACTIVITY_PAGE, listActivity } from "@/modules/audit/activity";
 import { addPlaces, createBatch, createCourse } from "@/modules/batches";
+import { createTask, assignTask } from "@/modules/practice";
+import { addOral } from "@/modules/quizzes/oral";
+import { createResource } from "@/modules/resources";
+import { createClass } from "./class";
+import { fillBank, publishedQuiz } from "./quiz-class";
 import { addMember, createInstitute, type Institute } from "./world";
 
 let here: Institute;
 let elsewhere: Institute;
 let director: Access;
 let teacher: Access;
+
+/** The Director of an institute with a quiz, a question, practice, material and a question asked in class. */
+async function fullDirector() {
+  const { tenantId } = await createInstitute();
+  const group = await createClass(tenantId);
+  const courseId = await fillBank(group);
+  await publishedQuiz(group);
+  const taskId = await createTask(group.teacher, courseId, {
+    kind: "speaking",
+    title: "My morning",
+    topic: "Daily life",
+    seconds: "60",
+    items: [
+      {
+        id: null,
+        prompt: "Tell us about your morning.",
+        choices: [],
+        correct: null,
+        accepted: "",
+        example: "I wake up at six.",
+        explanation: "",
+      },
+    ],
+  });
+  await assignTask(group.teacher, taskId, {
+    batchId: group.batchId,
+    studentId: "",
+    note: "",
+    dueOn: "",
+  });
+  await createResource(group.teacher, group.batchId, {
+    title: "Polite words",
+    level: "",
+    description: "Asking politely.",
+  });
+  await addOral(group.teacher, group.batchId, {
+    studentId: group.students[0]!.membershipId,
+    topic: "Polite requests",
+    question: "",
+    result: "right",
+  });
+  return group.director;
+}
 
 beforeAll(async () => {
   [here, elsewhere] = [await createInstitute(), await createInstitute()];
@@ -62,6 +110,12 @@ it("shows every entry once across pages, also when many share one moment", async
   } while (before);
   expect(seen).toHaveLength(ACTIVITY_PAGE + 24);
   expect(new Set(seen).size).toBe(seen.length);
+});
+
+it("every kind of record has a name in the log", async () => {
+  const { entries } = await listActivity(await fullDirector());
+  expect(entries.length).toBeGreaterThan(5);
+  expect(entries.filter((entry) => entry.about === "Unknown")).toEqual([]);
 });
 
 it("is for the Director of this institute only", async () => {

@@ -30,9 +30,13 @@ export default async function StudentHome() {
     .sort((a, b) => Number(!!a.group) - Number(!!b.group));
   // What waits to be opened is in the list. Once opened, the newest is shown here in full.
   const newest = fresh.filter((one) => one.opened);
-  const waiting = new Set(todos.map((one) => one.id));
+  const waiting = feedback.filter((one) =>
+    todos.some((todo) => todo.id === one.id),
+  );
   const earlier = feedback.filter(
-    (one) => !newest.includes(one) && !waiting.has(one.id),
+    (one) =>
+      !newest.includes(one) &&
+      !waiting.some((other) => other.activityId === one.activityId),
   );
   const step = fresh.find((one) => one.nextStep);
   const short = !!step && step.nextStep.length <= HEADLINE;

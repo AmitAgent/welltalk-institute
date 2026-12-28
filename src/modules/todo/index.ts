@@ -61,8 +61,14 @@ export async function readTodo(
               by,
               dueOn,
             })),
+          // One line for an activity: its page shows what was said to them and to their group.
           ...feedback
             .filter((one) => !one.opened && batchIds.includes(one.batchId))
+            .sort((a, b) => Number(!!a.group) - Number(!!b.group))
+            .filter(
+              (one, i, all) =>
+                all.findIndex((o) => o.activityId === one.activityId) === i,
+            )
             .map(({ id, title, approvedBy, sharedAt }): Todo => ({
               kind: "feedback",
               id,

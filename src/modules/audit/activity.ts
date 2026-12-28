@@ -10,7 +10,12 @@ import {
   batches,
   courses,
   evaluations,
+  learningResources,
   memberships,
+  oralQuestions,
+  practiceTasks,
+  questions,
+  quizzes,
   teacherAssignments,
   tenants,
 } from "@/db/schema";
@@ -33,6 +38,11 @@ export type Activity = {
 export async function listActivity(
   access: Access,
   before?: string,
+  /** Only these actions, and at most this many. */
+  {
+    actions,
+    limit = ACTIVITY_PAGE,
+  }: { actions?: string[]; limit?: number } = {},
 ): Promise<{ entries: Activity[]; next: string | null }> {
   requirePermission(access, "activity.read");
   if (before !== undefined && !z.uuid().safeParse(before).success)
@@ -45,6 +55,7 @@ export async function listActivity(
       .where(
         and(
           eq(auditLogs.tenantId, tenantId),
+          actions ? inArray(auditLogs.action, actions) : undefined,
           // Compared inside the database, whose times are finer than JavaScript's.
           before
             ? lt(
@@ -55,8 +66,8 @@ export async function listActivity(
         ),
       )
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
-      .limit(ACTIVITY_PAGE + 1);
-    const shown = rows.slice(0, ACTIVITY_PAGE);
+      .limit(limit + 1);
+    const shown = rows.slice(0, limit);
 
     const ids = [
       ...new Set(
@@ -74,13 +85,53 @@ export async function listActivity(
           .from(table)
           .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
           names.set(id, name);
-      for (const { id, title } of await tx
-        .select({ id: activities.id, title: activities.title })
-        .from(activities)
+      for (const table of [
+        activities,
+        quizzes,
+        practiceTasks,
+        learningResources,
+      ])
+        for (const { id, title } of await tx
+          .select({ id: table.id, title: table.title })
+          .from(table)
+          .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
+          names.set(id, title);
+      // The question itself could hold an answer, so only its topic is named.
+      for (const { id, topic } of await tx
+        .select({ id: questions.id, topic: questions.topic })
+        .from(questions)
         .where(
-          and(eq(activities.tenantId, tenantId), inArray(activities.id, ids)),
+          and(eq(questions.tenantId, tenantId), inArray(questions.id, ids)),
         ))
-        names.set(id, title);
+        names.set(id, topic);
+      for (const { id, person, batch } of await tx
+        .select({
+          id: oralQuestions.id,
+          person: memberships.name,
+          batch: batches.name,
+        })
+        .from(oralQuestions)
+        .innerJoin(
+          memberships,
+          and(
+            eq(memberships.tenantId, oralQuestions.tenantId),
+            eq(memberships.id, oralQuestions.membershipId),
+          ),
+        )
+        .innerJoin(
+          batches,
+          and(
+            eq(batches.tenantId, oralQuestions.tenantId),
+            eq(batches.id, oralQuestions.batchId),
+          ),
+        )
+        .where(
+          and(
+            eq(oralQuestions.tenantId, tenantId),
+            inArray(oralQuestions.id, ids),
+          ),
+        ))
+        names.set(id, `${person}, ${batch}`);
       for (const row of await tx
         .select({
           id: evaluations.id,
@@ -161,7 +212,7 @@ export async function listActivity(
           (row.resourceType === "activity" ? "A deleted activity" : "Unknown"),
         changedFields: row.changedFields,
       })),
-      next: rows.length > ACTIVITY_PAGE ? shown.at(-1)!.id : null,
+      next: rows.length > limit ? shown.at(-1)!.id : null,
     };
   });
 }

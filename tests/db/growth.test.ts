@@ -4,12 +4,7 @@ import { getDatabase } from "@/db";
 import { growthStepChanges } from "@/db/schema";
 import type { Access } from "@/modules/access";
 import { approveAndShare } from "@/modules/evaluations/feedback";
-import {
-  changeStep,
-  readGrowthCounts,
-  readOwnGrowth,
-  readStudentGrowth,
-} from "@/modules/growth";
+import { changeStep, readOwnGrowth, readStudentGrowth } from "@/modules/growth";
 import { assignTask, createTask, openTask } from "@/modules/practice";
 import { handInPractice, readOwnTask } from "@/modules/practice/student";
 import { closeNow } from "@/modules/quizzes";
@@ -160,14 +155,4 @@ it("practice that a teacher gave comes first, and practising the topic answers t
   });
   expect(await keys()).toEqual(["feedback"]);
   expect((await sources())[0]).toBe("practice");
-});
-
-it("the Director gets numbers only", async () => {
-  const counts = await readGrowthCounts(group.director);
-  expect(counts.quizStudents).toBeGreaterThanOrEqual(1);
-  expect(
-    Object.values(counts).every((value) => typeof value === "number"),
-  ).toBe(true);
-  for (const who of [group.teacher, asha])
-    await expect(readGrowthCounts(who)).rejects.toThrow("forbidden");
 });

@@ -138,6 +138,11 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | WellTalk remembers that a student opened a piece of feedback, only to take it off that list. Nobody else is shown it. A corrected version waits again | The least that is needed. Whether teachers should see it is for WellTalk to say. 29 December 2026 |
 | Work from a batch the student has left is not in the list. Feedback from there stays under "Your feedback" | They cannot do that work any more, but what was said to them stays theirs. 29 December 2026 |
 
+| The Director and office staff get no AI assistant. They get clear pages with numbers and lists | Decided by the product owner, 29 December 2026. The assistant for enquiries in Phase 5 is for visitors, not for staff |
+| The Director's overview answers three questions: what needs me, what is happening, what changed. Every number opens the list it was counted from, and both come from the same reading of the records | Asked for by the product owner, 29 December 2026. No percentages, scores, ranks or charts |
+| The Director sees titles, names and counts. No note, mark, feedback, answer or result is read for these pages | The rule since Phase 2, now also for quizzes and practice. 29 December 2026 |
+| "What is happening" covers 30 days. A note counts as late when it was saved more than three days ago and nothing was shared | The three days were asked for by the product owner, the 30 are our choice. 29 December 2026 |
+
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.

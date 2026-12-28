@@ -101,7 +101,10 @@ export async function addOral(
     );
     if (
       !students.some(
-        (place) => place.personId === studentId && place.when === "now",
+        (place) =>
+          place.personId === studentId &&
+          place.when === "now" &&
+          !place.personRemoved,
       )
     )
       throw new InputError("studentId", "Choose a student.");

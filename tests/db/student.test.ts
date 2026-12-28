@@ -7,7 +7,6 @@ import {
   archiveActivity,
   readActivity,
   savePeople,
-  setActivityStatus,
 } from "@/modules/activities";
 import { mockProvider } from "@/modules/ai/mock";
 import { archiveBatch, endPlace, readBatch } from "@/modules/batches";
@@ -19,10 +18,7 @@ import {
   saveFeedbackDraft,
   type FeedbackInput,
 } from "@/modules/evaluations/feedback";
-import {
-  readProgress,
-  readStudentHistory,
-} from "@/modules/evaluations/history";
+import { readStudentHistory } from "@/modules/evaluations/history";
 import { correctNote } from "@/modules/evaluations/notes";
 import {
   listOwnFeedback,
@@ -266,35 +262,5 @@ describe("the others", () => {
       await expect(readStudentHistory(teacher, wrong)).rejects.toThrow(
         "not_found",
       );
-    for (const who of [teacher, asha])
-      await expect(readProgress(who)).rejects.toThrow("forbidden");
-  });
-
-  it("the Director sees counts, one for each student or group, and no words", async () => {
-    await fresh();
-    const single = await group.start();
-    await share(await group.note(single, "Asha Sample", "Secret note", 4));
-    const debate = await group.start("group", { title: "Second debate" });
-    await share(await group.note(debate, "Group A", "Secret note"));
-    // Extra feedback for a member counts neither as done nor as missing.
-    await share(await group.note(debate, "Chitra Sample", "Secret note"));
-    await setActivityStatus(teacher, debate, "completed");
-    const progress = await readProgress(group.director);
-    // One of three students, and one of two groups.
-    expect(progress.batches.get(group.batchId)).toEqual({
-      shared: 2,
-      total: 5,
-    });
-    expect(progress.waiting.filter((w) => w.id === debate)).toMatchObject([
-      { title: "Second debate", waiting: 1 },
-    ]);
-    // Still running, so nothing is late yet.
-    expect(progress.waiting.some((w) => w.id === single)).toBe(false);
-    expect(
-      progress.held.filter((h) => [single, debate].includes(h.id)),
-    ).toHaveLength(2);
-    expect(
-      JSON.stringify({ ...progress, batches: [...progress.batches] }),
-    ).not.toMatch(/Secret|content|Asha|Chitra/i);
   });
 });

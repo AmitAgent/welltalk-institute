@@ -2,19 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase } from "@/db";
 import { memberships } from "@/db/schema";
-import { addDays, type Day } from "@/lib/dates";
-import { today } from "@/lib/today";
-import {
-  AccessError,
-  can,
-  requirePermission,
-  type Access,
-} from "@/modules/access";
+import { AccessError, can, type Access } from "@/modules/access";
 import {
   loadActivities,
   loadGroups,
   loadParticipants,
-  targetsOf,
   taughtBatches,
   type Activity,
 } from "@/modules/activities/records";
@@ -100,87 +92,6 @@ export async function readStudentHistory(
           },
         ];
       }),
-    };
-  });
-}
-
-export const PROGRESS_DAYS = 30;
-const HELD_DAYS = 7;
-
-export type Progress = {
-  batches: Map<string, { shared: number; total: number }>;
-  /** Held in the last seven days, newest first. */
-  held: { id: string; title: string; batchName: string; heldOn: Day }[];
-  /** Completed, and someone still waits for feedback. */
-  waiting: {
-    id: string;
-    title: string;
-    batchName: string;
-    heldOn: Day;
-    waiting: number;
-  }[];
-};
-
-/**
- * For the Director: only counts. One is expected for each student who took part, or for each group in a group activity.
- * No note, mark or feedback text is read here.
- */
-export async function readProgress(access: Access): Promise<Progress> {
-  requirePermission(access, "feedback.progress");
-  return getDatabase().withTenant(access.tenantId, async (scope) => {
-    const from = addDays(today(), 1 - PROGRESS_DAYS);
-    const heldFrom = addDays(today(), 1 - HELD_DAYS);
-    const activities = (await loadActivities(scope, "open_batches")).filter(
-      (a) =>
-        !a.archived &&
-        a.heldOn >= from &&
-        (a.status === "in_progress" || a.status === "completed"),
-    );
-    const ids = activities.map((activity) => activity.id);
-    const people = await loadParticipants(scope, ids);
-    const groups = await loadGroups(scope, ids);
-    const states = await loadStates(scope, ids);
-    const batches: Progress["batches"] = new Map();
-    const waiting: Progress["waiting"] = [];
-    for (const activity of activities) {
-      const here = (row: { activityId: string }) =>
-        row.activityId === activity.id;
-      const expected = targetsOf({
-        ...activity,
-        groups: groups.filter(here),
-        people: people.filter(here),
-      }).filter((target) => target.expected);
-      const shared = expected.filter((target) =>
-        states.some(
-          (s) => s.shared && (s.participantId ?? s.groupId) === target.id,
-        ),
-      ).length;
-      const old = batches.get(activity.batchId) ?? { shared: 0, total: 0 };
-      batches.set(activity.batchId, {
-        shared: old.shared + shared,
-        total: old.total + expected.length,
-      });
-      const { id, title, batchName, heldOn, status } = activity;
-      if (status === "completed" && shared < expected.length)
-        waiting.push({
-          id,
-          title,
-          batchName,
-          heldOn,
-          waiting: expected.length - shared,
-        });
-    }
-    return {
-      batches,
-      held: activities
-        .filter((activity) => activity.heldOn >= heldFrom)
-        .map(({ id, title, batchName, heldOn }) => ({
-          id,
-          title,
-          batchName,
-          heldOn,
-        })),
-      waiting,
     };
   });
 }
