@@ -209,8 +209,11 @@ export async function saveNote(
   access: Access,
   about: NoteAbout,
   input: NoteValue,
-  { base, finish }: { base: number; finish: boolean },
+  { base, finish, writer }: { base: number; finish: boolean; writer?: string },
 ): Promise<SendResult> {
+  // A window that stayed open after someone else signed in still sends by itself, but never in that person's name.
+  if (writer !== undefined && writer !== access.membershipId)
+    return { ok: false, signedOut: true };
   requirePermission(access, "activities.manage");
   const typed = noteSchema.parse(input);
   // While someone types, a space at the end is not a mistake.
@@ -223,7 +226,8 @@ export async function saveNote(
       throw new InputError("form", "Write a note, tap a word or give a mark.");
     if (same(saved, value) && (saved.version > 0 || !finish))
       return { ok: true, saved };
-    if (saved.revision !== base || saved.version > 0)
+    // Words that are there already are no conflict, whatever the device has heard of them.
+    if (saved.version > 0 || (saved.revision !== base && !same(saved, value)))
       return { ok: false, theirs: saved };
 
     let evaluationId = saved.evaluationId;

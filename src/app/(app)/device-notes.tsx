@@ -24,6 +24,7 @@ export function outboxOf(owner: string): NoteOutbox {
         sendNoteAction(note.address, note.value, {
           base: note.base,
           finish: note.finish,
+          writer: owner,
         }),
       ),
     };

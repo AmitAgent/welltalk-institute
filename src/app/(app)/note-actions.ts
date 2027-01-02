@@ -14,7 +14,7 @@ import { correctNote, saveNote } from "@/modules/evaluations/notes";
 export async function sendNoteAction(
   address: NoteAddress,
   value: NoteValue,
-  how: { base: number; finish: boolean },
+  how: { base: number; finish: boolean; writer: string },
 ): Promise<SendResult> {
   const access = await getAccess();
   if (!access || access.needsTwoFactor) return { ok: false, signedOut: true };

@@ -144,6 +144,35 @@ describe("a student", () => {
     expect(await markOf()).toEqual({ given: 9, outOf: 10 });
   });
 
+  it("sees the corrected mark when the teacher approves words that were written before the correction", async () => {
+    const activityId = await group.start("individual", { showMarks: "yes" });
+    const id = await group.note(activityId, "Chitra Sample", NOTE, 6);
+    const markOf = async () =>
+      (await readOwnFeedback(chitra, id)).feedback.mark;
+    const correct = async (mark: number, base: number) =>
+      correctNote(
+        teacher,
+        await group.about(activityId, "Chitra Sample"),
+        { note: NOTE, tags: [], mark },
+        { base, reason: "Wrong sheet" },
+      );
+    await saveFeedbackDraft(teacher, id, words());
+    await correct(9, 1);
+    const [draft] = (await readEvaluation(teacher, id)).feedback;
+    await share(id, { basedOn: draft!.id, seen: 1 });
+    expect(await markOf()).toEqual({ given: 9, outOf: 10 });
+
+    // The same words fit the next correction too, and can be shared with it.
+    await correct(8, 2);
+    const shared = (await readEvaluation(teacher, id)).feedback.at(-1)!;
+    await share(id, {
+      basedOn: shared.id,
+      seen: shared.version,
+      reason: "Mark",
+    });
+    expect(await markOf()).toEqual({ given: 8, outOf: 10 });
+  });
+
   it("keeps what was shared after leaving the batch and after everything is archived", async () => {
     const before = await listOwnFeedback(asha);
     const activityId = before[0]!.activityId;

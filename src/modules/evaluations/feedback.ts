@@ -263,8 +263,9 @@ async function writeVersion(
     throw new InputError("reason", "Say why you are changing it.");
   const base = versions.find((v) => v.id === basedOn);
   if (basedOn && !base) throw new AccessError("not_found");
+  // Words written before the note was corrected belong to the old mark, so they become a new version of the new note.
   const unchanged =
-    base &&
+    base?.noteId === note.id &&
     base.didWell === text.didWell &&
     base.workOn === text.workOn &&
     base.nextStep === text.nextStep;

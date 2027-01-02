@@ -146,6 +146,42 @@ it("shows both notes after a conflict, sends nothing by itself, and follows the 
   expect(store.data.size).toBe(0);
 });
 
+it("words of this device that arrived although the answer was lost are not a conflict", async () => {
+  // The first try reached the server and its answer got lost; the second did not get there at all.
+  send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const box = outbox();
+  box.write(one, value("Good"), 0);
+  await vi.advanceTimersByTimeAsync(800);
+  send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  box.write(one, value("Good start"), 0);
+  await vi.advanceTimersByTimeAsync(800);
+  box.stop();
+  // Also after the page was closed and opened again.
+  const later = outbox();
+  send.mockResolvedValueOnce({ ok: false, theirs: server("Good", 1) });
+  later.write(one, value("Good start, clear voice"), 0, true);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(send).toHaveBeenCalledTimes(4);
+  expect(send.mock.calls[3]![0]).toMatchObject({
+    value: value("Good start, clear voice"),
+    base: 1,
+    finish: true,
+  });
+  expect(noteOf(later)).toBeUndefined();
+
+  // An original is never written over, and neither are words that this device did not send.
+  for (const theirs of [server("Good", 2, 1), server("Tablet", 2)]) {
+    send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    later.write(two, value("Good"), 0);
+    await vi.advanceTimersByTimeAsync(800);
+    send.mockResolvedValueOnce({ ok: false, theirs });
+    later.write(two, value("Good and long"), 0, true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(noteOf(later, two)).toMatchObject({ state: "conflict", theirs });
+    later.drop(keyOf(two));
+  }
+});
+
 it("a refusal is not sent again and again", async () => {
   send.mockResolvedValueOnce({ ok: false, refused: "The highest mark is 10." });
   const box = outbox();

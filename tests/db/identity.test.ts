@@ -684,10 +684,11 @@ describe("two-factor", () => {
     const request = await signedInDirector();
     const renew = (password: string, code: string) =>
       renewBackupCodes(director, { password, code }, request);
-    const enter = async (code: string) =>
-      signInWithCode({ code, backup: true }, from(await pending()));
-    // Someone who has reached the second step with an old code in hand.
+    // Someone who has reached the second step with an old code in hand. A wrong code leaves them there. Each new
+    // sign-in would hash a password, which is slow on purpose, and that is not what this test is about.
     const waiting = from(await pending());
+    const enter = (code: string) =>
+      signInWithCode({ code, backup: true }, waiting);
 
     expect(await renew("wrong password", totpFrom(directorUri))).toEqual({
       ok: false,
@@ -702,9 +703,6 @@ describe("two-factor", () => {
     const renewed = await renew(PASSWORD, totpFrom(directorUri));
     if (!renewed.ok) throw new Error(renewed.why);
     expect(renewed.backupCodes).toHaveLength(10);
-    expect(
-      await signInWithCode({ code: backupCodes[1]!, backup: true }, waiting),
-    ).toBe("wrong");
     for (const old of backupCodes.slice(1, 3))
       expect(await enter(old)).toBe("wrong");
     expect(await enter(renewed.backupCodes[0]!)).toBe("signed_in");
