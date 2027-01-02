@@ -185,11 +185,6 @@ const activitySchema = z.object({
     ],
     "Enter a whole number from 1 to 100, or leave it empty for no marks.",
   ),
-  /** Off unless the teacher chooses it. */
-  showMarks: z
-    .enum(["no", "yes"], "Choose one.")
-    .default("no")
-    .transform((choice) => choice === "yes"),
 });
 export type ActivityInput = z.input<typeof activitySchema>;
 
@@ -201,7 +196,6 @@ const FIELDS = {
   mode: "mode",
   criteria: "criteria",
   maxMark: "max_mark",
-  showMarks: "show_marks",
 } as const;
 
 export async function createActivity(

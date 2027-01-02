@@ -3,7 +3,7 @@ import { hideRefusal, requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { listCoursesAndBatches, readBatch } from "@/modules/batches";
 import { ArchiveButton } from "../../archive";
-import { BatchForm } from "../../forms";
+import { BatchForm, StudentViewForm } from "../../forms";
 
 export const metadata: Metadata = { title: "Edit batch" };
 
@@ -28,6 +28,15 @@ export default async function EditBatchPage({
               name: batch.name,
               startsOn: batch.startsOn ?? "",
               endsOn: batch.endsOn ?? "",
+            }}
+          />
+        </Section>
+        <Section title="What students see">
+          <StudentViewForm
+            id={batch.id}
+            initial={{
+              showMarks: batch.showMarks ? "yes" : "no",
+              groupFeedback: batch.groupFeedback,
             }}
           />
         </Section>

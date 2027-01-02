@@ -5,7 +5,6 @@
 | ID | Question | Blocks | Answer | Confirmed by, date |
 | --- | --- | --- | --- | --- |
 | D3 | Some students are under 18 (confirmed by the product owner, 28 December 2026). Still open: how must a parent's consent be verified, and what must the wording say? Needs legal advice (India's DPDP rules, main duties from May 2027). Until then the app records consent with placeholder wording. | Phase 2 go-live, Phase 4 | | |
-| D4 | Do students see marks, or only written feedback? Do group members see group feedback, their own, or both? | Pilot | Built so that the teacher chooses for each activity whether students see the mark, off by default. Group members see both, labelled as two different things. WellTalk still has to confirm it | Built as asked by the product owner, 28 December 2026 |
 | D5 | Which recordings may be kept, and for how long? | Phase 4 | | |
 | D6 | Approved course, batch, duration, fee and location details | Phase 5 | | |
 | D7 | Who answers enquiries and follow-ups? | Phase 5 | | |
@@ -92,6 +91,9 @@ These do not block Phase 2. Where one touches a decision above, its number is gi
 | The mark a student sees is the one in the note that the shared feedback was written from | A corrected mark appears only after the teacher approves again. Phase 2 Part D, 28 December 2026 |
 | A corrected feedback says "Corrected on" with the date. The student does not see the reason or the earlier version | The reason can name another student. Phase 2 Part D, 28 December 2026 |
 | Progress for the Director covers the last 30 days: one feedback for each student who took part, or for each group in a group activity | Extra feedback for one group member is welcome but not expected. Phase 2 Part D, 28 December 2026 |
+| D4, marks: students do not see marks. The Director can switch them on for each batch | Decided by the product owner, 2 January 2027. A Director's setting, so WellTalk can change it later. It replaces the teacher's choice for each activity |
+| D4, groups: each member sees the group's feedback and their own, never another member's own feedback | Decided by the product owner, 2 January 2027. The Director can show only the group's or only their own in a batch. "Never another member's" is a rule in the code, not a setting |
+| Both settings belong to the batch, and count at once for feedback that is shared already | One place to look, and no old feedback with other rules. The page says so before saving. A teacher is told when students do not see what they write. Phase 2, 2 January 2027 |
 
 | Before a note goes to the AI, the teacher sees the exact text, can hide more words, and must agree. The server works the text out again and sends it only when it is the same | Asked for by the product owner, 29 December 2026 |
 | Nothing about a student under 18 goes to the AI, nor about a group with such a member, present or absent. Unknown age counts as under 18. One setting, `AI_UNDER_18`, changes it. The teacher reads only "not available for this feedback" | Until D3 is answered. Asked for by the product owner, 29 December 2026. Counting absent members and unknown ages is our choice |

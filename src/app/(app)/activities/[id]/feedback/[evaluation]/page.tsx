@@ -40,6 +40,10 @@ export default async function FeedbackPage({
   const hasWords = /\p{L}/u.test(note.note);
   const canAsk = await aiState(access, evaluationId).catch(hideRefusal);
   const behind = newest && newest.noteId !== note.id;
+  // The Director can hide one of the two kinds after a group activity. The teacher must not think it is read.
+  const hidden =
+    activity.mode === "group" &&
+    activity.groupFeedback === (target.kind === "group" ? "own" : "group");
   const place = targets.findIndex((t) => t.id === target.id);
   // The next one down the list, then from the top again.
   const next = [...targets.slice(place + 1), ...targets.slice(0, place)].find(
@@ -69,12 +73,24 @@ export default async function FeedbackPage({
             <Note key={version.id} note={version} />
           ))}
         </Section>
+        {hidden && (
+          <p>
+            <strong>Students do not see this feedback now.</strong> In{" "}
+            {activity.batchName} the Director shows{" "}
+            {target.kind === "group"
+              ? "only each student's own feedback"
+              : "only the group's feedback"}{" "}
+            after a group activity. You can still write and approve it.
+          </p>
+        )}
         {shared && (
           <Section
             title={
-              target.kind === "group"
-                ? "What the group sees"
-                : "What the student sees"
+              hidden
+                ? "Approved, but hidden from students"
+                : target.kind === "group"
+                  ? "What the group sees"
+                  : "What the student sees"
             }
           >
             <FeedbackPanel
@@ -91,27 +107,31 @@ export default async function FeedbackPage({
               date={momentText(shared.sharedAt!)}
               {...pick(shared)}
             />
-            <CopyText
-              label={
-                target.kind === "group"
-                  ? `Link for the members of ${target.name}`
-                  : `Link for ${target.name}`
-              }
-              text={new URL(
-                `/feedback/${evaluationId}`,
-                getEnv().APP_URL,
-              ).toString()}
-              button="Copy link for WhatsApp"
-              variant="secondary"
-            />
-            <p className="text-ink-muted">
-              Paste it yourself. It shows nothing without signing in, and only
-              to{" "}
-              {target.kind === "group"
-                ? "the members who took part"
-                : "this student"}
-              .
-            </p>
+            {!hidden && (
+              <>
+                <CopyText
+                  label={
+                    target.kind === "group"
+                      ? `Link for the members of ${target.name}`
+                      : `Link for ${target.name}`
+                  }
+                  text={new URL(
+                    `/feedback/${evaluationId}`,
+                    getEnv().APP_URL,
+                  ).toString()}
+                  button="Copy link for WhatsApp"
+                  variant="secondary"
+                />
+                <p className="text-ink-muted">
+                  Paste it yourself. It shows nothing without signing in, and
+                  only to{" "}
+                  {target.kind === "group"
+                    ? "the members who took part"
+                    : "this student"}
+                  .
+                </p>
+              </>
+            )}
           </Section>
         )}
         {!activity.archived && (

@@ -13,6 +13,7 @@ import {
   moveAction,
   saveBatchAction,
   saveCourseAction,
+  saveStudentViewAction,
 } from "./actions";
 
 const FORM = "flex max-w-[32rem] flex-col gap-24";
@@ -104,6 +105,61 @@ export function BatchForm({
       <div>
         <Button type="submit" wide pending={pending && "Saving"}>
           {id ? "Save" : "Add batch"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function StudentViewForm({
+  id,
+  initial,
+}: {
+  id: string;
+  initial: Record<"showMarks" | "groupFeedback", string>;
+}) {
+  const [{ errors, values }, action, pending] = useActionState(
+    saveStudentViewAction.bind(null, id),
+    start(initial),
+  );
+  return (
+    <form action={action} className={FORM}>
+      <p>
+        This counts at once, also for feedback that is already shared in this
+        batch.
+      </p>
+      <Select
+        key={`marks-${values.showMarks}`}
+        label="Do students see marks?"
+        hint="Only beside feedback that a teacher has shared."
+        name="showMarks"
+        defaultValue={values.showMarks}
+        error={errors.showMarks}
+      >
+        <option value="no">No, only teachers see them</option>
+        <option value="yes">Yes</option>
+      </Select>
+      <Select
+        key={`group-${values.groupFeedback}`}
+        label="After a group activity, a student sees"
+        hint="Nobody ever sees the feedback for another member."
+        name="groupFeedback"
+        defaultValue={values.groupFeedback}
+        error={errors.groupFeedback}
+      >
+        <option value="both">The group&apos;s feedback and their own</option>
+        <option value="group">Only the group&apos;s feedback</option>
+        <option value="own">Only their own feedback</option>
+      </Select>
+      <FormError>{errors.form}</FormError>
+      <div>
+        <Button
+          type="submit"
+          variant="secondary"
+          wide
+          pending={pending && "Saving"}
+        >
+          Save what students see
         </Button>
       </div>
     </form>

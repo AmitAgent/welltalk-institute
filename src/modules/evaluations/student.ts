@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { getDatabase, type TenantScope } from "@/db";
 import {
   activities,
   activityGroups,
   activityParticipants,
+  batches,
   evaluationNotes,
   evaluations,
   feedbackVersions,
@@ -31,7 +32,7 @@ export type OwnFeedback = FeedbackWords & {
   sharedAt: Date;
   /** True when it replaced an earlier version that students could read. */
   corrected: boolean;
-  /** Only when the teacher chose to show marks in this activity. */
+  /** Only when the Director switched marks on for this batch. */
   mark: { given: number; outOf: number } | null;
 };
 
@@ -48,7 +49,7 @@ async function loadOwn(
       title: activities.title,
       type: activities.type,
       heldOn: activities.heldOn,
-      showMarks: activities.showMarks,
+      showMarks: batches.showMarks,
       group: activityGroups.name,
     })
     .from(activityParticipants)
@@ -69,6 +70,13 @@ async function loadOwn(
         eq(activities.id, evaluations.activityId),
       ),
     )
+    .innerJoin(
+      batches,
+      and(
+        eq(batches.tenantId, activities.tenantId),
+        eq(batches.id, activities.batchId),
+      ),
+    )
     .leftJoin(
       activityGroups,
       and(
@@ -82,6 +90,16 @@ async function loadOwn(
         eq(activityParticipants.membershipId, membershipId),
         // Someone who was not there is not part of what the group did.
         eq(activityParticipants.absent, false),
+        // The Director's choice for the batch. It matters only after a group activity.
+        or(
+          eq(activities.mode, "individual"),
+          eq(batches.groupFeedback, "both"),
+          and(
+            eq(batches.groupFeedback, "group"),
+            isNotNull(evaluations.groupId),
+          ),
+          and(eq(batches.groupFeedback, "own"), isNull(evaluations.groupId)),
+        ),
       ),
     )
     .orderBy(desc(activities.heldOn));

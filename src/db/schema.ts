@@ -311,6 +311,10 @@ export const courses = pgTable(
   ],
 );
 
+/** After a group activity a member sees the group's feedback and their own, only the group's, or only their own. */
+export const GROUP_FEEDBACK = ["both", "group", "own"] as const;
+export type GroupFeedback = (typeof GROUP_FEEDBACK)[number];
+
 export const batches = pgTable(
   "batches",
   {
@@ -321,6 +325,12 @@ export const batches = pgTable(
     startsOn: date("starts_on"),
     /** The last day, for people to read. It gives or ends nobody's access. */
     endsOn: date("ends_on"),
+    /** The Director's choice: do students see the mark beside shared feedback? It counts at once, also for the past. */
+    showMarks: boolean("show_marks").notNull().default(false),
+    /** The Director's choice: what a member sees after a group activity. Never another member's own feedback. */
+    groupFeedback: text("group_feedback", { enum: GROUP_FEEDBACK })
+      .notNull()
+      .default("both"),
     archivedAt: moment("archived_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -334,6 +344,10 @@ export const batches = pgTable(
     }),
     index("batches_course_idx").on(t.tenantId, t.courseId),
     check("batches_dates_check", sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      "batches_group_feedback_check",
+      sql`${t.groupFeedback} in ('both', 'group', 'own')`,
+    ),
     tenantIsolation(),
   ],
 );
@@ -539,8 +553,6 @@ export const activities = pgTable(
       .default(sql`'{}'::text[]`),
     /** Empty when this activity has no marks. */
     maxMark: integer("max_mark"),
-    /** The teacher decides for each activity whether students see the mark beside shared feedback. */
-    showMarks: boolean("show_marks").notNull().default(false),
     status: text("status", { enum: ACTIVITY_STATUSES })
       .notNull()
       .default("draft"),

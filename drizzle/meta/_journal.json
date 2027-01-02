@@ -120,6 +120,13 @@
       "when": 1798482440565,
       "tag": "0016_show_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798883246870,
+      "tag": "0017_student_view",
+      "breakpoints": true
     }
   ]
 }

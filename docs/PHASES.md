@@ -69,7 +69,7 @@ Order: 1, 2, 3, 4 in sequence. Phase 5 needs only Phase 2. Phase 6 needs only th
 
 **Goal:** the heart of WellTalk. A real teacher finishes the whole loop on a phone without help.
 **Read in VISION.md:** sections 2, 5.2, 7, 8, 10.
-**Blocked until decided:** D2 (student sign-in), D4 (what students see).
+**Decided:** D2 (student sign-in) and D4 (what students see). See `docs/DECISIONS.md`.
 
 ### Part A: speaking activities
 - Tables: activities, activity_groups, activity_participants, activity_criteria.

@@ -9,6 +9,7 @@ import {
   courses,
   memberships,
   type ActivityStatus,
+  type GroupFeedback,
 } from "@/db/schema";
 import type { Day } from "@/lib/dates";
 import { InputError } from "@/lib/input-error";
@@ -29,8 +30,9 @@ export type Activity = {
   criteria: string[];
   /** Null when this activity has no marks. */
   maxMark: number | null;
-  /** Whether students see the mark beside shared feedback. */
+  /** Both are the Director's choice for the batch: see `batches` in the schema. */
   showMarks: boolean;
+  groupFeedback: GroupFeedback;
   status: ActivityStatus;
   archived: boolean;
 };
@@ -67,6 +69,8 @@ export async function loadActivities(
     .select({
       activity: activities,
       batchName: batches.name,
+      showMarks: batches.showMarks,
+      groupFeedback: batches.groupFeedback,
       courseName: courses.name,
     })
     .from(activities)
@@ -95,11 +99,10 @@ export async function loadActivities(
       ),
     )
     .orderBy(desc(activities.heldOn), desc(activities.createdAt));
-  return rows.map(({ activity, batchName, courseName }) => ({
+  return rows.map(({ activity, ...batch }) => ({
     id: activity.id,
     batchId: activity.batchId,
-    batchName,
-    courseName,
+    ...batch,
     title: activity.title,
     type: activity.type,
     heldOn: activity.heldOn,
@@ -107,7 +110,6 @@ export async function loadActivities(
     mode: activity.mode,
     criteria: activity.criteria,
     maxMark: activity.maxMark,
-    showMarks: activity.showMarks,
     status: activity.status,
     archived: activity.archivedAt !== null,
   }));

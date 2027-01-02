@@ -68,7 +68,6 @@ for (const [name, port, ai] of [
     await desk.getByLabel("Title").fill(TITLE);
     await desk.getByLabel("Kind of activity").fill("Debate");
     await desk.getByLabel("Who speaks").selectOption("group");
-    await desk.getByLabel(/Do students see their mark/).selectOption("yes");
     await desk.getByRole("button", { name: "Add activity" }).click();
 
     // 3. Who took part, in which group, and who presented.
@@ -141,6 +140,16 @@ for (const [name, port, ai] of [
     await expect(
       phone.getByText("For your whole group, Group A"),
     ).toBeVisible();
+    // Marks stay hidden until the Director switches them on for the batch.
+    await expect(phone.getByText(/out of 10/)).toHaveCount(0);
+    await office.goto(`${batchUrl}/edit`);
+    await office.getByLabel("Do students see marks?").selectOption("yes");
+    await screen(office, "batch-student-view");
+    await office
+      .getByRole("button", { name: "Save what students see" })
+      .click();
+    await office.waitForURL(batchUrl);
+    await phone.reload();
     await expect(phone.getByText("7 out of 10, for the group")).toBeVisible();
     await expect(phone.getByText("Wording helped by AI.")).toHaveCount(
       ai ? 1 : 0,
@@ -166,6 +175,34 @@ for (const [name, port, ai] of [
     expect(await shared.content()).not.toMatch(
       /opening was clear|Clear opening|eye contact/,
     );
+
+    // The Director can show only each student's own feedback. The teacher is told, and it can be undone.
+    for (const [choice, panels] of [
+      ["own", 0],
+      ["both", 1],
+    ] as const) {
+      await office.goto(`${batchUrl}/edit`);
+      await office
+        .getByLabel("After a group activity, a student sees")
+        .selectOption(choice);
+      await office
+        .getByRole("button", { name: "Save what students see" })
+        .click();
+      await office.waitForURL(batchUrl);
+      await phone.reload();
+      await expect(phone.getByText("For you", { exact: true })).toBeVisible();
+      await expect(
+        phone.getByText("For your whole group, Group A"),
+      ).toHaveCount(panels);
+      await desk.goto(activityUrl);
+      await desk.getByRole("link", { name: "Group A", exact: true }).click();
+      await expect(
+        desk.getByText("Students do not see this feedback now."),
+      ).toHaveCount(1 - panels);
+      await expect(
+        desk.getByRole("textbox", { name: /Link for the members/ }),
+      ).toHaveCount(panels);
+    }
 
     // 8. The teacher comes back to the original note and the history.
     await desk.goto("/teacher");

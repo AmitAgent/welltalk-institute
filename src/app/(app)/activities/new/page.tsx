@@ -55,7 +55,6 @@ export default async function NewActivityPage({
                   mode: "individual",
                   criteria: "",
                   maxMark: "10",
-                  showMarks: "no",
                 }),
             batchId: source?.batchId ?? batches[0]!.id,
             heldOn: today(),

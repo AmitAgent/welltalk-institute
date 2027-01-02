@@ -16,11 +16,13 @@ import {
   changeBatch,
   changeCourse,
   changePlaceDates,
+  changeStudentView,
   createBatch,
   createCourse,
   endPlace,
   moveStudent,
   type PlaceKind,
+  type StudentViewInput,
 } from "@/modules/batches";
 
 /** The browser sends these, so they are checked before use. */
@@ -65,6 +67,25 @@ export async function saveBatchAction(
     return { errors: toErrors(error), values };
   }
   redirect(`/batches/${saved}`);
+}
+
+export async function saveStudentViewAction(
+  id: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requireAccess();
+  const values = valuesOf(form, ["showMarks", "groupFeedback"]);
+  try {
+    await changeStudentView(
+      access,
+      String(id),
+      values as unknown as StudentViewInput,
+    );
+  } catch (error) {
+    return { errors: toErrors(error), values };
+  }
+  redirect(`/batches/${String(id)}`);
 }
 
 export async function archiveAction(

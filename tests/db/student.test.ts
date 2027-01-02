@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDatabase } from "@/db";
+import { auditLogs } from "@/db/schema";
 import { today } from "@/lib/today";
 import type { Access } from "@/modules/access";
 import {
@@ -10,7 +12,13 @@ import {
   setActivityStatus,
 } from "@/modules/activities";
 import { mockProvider } from "@/modules/ai/mock";
-import { archiveBatch, endPlace, readBatch } from "@/modules/batches";
+import {
+  archiveBatch,
+  changeStudentView,
+  endPlace,
+  readBatch,
+  type StudentViewInput,
+} from "@/modules/batches";
 import { draftWithAi, previewForAi } from "@/modules/evaluations/ai-draft";
 import {
   approveAndShare,
@@ -59,6 +67,14 @@ const words = (over: Partial<FeedbackInput> = {}): FeedbackInput => ({
 const share = (id: string, over?: Partial<FeedbackInput>) =>
   approveAndShare(teacher, id, words(over));
 
+/** What the Director chooses for the batch. Left out means the choice a new batch has. */
+const view = (over: Partial<StudentViewInput> = {}, who = group.director) =>
+  changeStudentView(who, group.batchId, {
+    showMarks: "no",
+    groupFeedback: "both",
+    ...over,
+  });
+
 describe("a student", () => {
   beforeAll(fresh);
 
@@ -97,7 +113,7 @@ describe("a student", () => {
       approvedBy: "Teacher One",
       sharedAt: expect.any(Date) as Date,
       corrected: false,
-      // The teacher did not choose to show it.
+      // The Director did not switch marks on.
       mark: null,
     });
     // Not the note, a draft, a removed point or a quote, wherever one looks in the answer.
@@ -125,12 +141,15 @@ describe("a student", () => {
     expect(JSON.stringify(feedback)).not.toMatch(/reason|Mixed/i);
   });
 
-  it("sees a mark only where the teacher allows it, and the one the feedback was written from", async () => {
-    const activityId = await group.start("individual", { showMarks: "yes" });
+  it("sees a mark only where the Director switched it on, and the one the feedback was written from", async () => {
+    const activityId = await group.start("individual");
     const id = await group.note(activityId, "Chitra Sample", NOTE, 6);
     await share(id);
     const markOf = async () =>
       (await readOwnFeedback(chitra, id)).feedback.mark;
+    // Off in a new batch. Switched on, it counts at once for what is shared already.
+    expect(await markOf()).toBeNull();
+    await view({ showMarks: "yes" });
     expect(await markOf()).toEqual({ given: 6, outOf: 10 });
     // A corrected mark waits for the teacher to share again.
     await correctNote(
@@ -142,10 +161,13 @@ describe("a student", () => {
     expect(await markOf()).toEqual({ given: 6, outOf: 10 });
     await share(id, { seen: 1, didWell: "Better.", reason: "Mark" });
     expect(await markOf()).toEqual({ given: 9, outOf: 10 });
+    await view();
+    expect(await markOf()).toBeNull();
   });
 
   it("sees the corrected mark when the teacher approves words that were written before the correction", async () => {
-    const activityId = await group.start("individual", { showMarks: "yes" });
+    await view({ showMarks: "yes" });
+    const activityId = await group.start("individual");
     const id = await group.note(activityId, "Chitra Sample", NOTE, 6);
     const markOf = async () =>
       (await readOwnFeedback(chitra, id)).feedback.mark;
@@ -221,6 +243,72 @@ describe("a group", () => {
     ]);
     const balas = await readStudentHistory(teacher, bala.membershipId);
     expect(balas.entries[0]!.items).toHaveLength(1);
+  });
+
+  it("shows a member what the Director chose, and never another member's own feedback", async () => {
+    await fresh();
+    const activityId = await group.start("group");
+    const groupId = await group.note(activityId, "Group A", "Good teamwork", 7);
+    const ashas = await group.note(activityId, "Asha Sample", "Clear opening");
+    const balas = await group.note(activityId, "Bala Sample", "Speak louder");
+    const single = await group.note(await group.start(), "Asha Sample");
+    for (const id of [groupId, ashas, balas, single]) await share(id);
+    const seenBy = async (who: Access) =>
+      (await listOwnFeedback(who)).map((one) => one.id).sort();
+    for (const [groupFeedback, ashaSees, balaSees] of [
+      ["both", [groupId, ashas, single], [groupId, balas]],
+      // Feedback after an activity that was not a group's is always theirs.
+      ["group", [groupId, single], [groupId]],
+      ["own", [ashas, single], [balas]],
+    ] as const) {
+      await view({ groupFeedback, showMarks: "yes" });
+      expect(await seenBy(asha), groupFeedback).toEqual([...ashaSees].sort());
+      expect(await seenBy(bala), groupFeedback).toEqual([...balaSees].sort());
+      expect(await seenBy(chitra), groupFeedback).toEqual([]);
+      // Knowing the address does not help either.
+      for (const [who, seen] of [
+        [asha, ashaSees],
+        [bala, balaSees],
+        [chitra, []],
+      ] as [Access, readonly string[]][])
+        for (const id of [groupId, ashas, balas, single])
+          if (!seen.includes(id))
+            await expect(readOwnFeedback(who, id)).rejects.toThrow("not_found");
+    }
+  });
+
+  it("only a Director of this institute changes what students see, and the log says what changed", async () => {
+    await fresh();
+    for (const who of [teacher, asha])
+      await expect(view({ showMarks: "yes" }, who)).rejects.toThrow(
+        "forbidden",
+      );
+    const foreign = await addMember(elsewhere.tenantId, ["director"]);
+    await expect(view({ showMarks: "yes" }, foreign)).rejects.toThrow(
+      "not_found",
+    );
+    await expect(
+      view({ groupFeedback: "everyone" as "both" }),
+    ).rejects.toThrow();
+    expect(await readBatch(group.director, group.batchId)).toMatchObject({
+      showMarks: false,
+      groupFeedback: "both",
+    });
+    await view({ showMarks: "yes" });
+    // Saving the same again is not a change.
+    await view({ showMarks: "yes" });
+    const entries = await getDatabase().withTenant(here.tenantId, ({ tx }) =>
+      tx
+        .select({ fields: auditLogs.changedFields })
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.resourceId, group.batchId),
+            eq(auditLogs.action, "batch.changed"),
+          ),
+        ),
+    );
+    expect(entries).toEqual([{ fields: ["show_marks"] }]);
   });
 
   it("member who was absent does not get the group's feedback", async () => {
