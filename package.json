@@ -31,6 +31,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "backup:prove": "bash scripts/ops/prove-restore.sh",
     "container:prove": "bash scripts/ops/prove-container.sh",
+    "phone:up": "bash scripts/ops/phone-test.sh up",
+    "phone:down": "bash scripts/ops/phone-test.sh down",
     "director:create": "tsx scripts/create-director.ts",
     "director:recover": "tsx scripts/recover-director.ts"
   },

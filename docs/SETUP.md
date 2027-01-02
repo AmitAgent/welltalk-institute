@@ -33,7 +33,8 @@ npm run test:e2e                     # needs db:up and a fresh build; stop npm r
 
 ```bash
 npm run backup:prove                 # needs db:up and data in welltalk_test; a real backup and restore
-npm run container:prove              # builds and starts the production setup, checks it, removes it
+npm run container:prove              # first start, update, backup, lost server and restore, then removes it all
+npm run phone:up                     # the same setup for a phone on your Wi-Fi: docs/PHONE-TEST.md. phone:down removes it
 ```
 
 Only one `next dev` can run in a folder, so stop yours before the browser tests.

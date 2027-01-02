@@ -5,25 +5,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 port=${PROOF_PORT:-3443}
-secret() { openssl rand -hex 24; }
-cat >"$work/env" <<ENV
-SITE_ADDRESS=localhost
-POSTGRES_ADMIN_PASSWORD=$(secret)
-DB_OWNER_PASSWORD=$(secret)
-DB_APP_PASSWORD=$(secret)
-AUTH_SECRET=$(secret)
-INSTITUTE_ID=00000000-0000-4000-8000-0000000000c0
-BACKUP_FOLDER=$work/backups
-ENV
+export COMPOSE_PROJECT_NAME=welltalk-proof COMPOSE_ENV_FILES=$work/env
+export COMPOSE_FILE=$PWD/compose.production.yaml:$work/override.yaml CHECK_INSECURE=1 CHECK_URL=https://localhost:$port
 # For "localhost" Caddy signs its own certificate. Only one port is opened, and only to this machine.
 cat >"$work/override.yaml" <<YAML
 services:
   web:
     ports: !override ["127.0.0.1:$port:443"]
 YAML
-mkdir "$work/backups"
-chmod 777 "$work/backups"
-dc() { docker compose -p welltalk-proof -f compose.production.yaml -f "$work/override.yaml" --env-file "$work/env" "$@"; }
+dc() { docker compose "$@"; }
 finish() {
   code=$?
   [ $code = 0 ] || dc logs --tail 30 >&2 || true
@@ -36,9 +26,11 @@ fail() { echo "FAILED: $1" >&2; exit 1; }
 site="https://localhost:$port"
 ask() { curl -sk --max-time 10 "$@"; }
 
-dc --profile tools build -q
-dc up -d --wait --quiet-pull >/dev/null 2>&1 || fail "it did not start"
-echo "ok  database, app and HTTPS start, and all report healthy"
+scripts/ops/new-server.sh localhost "$work/backups" >/dev/null
+chmod 777 "$work/backups"
+if scripts/ops/new-server.sh localhost "$work/backups" >/dev/null 2>&1; then fail "passwords were made twice"; fi
+scripts/ops/deploy.sh >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "it did not start"; }
+echo "ok  one command makes the settings, one puts it live, and all report healthy"
 [ "$(dc exec -T app id -u)" = 1000 ] || fail "the app runs as root"
 dc exec -T app sh -c 'touch /app/x' 2>/dev/null && fail "the app can change its own files"
 if dc exec -T app env | grep -qE 'OWNER|ADMIN'; then fail "the app knows the owner's password"; fi
@@ -46,11 +38,10 @@ if docker image inspect welltalk-proof-app --format '{{json .Config.Env}}' | gre
   fail "a setting is inside the image"
 fi
 echo "ok  the app is a normal user, cannot change its files and does not know the owner's password"
-dc run --rm tools npm run -s db:migrate | grep -q "up to date" || fail "migrate"
 dc run --rm tools npm run -s director:create -- --name "Sample Director" --email director@example.com \
   --institute "Sample institute" >"$work/link"
 grep -q "https://localhost/invitation#" "$work/link" || fail "first Director"
-echo "ok  one command migrates, one creates the first Director"
+echo "ok  one command creates the first Director"
 ask "$site/api/health" | grep -q '"ok"' || fail "health"
 ask -D "$work/head" "$site/sign-in" >"$work/page"
 for want in "content-security-policy: .*nonce-" "strict-transport-security: max-age=15768000" "x-frame-options: DENY" \
@@ -66,9 +57,36 @@ code=$(ask -o /dev/null -w '%{http_code}' -H "Expect:" --data-binary "@$work/big
 [ "$code" = 413 ] || fail "13 MB was answered with $code"
 echo "ok  a request that is too large is refused"
 if dc logs app web | grep -q "director@example.com"; then fail "an email is in the log"; fi
-BACKUP_KEY_PASS=proof scripts/ops/backup-key.sh "$work/key" >/dev/null 2>&1
+if scripts/ops/deploy.sh >"$work/out" 2>&1 || ! grep -q "no backup can be made" "$work/out"; then
+  fail "an update without a backup"
+fi
+echo "ok  an update is refused when no backup can be made"
+export BACKUP_KEY_PASS=proof
+scripts/ops/backup-key.sh "$work/key" >/dev/null 2>&1
 cp "$work/key/backup-public.pem" "$work/backups/"
 chmod 644 "$work/backups/backup-public.pem"
-dc exec -T db bash /ops/backup.sh welltalk /backups /backups/backup-public.pem | grep -q "Wrote" || fail "backup"
-echo "ok  a backup can be made"
+scripts/ops/deploy.sh >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "update"; }
+grep -q "^Wrote /backups/" "$work/out" || fail "the update made no backup"
+echo "ok  an update makes a backup first"
+scripts/ops/fetch-backups.sh "$work/backups" "$work/copy" | grep -q "^Newest: welltalk-.* 1 kept" || fail "copy"
+dc exec -T db sh -c 'touch -d 2026-01-01 /backups/*.backup'
+if scripts/ops/fetch-backups.sh "$work/backups" "$work/copy" 2>/dev/null; then fail "an old backup was not noticed"; fi
+echo "ok  backups are copied to another place, and an old one is noticed"
+backup=$(ls "$work"/copy/*.backup)
+before=$(dc exec -T db psql -XqU postgres -d welltalk -f /ops/fingerprint.sql | sort)
+if scripts/ops/restore-server.sh "$backup" "$work/key/backup-private.pem" </dev/null >"$work/out" 2>&1 ||
+  ! grep -q "not empty" "$work/out"; then
+  fail "a running database was not protected"
+fi
+# The server is lost: its database is gone. The settings and the copy of the backup are left.
+dc down -v >/dev/null 2>&1
+scripts/ops/restore-server.sh "$backup" "$work/key/backup-private.pem" </dev/null >"$work/out" 2>&1 ||
+  { cat "$work/out" >&2; fail "restore"; }
+grep -q "People: 1," "$work/out" || fail "the Director is not in the restored database"
+[ "$before" = "$(dc exec -T db psql -XqU postgres -d welltalk -f /ops/fingerprint.sql | sort)" ] ||
+  fail "the restored database is different"
+if dc exec -T db ls /dev/shm/key.pem >/dev/null 2>&1; then fail "the private key was left behind"; fi
+scripts/ops/deploy.sh >"$work/out" 2>&1 || { cat "$work/out" >&2; fail "start after the restore"; }
+ask "$site/api/health" | grep -q '"ok"' || fail "health after the restore"
+echo "ok  a lost server comes back from the copy: same rows, rules and rights, and it is live again"
 echo "Proved."

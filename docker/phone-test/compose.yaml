@@ -1,0 +1,7 @@
+# Added to compose.production.yaml by scripts/ops/phone-test.sh.
+services:
+  web:
+    ports: !override ["443:443"]
+    volumes: !override
+      - ./docker/phone-test/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data

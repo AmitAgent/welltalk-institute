@@ -4,8 +4,8 @@ Update after every part. Newest first.
 
 | Item | Value |
 | --- | --- |
-| Current phase | Phase 2, Parts A to D, on the branch `phase-2/feedback-loop`. Phase 1 is finished |
-| Next step | The product owner tests and reviews the pull request. Then Phase 2 Part E: deployment and pilot |
+| Current phase | Phase 2, Parts A to D and the preparation of Part E, on the branch `phase-2/feedback-loop`. Phase 1 is closed: every line was checked by running it on 2 January 2027 |
+| Next step | The product owner does `docs/PHONE-TEST.md` on a real phone and merges the pull request. Then hosting and a web address, and the first start with sample data |
 | Working today | Speaking activities, notes and marks that survive a lost connection, feedback by hand, AI drafts (off by default), student feedback, history, Director progress. From Phase 1: sign-in, two-factor and links from Part C, plus: courses and batches, teachers with dates, students in several batches, moves with history, editing people, student details, consent record for under-18s, import from CSV or pasted rows, three role homes with real data, activity log, new backup codes |
 | Deployed | No |
 | Real data | None, sample data only |
@@ -22,6 +22,15 @@ The whole of Parts A to D is built on one branch and one pull request, agreed fo
 - [x] Step 3: AI feedback draft (Part C)
 - [x] Step 4: student view, history and Director progress (Part D)
 - [x] Closing checks: the whole workflow with AI off and with the mock, four protections broken on purpose, Phase 1 records through the migrations, pictures
+
+## Progress: 2 January 2027
+
+- [x] Three faults from the second look (`phase-3/demo-ready`) corrected here: an old mark after a correction, a note saved in another person's name on a shared device, a false conflict after a lost answer
+- [x] D4: the Director chooses for each batch whether students see marks, and what group members see. Migration `0017`. The teacher's own choice for each activity is gone
+- [x] Part E without accounts: `new-server.sh`, `deploy.sh`, `restore-server.sh` and `fetch-backups.sh`, all proven by `npm run container:prove`
+- [x] `npm run phone:up` and `docs/PHONE-TEST.md`. Every step was done by a script in Chromium at phone size. **Nobody has done it on a real phone yet**
+
+**Phase 3 branches:** `phase-3/learning` has its own migration `0017` and later, made before this one. When that work continues, its migrations need new numbers and times, or a database that has this `0017` skips them. Pull request 8 is closed without merging; its branch keeps the five corrections of Phase 3 and the demo work.
 
 | Phase 2 is done when | State |
 | --- | --- |
@@ -56,7 +65,7 @@ Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), 
 - Nobody sees whether a student has read the feedback.
 - "New feedback" is the activity whose feedback was shared last. It does not remember what was already read.
 - The activity list and the student history have no search and no pages.
-- Phase 2 Part E: the container, backup, restore, headers and documents are ready and tested on a developer's machine. Nothing is deployed, no pilot has run and no line of `docs/GO-LIVE.md` is signed. Copying backups to a second place, a monitor, and deleting old records are not built.
+- Phase 2 Part E: the container, backup, restore, headers and documents are ready and tested on a developer's machine. Nothing is deployed, no pilot has run and no line of `docs/GO-LIVE.md` is signed. A monitor and deleting old records are not built. Copying backups is a script, and someone has to run it every day from another computer.
 
 ## Known limits after Phase 1 Part D
 
@@ -87,6 +96,7 @@ Rules for this work: Steps 1 and 2 on `phase-2/feedback-loop` (pull request 6), 
 
 ## Log
 
+- 2 January 2027: Phase 1 closed. D4 decided and built. Part E prepared without accounts. Pull request 8 closed.
 - 28 December 2026: Phase 2 Parts A to D built on one branch, not merged.
 - 28 December 2026: Phase 1 finished and merged. Eight phases instead of seven: a Short Video and Story Editor is the new Phase 7.
 - 28 December 2026: Phase 1 Part D built. D2 decided; D3 partly answered: some students are under 18.

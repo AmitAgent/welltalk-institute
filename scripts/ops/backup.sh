@@ -17,6 +17,8 @@ trap 'rm -f "$part"' EXIT
 PGUSER=${PGUSER:-postgres} pg_dump --format=custom --no-password "$database" |
   openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -out "$part" "$key"
 [ "$(wc -c <"$part")" -gt 1000 ] || { echo "The backup is empty." >&2; exit 1; }
+# Locked now, so the user who copies it to another place may read it. The folder itself is closed to others.
+chmod 644 "$part"
 mv "$part" "$name"
 find "$folder" -maxdepth 1 -name 'welltalk-*.backup' -mtime "+$keep" -delete
 echo "Wrote $name"

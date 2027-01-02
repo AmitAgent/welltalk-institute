@@ -47,7 +47,9 @@ WellTalk deletes nothing by itself today. These answers are needed first, and th
 ## 4. Server
 
 - [ ] Hosting is chosen (`docs/HOSTING.md`), and the bill has an owner.
-- [ ] HTTPS works, `/api/health` says `ok`, and only ports 80, 443 and SSH are open.
+- [ ] WellTalk was put live with `scripts/ops/deploy.sh`, and one update was done with it too.
+- [ ] HTTPS works without any warning in the browser, `/api/health` says `ok`, and only ports 80, 443 and SSH are open.
+- [ ] The sample people are gone: before real students come, the server starts again with an empty database.
 - [ ] **The hosting passes on the real address of each visitor.** Sign-in allows 150 tries in 15 minutes from one address. If the app cannot see the address, everyone in the institute shares one limit of 600, and one person can use it up and stop all sign-ins.
   1. Find the header in which the hosting's own proxy writes the visitor's address. Ask the provider or read its documentation.
   2. Make sure the proxy always replaces that header, or adds the address at the end. The app reads the last address in it. If a visitor can write it, they can avoid the limit.
@@ -66,9 +68,10 @@ WellTalk deletes nothing by itself today. These answers are needed first, and th
 
 ## 5. Backup proof
 
-- [ ] The nightly backup has run three nights in a row, and a copy arrives in another place.
+- [ ] The nightly backup has run three nights in a row, and `scripts/ops/fetch-backups.sh` brings a copy to another place every day. Someone sees it when that fails.
+- [ ] A copy of `.env.production` is in a password manager. Without its `AUTH_SECRET` a restored WellTalk refuses every two-factor code.
 - [ ] The private key and its passphrase are in two safe places, not on the server, and two people know where.
-- [ ] **One real backup from the real server was restored into a new database, and someone signed in to it.**
+- [ ] **One real backup from the real server was restored with `scripts/ops/restore-server.sh` on another machine, and someone signed in to it.**
 
 | Backup file | Restored on | Minutes it took | By |
 | --- | --- | --- | --- |
@@ -109,8 +112,8 @@ WellTalk deletes nothing by itself today. These answers are needed first, and th
 
 ## 8. Product
 
-- [ ] The product owner has tried every step by hand on a phone, including without a connection.
-- [ ] D4 is confirmed: may students see marks, and what do group members see?
+- [ ] The product owner has done every step of `docs/PHONE-TEST.md` on a real phone, including without a connection, and nothing is left open. Once on an Android phone and once on an iPhone, if students have both.
+- [ ] The Director has looked at **What students see** in every batch (D4): marks are hidden and group members see both kinds of feedback, unless the Director chose something else.
 - [ ] The pilot plan (`docs/PILOT.md`) is agreed, and week 0 is measured.
 
 | Signed by | Name | Date |

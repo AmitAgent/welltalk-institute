@@ -29,30 +29,29 @@ Sources: [DigitalOcean servers](https://www.digitalocean.com/pricing/droplets), 
 
 ## Choices 1 and 2, step by step
 
-`.env.production` stays on the server and is never committed. Make each password with `openssl rand -hex 24`.
+All commands run on the server, in the folder with the code (`/srv/welltalk/app`). Nobody types a password.
 
 ```bash
-SITE_ADDRESS=              # for example app.example.org, without https://
-POSTGRES_ADMIN_PASSWORD=
-DB_OWNER_PASSWORD=
-DB_APP_PASSWORD=
-AUTH_SECRET=               # changing it later signs everyone out and breaks two-factor
-INSTITUTE_ID=              # uuidgen, once, and never change it
-BACKUP_FOLDER=/srv/welltalk/backups
-```
-
-```bash
+scripts/ops/new-server.sh app.example.org      # once: writes .env.production with random passwords
+# now put backup-public.pem into /srv/welltalk/backups, see "Backups" below
+scripts/ops/deploy.sh                          # first start: build, migrate, start, check from outside
 alias wt='docker compose -f compose.production.yaml --env-file .env.production'
-wt up -d --build --wait                                  # start, or update after a git pull
-wt run --rm tools npm run db:migrate                     # one command: migrate
 wt run --rm tools npm run director:create -- --name "Full name" --email name@example.org --institute "Institute name"
 ```
 
-The first start needs the web address to point to the server, because the HTTPS certificate is made then. `https://<address>/api/health` must say `ok`.
+`.env.production` stays on the server and is never committed. Keep one copy in a password manager: a restore needs the same `AUTH_SECRET`, and a new one signs everyone out and breaks two-factor.
 
-**Updating:** make a backup, `git pull`, `wt build`, migrate, then `wt up -d --wait`. If an update goes wrong, start the older version again. When the database itself was changed, restore the backup into a new database: migrations are rolled back on local databases only, never on real data.
+The first start needs the web address to point to the server, because the HTTPS certificate is made then.
 
-`npm run container:prove` starts all of this on a developer's machine with throwaway passwords, checks it from outside and removes it.
+**Updating:** `git pull`, then `scripts/ops/deploy.sh`. It makes a backup, builds, migrates, starts and checks, and stops at the first thing that fails. Without `backup-public.pem` it refuses to update.
+
+**When an update goes wrong**, the last line says at which step it stopped.
+
+- **backup or build:** nothing was changed, and the old version still runs.
+- **migrate:** the old version still runs. Each run of migrations is kept completely or not at all. Ask before trying again.
+- **start or check:** look at `wt logs --tail 50 app`. If this update had no new file in `drizzle/`, go back with `git checkout <older commit>` and `scripts/ops/deploy.sh`. If it had one, the older code may not fit the database: restore the backup that was made at the start of this update.
+
+`npm run container:prove` does all of this with the same scripts on a developer's machine: first start, refused update, update, copy, a lost server and its return. CI runs it on every pull request. `npm run phone:up` starts it for a phone on the same Wi-Fi: see `docs/PHONE-TEST.md`.
 
 ## Backups
 
@@ -64,13 +63,20 @@ The first start needs the web address to point to the server, because the HTTPS 
    ```
 
    Backups older than 30 days are deleted. `KEEP_DAYS` changes it; it must fit the retention rule in `docs/GO-LIVE.md`.
-3. **Copy the backups to another place every day**, for example the provider's object storage or an office computer that fetches them. A backup on the same server is lost with the server. This copying is not built, because it depends on the choice above.
-4. Restore into a **new, empty** database, never over the old one:
+3. **Copy the backups to another place every day.** A backup on the same server is lost with the server. On an office computer, or another server:
 
    ```bash
-   scripts/ops/restore.sh <file.backup> <backup-private.pem> <empty database>
+   scripts/ops/fetch-backups.sh user@server:/srv/welltalk/backups ~/welltalk-backups
    ```
 
-   It needs `pg_restore` 16, `openssl` 3 and the two roles from `docker/production/init.sh`. It refuses a database that is not empty, a wrong key and a damaged file.
+   It ends with a warning and an error code when the newest backup is older than 26 hours. Nobody is told by itself: someone has to look, or the computer's own scheduler has to send a message. Sign in as the user who ran `new-server.sh`: the folder is closed to others.
+4. **Restore** on a new server, or on your own computer as a rehearsal, with the code and the `.env.production` of the old one:
+
+   ```bash
+   scripts/ops/restore-server.sh <file.backup> <backup-private.pem>
+   scripts/ops/deploy.sh
+   ```
+
+   It refuses a database that is not empty, a wrong key and a damaged file, so it can never replace a running WellTalk. Remove the private key from that machine afterwards. `scripts/ops/restore.sh` does the same for any PostgreSQL 16.
 
 `npm run backup:prove` does all of this with sample data and compares every row, rule and right. CI runs it on every pull request. A restore of a **real** backup still has to be done once before go-live, and then every three months.

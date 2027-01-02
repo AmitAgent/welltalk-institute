@@ -1,0 +1,17 @@
+# Only for scripts/ops/phone-test.sh. Like docker/production/Caddyfile, but this computer signs its own certificate,
+# because a real one needs a web address.
+{
+	# A phone that opens a number does not say which site it wants.
+	default_sni {$SITE_ADDRESS}
+	skip_install_trust
+}
+https://{$SITE_ADDRESS} {
+	tls internal
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000 {
+		header_up X-Visitor-Address {remote_host}
+	}
+}

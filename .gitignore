@@ -8,3 +8,5 @@ playwright-report/
 .env.*
 !.env.example
 .DS_Store
+# Settings, key and backups of scripts/ops/phone-test.sh
+.phone-test/
