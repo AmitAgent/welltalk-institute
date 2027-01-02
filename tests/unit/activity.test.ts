@@ -21,9 +21,26 @@ it("every action the code writes has words on the activity screen", () => {
     for (const what of ["teacher_assignment", "enrollment"])
       written.add(`${what}.${action}`);
   for (const action of [
+    "created",
+    "changed",
+    "status_changed",
+    "people_changed",
+    "archived",
+    "restored",
+    "deleted",
+  ])
+    written.add(`activity.${action}`);
+  for (const action of [
     "enrollment.moved",
     "consent.given",
     "consent.withdrawn",
+    "note.saved",
+    "note.corrected",
+    "feedback.drafted",
+    "feedback.ai_drafted",
+    "feedback.shared",
+    "feedback.corrected",
+    "feedback.rejected",
   ])
     written.add(action);
   expect(Object.keys(ACTION_TEXT).sort()).toEqual([...written].sort());

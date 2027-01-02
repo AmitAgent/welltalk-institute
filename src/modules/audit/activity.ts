@@ -2,10 +2,14 @@ import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase } from "@/db";
 import {
+  activities,
+  activityGroups,
+  activityParticipants,
   auditLogs,
   batchEnrollments,
   batches,
   courses,
+  evaluations,
   memberships,
   teacherAssignments,
   tenants,
@@ -70,6 +74,53 @@ export async function listActivity(
           .from(table)
           .where(and(eq(table.tenantId, tenantId), inArray(table.id, ids))))
           names.set(id, name);
+      for (const { id, title } of await tx
+        .select({ id: activities.id, title: activities.title })
+        .from(activities)
+        .where(
+          and(eq(activities.tenantId, tenantId), inArray(activities.id, ids)),
+        ))
+        names.set(id, title);
+      for (const row of await tx
+        .select({
+          id: evaluations.id,
+          title: activities.title,
+          person: memberships.name,
+          group: activityGroups.name,
+        })
+        .from(evaluations)
+        .innerJoin(
+          activities,
+          and(
+            eq(activities.tenantId, evaluations.tenantId),
+            eq(activities.id, evaluations.activityId),
+          ),
+        )
+        .leftJoin(
+          activityGroups,
+          and(
+            eq(activityGroups.tenantId, evaluations.tenantId),
+            eq(activityGroups.id, evaluations.groupId),
+          ),
+        )
+        .leftJoin(
+          activityParticipants,
+          and(
+            eq(activityParticipants.tenantId, evaluations.tenantId),
+            eq(activityParticipants.id, evaluations.participantId),
+          ),
+        )
+        .leftJoin(
+          memberships,
+          and(
+            eq(memberships.tenantId, activityParticipants.tenantId),
+            eq(memberships.id, activityParticipants.membershipId),
+          ),
+        )
+        .where(
+          and(eq(evaluations.tenantId, tenantId), inArray(evaluations.id, ids)),
+        ))
+        names.set(row.id, `${row.person ?? row.group}, ${row.title}`);
       const [institute] = await tx.select().from(tenants);
       names.set(tenantId, institute!.name);
       for (const table of [teacherAssignments, batchEnrollments])
@@ -105,7 +156,9 @@ export async function listActivity(
           ? (names.get(row.actorMembershipId) ?? "Unknown")
           : null,
         action: row.action,
-        about: names.get(row.resourceId) ?? "Unknown",
+        about:
+          names.get(row.resourceId) ??
+          (row.resourceType === "activity" ? "A deleted activity" : "Unknown"),
         changedFields: row.changedFields,
       })),
       next: rows.length > ACTIVITY_PAGE ? shown.at(-1)!.id : null,

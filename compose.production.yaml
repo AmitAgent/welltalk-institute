@@ -1,0 +1,91 @@
+# WellTalk on one server. Read docs/HOSTING.md first. Settings come from .env.production, which is never committed.
+#   docker compose -f compose.production.yaml --env-file .env.production up -d --build --wait
+name: welltalk-production
+
+x-limits: &limits
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    <<: *limits
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?missing in .env.production}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?missing in .env.production}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?missing in .env.production}
+    # No port is published: only the other containers reach it.
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./docker/production/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./scripts/ops:/ops:ro
+      - ${BACKUP_FOLDER:?missing in .env.production}:/backups
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "postgres",
+          "-d",
+          "welltalk",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    <<: *limits
+    build: { context: ., target: app }
+    depends_on: { db: { condition: service_healthy } }
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    # Listed one by one, so the owner's password never reaches the app.
+    environment:
+      DATABASE_URL: postgresql://welltalk_app:${DB_APP_PASSWORD}@db:5432/welltalk
+      AUTH_SECRET: ${AUTH_SECRET:?missing in .env.production}
+      APP_URL: https://${SITE_ADDRESS:?missing in .env.production}
+      INSTITUTE_ID: ${INSTITUTE_ID:?missing in .env.production}
+      CLIENT_IP_HEADER: x-visitor-address
+      TIME_ZONE: ${TIME_ZONE:-Asia/Kolkata}
+      AI_TEXT_PROVIDER: ${AI_TEXT_PROVIDER:-off}
+      AI_TEXT_BASE_URL: ${AI_TEXT_BASE_URL:-}
+      AI_TEXT_MODEL: ${AI_TEXT_MODEL:-}
+      AI_TEXT_API_KEY: ${AI_TEXT_API_KEY:-}
+      AI_TEXT_INPUT_PRICE: ${AI_TEXT_INPUT_PRICE:-}
+      AI_TEXT_OUTPUT_PRICE: ${AI_TEXT_OUTPUT_PRICE:-}
+      AI_MONTHLY_BUDGET: ${AI_MONTHLY_BUDGET:-}
+      AI_UNDER_18: ${AI_UNDER_18:-blocked}
+
+  web:
+    <<: *limits
+    image: caddy:2
+    depends_on: { app: { condition: service_healthy } }
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./docker/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+  # Starts only when asked: docker compose ... run --rm tools npm run db:migrate
+  tools:
+    profiles: [tools]
+    build: { context: ., target: tools }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://welltalk_app:${DB_APP_PASSWORD}@db:5432/welltalk
+      DATABASE_OWNER_URL: postgresql://welltalk_owner:${DB_OWNER_PASSWORD}@db:5432/welltalk
+      AUTH_SECRET: ${AUTH_SECRET}
+      APP_URL: https://${SITE_ADDRESS}
+      INSTITUTE_ID: ${INSTITUTE_ID}
+
+volumes:
+  database:
+  certificates:

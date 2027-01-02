@@ -2,14 +2,28 @@ import { createHash, randomUUID } from "node:crypto";
 import type { BrowserContext, Page, Request } from "@playwright/test";
 import { desc, eq } from "drizzle-orm";
 import { getDatabase } from "@/db";
-import { accessLinks, auditLogs, memberships, sessions } from "@/db/schema";
+import {
+  accessLinks,
+  auditLogs,
+  memberships,
+  sessions,
+  studentProfiles,
+} from "@/db/schema";
 import { LIMITS } from "@/modules/identity/limits";
 import { readPerson, removeAccess } from "@/modules/people";
+import { setActivityStatus } from "@/modules/activities";
+import {
+  approveAndShare,
+  readEvaluation,
+} from "@/modules/evaluations/feedback";
 import { createInstitute } from "../db/world";
 import { ownerUrl } from "./settings";
 import {
+  accessOf,
+  addActivity,
   addBatch,
   addChild,
+  addNote,
   addPerson,
   expect,
   fillSignIn,
@@ -49,7 +63,15 @@ test("without a sign-in, every page behind it leads to sign in", async ({
     "/batches",
     `/batches/${randomUUID()}`,
     `/teacher/batches/${randomUUID()}`,
+    `/teacher/students/${randomUUID()}`,
+    `/student/feedback/${randomUUID()}`,
     "/activity",
+    "/activities",
+    "/activities/new",
+    `/activities/${randomUUID()}`,
+    `/activities/${randomUUID()}/people`,
+    `/activities/${randomUUID()}/notes`,
+    `/activities/${randomUUID()}/feedback/${randomUUID()}`,
     "/account",
     "/two-factor",
   ]) {
@@ -57,6 +79,74 @@ test("without a sign-in, every page behind it leads to sign in", async ({
     expect(response.status(), path).toBe(307);
     expect(response.headers().location, path).toBe("/sign-in");
   }
+});
+
+test("a feedback link leads to sign in and back, and to no other address", async ({
+  page,
+}) => {
+  const teacher = await addPerson(["teacher"], "Sample Teacher");
+  const student = await addPerson(["student"], "Sample Student");
+  const batchId = await addBatch("Sample", [teacher.id], [student.id]);
+  const activityId = await addActivity(teacher, batchId, "Sample talk");
+  const id = await addNote(teacher, activityId, student.name, "Private words");
+  const path = `/student/feedback/${id}`;
+  const link = `/feedback/${id}`;
+  const words = { didWell: "Shared words", workOn: "", nextStep: "" };
+  const access = accessOf(teacher, "teacher");
+  const send = { ...words, reason: "", basedOn: null, seen: 0 };
+
+  // Not shared yet: the right student, with the right address, still finds nothing.
+  await signInAs(page, student);
+  expect((await page.goto(path))!.status()).toBe(404);
+  await approveAndShare(access, id, send);
+  await page.goto(path);
+  await expect(page.getByText("Shared words")).toBeVisible();
+  expect(await page.content()).not.toContain("Private words");
+
+  await page.context().clearCookies();
+  await page.goto(link);
+  await page.waitForURL(`**/sign-in?next=${link}`);
+  expect(await page.content()).not.toContain("Shared words");
+  await page.goto("/sign-in?next=https://evil.example/");
+  await page.getByLabel("Email").fill(student.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/student");
+});
+
+test("a student under 18 loses sight of feedback when consent is missing", async ({
+  page,
+}) => {
+  const teacher = await addPerson(["teacher"], "Sample Teacher");
+  const student = await addPerson(["student"], "Sample Student");
+  const batchId = await addBatch("Sample", [teacher.id], [student.id]);
+  const activityId = await addActivity(teacher, batchId, "Sample talk");
+  const id = await addNote(teacher, activityId, student.name, "Private words");
+  await approveAndShare(accessOf(teacher, "teacher"), id, {
+    didWell: "Shared words",
+    workOn: "",
+    nextStep: "",
+    reason: "",
+    basedOn: null,
+    seen: 0,
+  });
+  await signInAs(page, student);
+  await page.goto(`/student/feedback/${id}`);
+  await expect(page.getByText("Shared words")).toBeVisible();
+  // The birth date turns out to be another one, and nobody has given consent.
+  await getDatabase().withTenant(tenantId, ({ tx }) =>
+    tx
+      .update(studentProfiles)
+      .set({ dateOfBirth: `${new Date().getUTCFullYear() - 15}-01-31` })
+      .where(eq(studentProfiles.membershipId, student.id)),
+  );
+  await page.goto(`/feedback/${id}`);
+  await page.waitForURL("**/sign-in?next=**");
+  await page.getByLabel("Email").fill(student.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(/You cannot sign in yet/)).toBeVisible();
+  expect(await page.content()).not.toContain("Shared words");
 });
 
 test("the sign-in library's own addresses are not reachable", async ({
@@ -75,7 +165,19 @@ for (const role of ["teacher", "student"] as const)
     page,
   }) => {
     const other = await addPerson(["student"], "Sample Private Name");
-    const batchId = await addBatch("Sample Private Name", [], [other.id]);
+    const owner = await addPerson(["teacher"], "Sample Private Name");
+    const batchId = await addBatch(
+      "Sample Private Name",
+      [owner.id],
+      [other.id],
+    );
+    const activityId = await addActivity(owner, batchId, "Sample Private Name");
+    const evaluationId = await addNote(
+      owner,
+      activityId,
+      other.name,
+      "Sample Private Name",
+    );
     await signInAs(page, await addPerson([role]));
     const forbidden = Object.entries(HOMES)
       .filter(([home]) => home !== role)
@@ -95,7 +197,16 @@ for (const role of ["teacher", "student"] as const)
       `/batches/${batchId}/edit`,
       `/batches/${batchId}/students/new`,
       `/teacher/batches/${batchId}`,
+      `/teacher/students/${other.id}`,
+      `/student/feedback/${evaluationId}`,
       "/activity",
+      `/activities/${activityId}`,
+      `/activities/${activityId}/edit`,
+      `/activities/${activityId}/people`,
+      `/activities/${activityId}/notes`,
+      `/activities/${activityId}/feedback/${evaluationId}`,
+      `/activities/new?from=${activityId}`,
+      ...(role === "student" ? ["/activities", "/activities/new"] : []),
       `/people/${randomUUID()}`,
     ]) {
       const response = (await page.goto(path))!;
@@ -229,6 +340,54 @@ test("a Director's requests, sent directly by others, change nothing", async ({
   );
   for (const context of Object.values(contexts)) await context.close();
 });
+test("a teacher's notes and feedback, sent directly by others, change nothing", async ({
+  page,
+  browser,
+}) => {
+  const teacher = await addPerson(["teacher"], "Sample Teacher");
+  const student = await addPerson(["student"], "Sample Student");
+  const batchId = await addBatch("Sample", [teacher.id], [student.id]);
+  const activityId = await addActivity(teacher, batchId, "Sample talk");
+  const access = accessOf(teacher, "teacher");
+  await setActivityStatus(access, activityId, "in_progress");
+  await signInAs(page, teacher);
+  await page.goto(`/activities/${activityId}/notes`);
+  const saving = page.waitForRequest((r) => !!r.headers()["next-action"]);
+  await page.getByLabel(/What did you notice/).fill("Private words");
+  const typing = await saving;
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await page.getByRole("button", { name: "Save and write feedback" }).click();
+  await page.waitForURL("**/feedback/*");
+  await page.getByLabel(/Did well/).fill("Good");
+  const draft = await capture(page, "Save as a draft");
+  await expect(
+    page.getByRole("button", { name: "Reject draft" }),
+  ).toBeVisible();
+  const share = await capture(page, "Approve and share");
+  await expect(page.getByText("Approved by Sample Teacher.")).toBeVisible();
+  const id = new URL(page.url()).pathname.split("/").at(-1)!;
+  const before = await readEvaluation(access, id);
+
+  // The student the note is about, another teacher, the Director, and nobody.
+  const contexts: Record<string, BrowserContext> = {};
+  for (const [who, person] of Object.entries({
+    student,
+    teacher: await addPerson(["teacher"]),
+    director: await addPerson(["director"]),
+  })) {
+    contexts[who] = await browser.newContext();
+    await signInAs(await contexts[who].newPage(), person);
+  }
+  contexts.nobody = await browser.newContext();
+  await expectRefused(contexts, [draft, share]);
+  for (const [who, context] of Object.entries(contexts)) {
+    const text = await (await replay(context, typing)).text();
+    expect(text, who).not.toMatch(/"ok":true|"theirs"|Private words/);
+  }
+  expect(await readEvaluation(access, id)).toEqual(before);
+  for (const context of Object.values(contexts)) await context.close();
+});
+
 test("a request from another website is refused", async ({ page, request }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill("someone@example.com");

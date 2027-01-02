@@ -3,8 +3,11 @@ import { requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { ButtonLink, TextLink } from "@/components/ui/button";
 import { PersonRow, RowList } from "@/components/ui/person-row";
+import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/states";
+import { dayText } from "@/lib/dates";
 import { listCoursesAndBatches, listPlacesNow } from "@/modules/batches";
+import { PROGRESS_DAYS, readProgress } from "@/modules/evaluations/history";
 import { listPeople } from "@/modules/people";
 import { count, teachersText } from "../batches/text";
 import { statusText } from "../people/text";
@@ -31,15 +34,32 @@ export default async function DirectorHome() {
   const cannotSignIn = people.filter(
     (person) => person.needs || person.status !== "active",
   );
+  const progress = await readProgress(access);
+  const total = { shared: 0, total: 0 };
+  for (const batch of progress.batches.values()) {
+    total.shared += batch.shared;
+    total.total += batch.total;
+  }
   const nothing =
-    withoutTeacher.length + withoutBatch.length + cannotSignIn.length === 0;
+    withoutTeacher.length +
+      withoutBatch.length +
+      cannotSignIn.length +
+      progress.waiting.length ===
+    0;
   return (
     <>
       <PageHeader
         title={
           open.length === 0
             ? "There are no batches yet"
-            : `${count(students.length, "student")} and ${count(open.length, "open batch", "open batches")}`
+            : total.total > 0
+              ? `Feedback shared: ${total.shared} of ${total.total}`
+              : `${count(students.length, "student")} and ${count(open.length, "open batch", "open batches")}`
+        }
+        after={
+          total.total > 0
+            ? `From the last ${PROGRESS_DAYS} days. One is expected for each student, or each group, who took part.`
+            : undefined
         }
         action={
           open.length === 0 ? (
@@ -64,11 +84,60 @@ export default async function DirectorHome() {
         }
       />
       <PageBody>
+        {total.total > 0 && (
+          <Section title="Feedback shared by batch">
+            <ul className="divide-y divide-line border-y border-line">
+              {open.map((batch) => {
+                const { shared, total } = progress.batches.get(batch.id) ?? {
+                  shared: 0,
+                  total: 0,
+                };
+                return (
+                  <li key={batch.id} className="flex flex-col gap-8 py-12">
+                    <strong className="[overflow-wrap:anywhere]">
+                      {batch.name}
+                    </strong>
+                    {total === 0 ? (
+                      <p className="text-ink-muted">No activity held</p>
+                    ) : (
+                      <Progress
+                        done={shared}
+                        total={total}
+                        text={`${shared} of ${total} shared`}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
+        )}
         {nothing && (
           <EmptyState title="Nothing needs you">
-            Every batch has a teacher, every student has a batch, and everyone
-            can sign in.
+            Every batch has a teacher, every student has a batch, everyone can
+            sign in, and no completed activity waits for feedback.
           </EmptyState>
+        )}
+        {progress.waiting.length > 0 && (
+          <Section
+            title={`${count(progress.waiting.length, "completed activity", "completed activities")} with feedback missing`}
+          >
+            <RowList>
+              {progress.waiting.slice(0, SHOWN).map((activity) => (
+                <PersonRow
+                  key={activity.id}
+                  name={activity.title}
+                  detail={`${activity.batchName}, ${dayText(activity.heldOn)}`}
+                  end={`${activity.waiting} waiting`}
+                />
+              ))}
+            </RowList>
+            {progress.waiting.length > SHOWN && (
+              <p className="text-ink-muted">
+                And {progress.waiting.length - SHOWN} more.
+              </p>
+            )}
+          </Section>
         )}
         {withoutTeacher.length > 0 && (
           <Section
@@ -150,9 +219,25 @@ export default async function DirectorHome() {
             </RowList>
           </Section>
         )}
-        <p className="text-ink-muted">
-          Activities and feedback are not built yet.
-        </p>
+        {progress.held.length > 0 && (
+          <Section title="Activities held in the last 7 days">
+            <RowList>
+              {progress.held.slice(0, SHOWN).map((activity) => (
+                <PersonRow
+                  key={activity.id}
+                  name={activity.title}
+                  detail={activity.batchName}
+                  end={dayText(activity.heldOn)}
+                />
+              ))}
+            </RowList>
+            {progress.held.length > SHOWN && (
+              <p className="text-ink-muted">
+                And {progress.held.length - SHOWN} more.
+              </p>
+            )}
+          </Section>
+        )}
       </PageBody>
     </>
   );

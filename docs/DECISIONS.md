@@ -5,18 +5,48 @@
 | ID | Question | Blocks | Answer | Confirmed by, date |
 | --- | --- | --- | --- | --- |
 | D3 | Some students are under 18 (confirmed by the product owner, 28 December 2026). Still open: how must a parent's consent be verified, and what must the wording say? Needs legal advice (India's DPDP rules, main duties from May 2027). Until then the app records consent with placeholder wording. | Phase 2 go-live, Phase 4 | | |
-| D4 | Do students see marks, or only written feedback? Do group members see group feedback, their own, or both? | Phase 2 Part D | | |
 | D5 | Which recordings may be kept, and for how long? | Phase 4 | | |
 | D6 | Approved course, batch, duration, fee and location details | Phase 5 | | |
 | D7 | Who answers enquiries and follow-ups? | Phase 5 | | |
 | D8 | Which social accounts, and who approves public content? | Phase 6 | | |
+| D9 | Remotion with FFmpeg, or FFmpeg alone? Check Remotion's licence and cost for WellTalk's staff size first. | Phase 7 | | |
 
 ## Open: build configurable, do not wait
 
 - May the Director read teachers' original notes? Until answered: no.
 - Can a teacher change feedback after the student has read it? Until answered: yes, as a new version with a reason.
 - Real course and batch names. Until answered: only marked sample data.
-- Monthly limit for hosting and AI. Until answered: AI is off.
+- Monthly limit for hosting and AI, and which provider. Until answered: AI is off.
+
+## Open: to ask WellTalk
+
+These do not block Phase 2. Where one touches a decision above, its number is given.
+
+**Teaching and feedback**
+
+- What does each teacher write down after an activity today?
+- Is there one shared set of criteria, or does each activity have its own?
+- How are marks out of 10 used today, and which activities can be compared?
+- What happens when a student cannot answer questions about the shared material?
+- Which batch levels and learning goals are official?
+- Which activities are most common, and which help students most?
+- Do students hand in answers or recordings today, or practise on their own?
+- What may students see at once, and what must a teacher approve first? (D4)
+
+**Recordings, consent and achievements**
+
+- Which student recordings may be stored, for how long, and who may open them? (D5)
+- What information and consent are needed before an alumni story is published?
+- What consent is collected today for photos, videos, names, voices and testimonials, and can it be withdrawn? (D3)
+- Does WellTalk want a record of student achievements with nominations, and who approves them?
+
+**Operations and promotion**
+
+- Which enquiry, admission and office tasks cause real trouble today? (D7)
+- Who makes posters, videos and WhatsApp statuses today, and how are they requested, approved and published?
+- How are start dates, timings, course descriptions and free seats confirmed before they are advertised? (D6)
+- Which channels are really used, and who may publish on each account? (D8)
+- Does WellTalk need to know which campaign, poster or video an enquiry came from?
 
 ## Decided
 
@@ -30,7 +60,8 @@
 | The app and tests connect as a restricted database role, and the institute scope is set per transaction | Row-level security then really applies and cannot leak between requests. Phase 1 plan approved 28 December 2026 |
 | One person can hold several roles | Phase 1 plan approved 28 December 2026 |
 | Audit entries hold ids and names of changed fields, never values | The log cannot collect personal data. Phase 1 Part A, 28 December 2026 |
-| Sharing parts with Institute OS is reviewed after the pilot. Until then WellTalk shows no "Powered by Institute OS" label | Decided by the product owner, 28 December 2026 |
+| WellTalk is fully independent. Institute OS and AI CarryON are references for ideas only: no copied code, no shared database and no connection, unless the product owner changes this. It replaces "sharing is reviewed after the pilot" and the reuse described in VISION.md sections 5.4, 6 and 9 | Decided by the product owner, 28 December 2026 |
+| Video rendering will run in a separate worker inside our own stack, not in a second backend | Decided by the product owner, 28 December 2026 |
 | D2: students have both an email and a phone. Sign-in is by email and password; the phone is for contact only | Decided by the product owner, 28 December 2026. It replaces "a student without email can have a record and no login" from Part C |
 | Two-factor is required for a Director. Without it they are signed in but may do nothing. Only a script on the server can remove it | Requested by the product owner, 28 December 2026 |
 | A Director cannot make a reset link for another Director | One Director must not be able to take over another's login. Requested by the product owner, 28 December 2026 |
@@ -44,14 +75,38 @@
 | Colours come from the WellTalk logo | Requested by the product owner, 28 December 2026 |
 | A student under 18, or with no date of birth, cannot be invited, use a link or sign in until the age and any needed consent are recorded. Withdrawing consent ends their sessions | Decided by the product owner, 28 December 2026 |
 | Consent records are only ever added, never changed. A withdrawal is a new record | Decided by the product owner, 28 December 2026 |
-| Teachers see the names of students in their own current batches, and no contact details, dates of birth, parent details or consent | Decided by the product owner, 28 December 2026. Leaving out email and phone as well is our choice: nothing a teacher does yet needs them |
-| A Director's email can be changed only by that Director once they have a login, and nobody can take away their own Director role | One Director must not be able to take over another's login. Phase 1 Part D, 28 December 2026 |
+| Teachers see the names of students in their own current batches, and no contact details, dates of birth, parent details or consent | Decided by the product owner, 28 December 2026. Leaving out email and phone as well is our choice: nothing a teacher does yet needs them. Confirmed by the product owner, 28 December 2026 |
+| A Director's email can be changed only by that Director once they have a login, and nobody can take away their own Director role | One Director must not be able to take over another's login. Confirmed by the product owner, 28 December 2026 |
 | There is no `teacher_profiles` table, although PHASES.md lists it | A teacher has nothing to store beyond name, email, roles and batches. It is added when a real field needs it. Phase 1 Part D, 28 December 2026 |
+| Every teacher who has a batch today shares its activities. When their time in the batch ends, or the batch is archived, they no longer see them | The same rule as for the batch itself. Phase 2 Part A, 28 December 2026 |
+| An activity's criteria are a list of names in the activity, not a table `activity_criteria` | They have no weights or marks of their own. A table is added when they do. Phase 2 Part A, 28 December 2026 |
+| An activity can start only on or after its day, because the day decides who is on the list. Before the start the list can follow the batch both ways; afterwards nobody is taken off | A student moved to another batch on the same afternoon must keep the morning's activity. Phase 2 Part A, 28 December 2026 |
+| Everyone who teaches the batch today shares its notes and feedback and can correct them. The Director does not see notes, marks or feedback, unless they teach the batch | The rule for the batch itself, and "may the Director read original notes? Until answered: no". Phase 2 Part B, 28 December 2026 |
+| A note is a draft while it is typed. "Save" makes it the original, which nobody can change. A correction is a new version with a reason | The original must be what the teacher meant to record, not every key press. Phase 2 Part B, 28 December 2026 |
+| `evaluation_criteria` from PHASES.md is a list of tags in the note. Notes have their own append-only table, `evaluation_notes` | Tags carry no mark of their own. A separate table lets the database refuse any change. Phase 2 Part B, 28 December 2026 |
+| Once an activity has notes it can only be archived, and its day, mode and highest mark stay. Once a group's feedback is shared, its members stay | Otherwise a mark or a shared text would change its meaning afterwards. Phase 2 Part B, 28 December 2026 |
+| Unsent notes stay on the device, unencrypted, until they are sent, the person signs out, or 7 days have passed. The teacher sees that they exist and the day they are deleted. Another person's sign-in on that device removes them. WellTalk stores ids with them, no names; what the teacher types is kept as typed | A lost connection must not lose a note, and a lost phone must not keep one for ever. The 7 days were asked for by the product owner, 29 December 2026 |
+| Only the words of the note go to the AI provider: no tags, mark, title, batch or ids. Names, contacts and ages are replaced first | The least that is needed for wording. Phase 2 Part C, 28 December 2026 |
+| Everything a teacher makes from an AI draft says "Wording helped by AI". "Write my own" starts empty and does not | It must be true, not a guess about how much was changed. Phase 2 Part C, 28 December 2026 |
+| The mark a student sees is the one in the note that the shared feedback was written from | A corrected mark appears only after the teacher approves again. Phase 2 Part D, 28 December 2026 |
+| A corrected feedback says "Corrected on" with the date. The student does not see the reason or the earlier version | The reason can name another student. Phase 2 Part D, 28 December 2026 |
+| Progress for the Director covers the last 30 days: one feedback for each student who took part, or for each group in a group activity | Extra feedback for one group member is welcome but not expected. Phase 2 Part D, 28 December 2026 |
+| D4, marks: students do not see marks. The Director can switch them on for each batch | Decided by the product owner, 2 January 2027. A Director's setting, so WellTalk can change it later. It replaces the teacher's choice for each activity |
+| D4, groups: each member sees the group's feedback and their own, never another member's own feedback | Decided by the product owner, 2 January 2027. The Director can show only the group's or only their own in a batch. "Never another member's" is a rule in the code, not a setting |
+| Both settings belong to the batch, and count at once for feedback that is shared already | One place to look, and no old feedback with other rules. The page says so before saving. A teacher is told when students do not see what they write. Phase 2, 2 January 2027 |
+
+| Before a note goes to the AI, the teacher sees the exact text, can hide more words, and must agree. The server works the text out again and sends it only when it is the same | Asked for by the product owner, 29 December 2026 |
+| Nothing about a student under 18 goes to the AI, nor about a group with such a member, present or absent. Unknown age counts as under 18. One setting, `AI_UNDER_18`, changes it. The teacher reads only "not available for this feedback" | Until D3 is answered. Asked for by the product owner, 29 December 2026. Counting absent members and unknown ages is our choice |
+
+| Production is a container setup for one server: HTTPS by Caddy, the app, PostgreSQL 16. Migrations and the first Director run from a second image, so the app never has the owner's password | Works on any server, no new service in the app. Phase 2 Part E, 29 December 2026. The hosting itself is still open |
+| Backups are locked with a public key. The key that opens them never touches the server | Someone who takes over the server cannot read old backups. A lost key means lost backups, so it needs two safe places. 29 December 2026 |
+| A deployed database is never rolled back by a migration's undo file. The way back is the last backup, in a new database | An undo file can delete records. 29 December 2026 |
+| Every page is made for one request, and scripts run only with that request's nonce | A strict security header needs it. 29 December 2026 |
 
 ## Assumed: easy to change
 
 - Dates and ages follow the time in India. `TIME_ZONE` changes it.
-- Ways to receive consent in the list: signed form, in person, phone call, written message. Relationships: mother, father, legal guardian. Legal advice may change both.
+- Ways to receive consent in the list: signed form, in person, phone call, written message. Relationships: mother, father, legal guardian. Both lists stay until WellTalk has checked them, and legal advice may change them.
 - A parent's name and phone are kept only while the student is under 18. The consent record keeps the parent's name.
 - Importing students adds records only. The Director makes each invitation link afterwards.
 

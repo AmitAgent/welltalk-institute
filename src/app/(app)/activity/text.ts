@@ -32,6 +32,20 @@ export const ACTION_TEXT: Record<string, string> = {
   "enrollment.changed": "Student's dates changed",
   "enrollment.ended": "Student's time in a batch ended",
   "enrollment.moved": "Student moved to this batch",
+  "activity.created": "Speaking activity added",
+  "activity.changed": "Speaking activity changed",
+  "activity.status_changed": "Speaking activity moved on",
+  "activity.people_changed": "Groups or people of an activity changed",
+  "activity.archived": "Speaking activity archived",
+  "activity.restored": "Speaking activity restored",
+  "activity.deleted": "Speaking activity without notes deleted",
+  "note.saved": "Teacher's note saved",
+  "note.corrected": "Teacher's note corrected",
+  "feedback.drafted": "Feedback draft written",
+  "feedback.ai_drafted": "Feedback draft asked from AI",
+  "feedback.shared": "Feedback approved and shared",
+  "feedback.corrected": "Shared feedback changed",
+  "feedback.rejected": "Feedback draft rejected",
 };
 
 const FIELD_TEXT: Record<string, string> = {
@@ -42,6 +56,8 @@ const FIELD_TEXT: Record<string, string> = {
   starts_on: "first day",
   ends_on: "last day",
   ends_before: "last day",
+  held_on: "day",
+  max_mark: "highest mark",
 };
 /** Only for changes: a new record has every field, which says nothing. */
 export const fieldsText = (action: string, fields: string[]) =>

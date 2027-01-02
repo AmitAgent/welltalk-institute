@@ -31,7 +31,11 @@ export default async function TaughtBatchPage({
           ) : (
             <RowList>
               {batch.students.map((student) => (
-                <PersonRow key={student.id} name={student.name} />
+                <PersonRow
+                  key={student.id}
+                  name={student.name}
+                  href={`/teacher/students/${student.id}`}
+                />
               ))}
             </RowList>
           )}

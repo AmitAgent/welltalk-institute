@@ -54,3 +54,19 @@ test("the component page and shells do not exist in a build", async ({
     expect(await response.text(), path).not.toMatch(/sample/i);
   }
 });
+
+test("a script that was put into a page does not run", async ({ page }) => {
+  const response = await page.goto("/sign-in");
+  const policy = response!.headers()["content-security-policy"]!;
+  expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+  await page.evaluate(() => {
+    const box = document.createElement("div");
+    box.innerHTML = `<img src="data:," onerror="window.ran = true">`;
+    document.body.append(box);
+  });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => "ran" in window)).toBe(false);
+  // Another answer has another nonce.
+  const again = await page.goto("/sign-in");
+  expect(again!.headers()["content-security-policy"]).not.toBe(policy);
+});

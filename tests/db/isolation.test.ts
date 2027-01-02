@@ -167,6 +167,49 @@ describe("writing across institutes", () => {
          values ($1, $2, $2, 9, 'given', 'x', 'mother', 'in_person', '2026-01-01', 'x')`,
         [b.tenantId, b.membershipId],
       ],
+      [
+        `insert into activities (tenant_id, created_by_membership_id, batch_id, title, type, held_on, mode)
+         values ($1, $2, $3, 'x', 'x', '2026-01-01', 'group')`,
+        [b.tenantId, b.membershipId, b.batchId],
+      ],
+      [
+        "insert into activity_groups (tenant_id, activity_id, name, position) values ($1, $2, 'x', 1)",
+        [b.tenantId, b.activityId],
+      ],
+      [
+        "insert into activity_participants (tenant_id, membership_id, activity_id) values ($1, $2, $3)",
+        [b.tenantId, b.membershipId, b.activityId],
+      ],
+      [
+        "insert into evaluations (tenant_id, activity_id, participant_id) values ($1, $2, $3)",
+        [b.tenantId, b.activityId, b.participantId],
+      ],
+      [
+        `insert into evaluation_notes (tenant_id, evaluation_id, written_by_membership_id, version, note, reason)
+         values ($1, $2, $3, 2, 'x', 'x')`,
+        [b.tenantId, b.evaluationId, b.membershipId],
+      ],
+      [
+        `insert into feedback_versions (tenant_id, evaluation_id, note_id, written_by_membership_id, version, source,
+           did_well, work_on, next_step)
+         values ($1, $2, $3, $4, 2, 'teacher', 'x', '', '')`,
+        [b.tenantId, b.evaluationId, b.noteId, b.membershipId],
+      ],
+      [
+        `insert into ai_usage (tenant_id, evaluation_id, requested_by_membership_id, model, prompt_version, reserved_cost)
+         values ($1, $2, $3, 'x', 'x', 0)`,
+        [b.tenantId, b.evaluationId, b.membershipId],
+      ],
+      [
+        `insert into feedback_ai_details (tenant_id, feedback_version_id, usage_id, model, prompt_version, points, removed)
+         values ($1, $2, $2, 'x', 'x', '[]', '[]')`,
+        [b.tenantId, b.noteId],
+      ],
+      [
+        `insert into feedback_shares (tenant_id, evaluation_id, feedback_version_id, shared_by_membership_id)
+         values ($1, $2, $3, $4)`,
+        [b.tenantId, b.evaluationId, b.noteId, b.membershipId],
+      ],
     ];
     for (const [statement, values] of inserts)
       await expect(

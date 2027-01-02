@@ -5,10 +5,19 @@ import { getDatabase } from "@/db";
 import { createDatabase } from "@/db/database";
 import {
   accessLinks,
+  activities,
+  activityGroups,
+  activityParticipants,
+  aiUsage,
   auditLogs,
   batchEnrollments,
   batches,
   courses,
+  evaluationNotes,
+  evaluations,
+  feedbackAiDetails,
+  feedbackShares,
+  feedbackVersions,
   guardianConsents,
   membershipRoles,
   memberships,
@@ -36,6 +45,10 @@ export type Institute = {
   userId: string;
   membershipId: string;
   batchId: string;
+  activityId: string;
+  participantId: string;
+  evaluationId: string;
+  noteId: string;
 };
 
 /** One institute with a row in every tenant table. */
@@ -45,6 +58,10 @@ export async function createInstitute(
 ): Promise<Institute> {
   const [userId, membershipId] = [randomUUID(), randomUUID()];
   let batchId = "";
+  let activityId = "";
+  let participantId = "";
+  let evaluationId = "";
+  let noteId = "";
   const owner = createDatabase(url, 1);
   try {
     await owner.withTenant(tenantId, async ({ tx }) => {
@@ -97,6 +114,87 @@ export async function createInstitute(
         wordingVersion: "placeholder-1",
         recordedByMembershipId: membershipId,
       });
+      const [activity] = await tx
+        .insert(activities)
+        .values({
+          tenantId,
+          batchId,
+          createdByMembershipId: membershipId,
+          title: "Sample activity",
+          type: "Debate",
+          heldOn: "2026-01-01",
+          mode: "group",
+        })
+        .returning();
+      activityId = activity!.id;
+      const [group] = await tx
+        .insert(activityGroups)
+        .values({ tenantId, activityId, name: "Group A", position: 0 })
+        .returning();
+      const [participant] = await tx
+        .insert(activityParticipants)
+        .values({ tenantId, activityId, membershipId, groupId: group!.id })
+        .returning();
+      participantId = participant!.id;
+      const [evaluation] = await tx
+        .insert(evaluations)
+        .values({ tenantId, activityId, participantId })
+        .returning();
+      evaluationId = evaluation!.id;
+      const [note] = await tx
+        .insert(evaluationNotes)
+        .values({
+          tenantId,
+          evaluationId,
+          version: 1,
+          note: "Sample note",
+          writtenByMembershipId: membershipId,
+        })
+        .returning();
+      noteId = note!.id;
+      const [version] = await tx
+        .insert(feedbackVersions)
+        .values({
+          tenantId,
+          evaluationId,
+          noteId,
+          version: 1,
+          source: "teacher",
+          didWell: "Sample",
+          workOn: "",
+          nextStep: "",
+          status: "approved",
+          writtenByMembershipId: membershipId,
+          decidedByMembershipId: membershipId,
+          decidedAt: new Date(),
+        })
+        .returning();
+      const [usage] = await tx
+        .insert(aiUsage)
+        .values({
+          tenantId,
+          evaluationId,
+          requestedByMembershipId: membershipId,
+          model: "sample",
+          promptVersion: "sample",
+          reservedCost: 0,
+        })
+        .returning();
+      await tx.insert(feedbackAiDetails).values({
+        tenantId,
+        feedbackVersionId: version!.id,
+        usageId: usage!.id,
+        model: "sample",
+        promptVersion: "sample",
+        points: [],
+        removed: [],
+      });
+      await tx.insert(feedbackShares).values({
+        tenantId,
+        evaluationId,
+        feedbackVersionId: version!.id,
+        sharedByMembershipId: membershipId,
+      });
       await tx.insert(auditLogs).values({
         tenantId,
         action: "institute.created",
@@ -107,7 +205,16 @@ export async function createInstitute(
   } finally {
     await owner.close();
   }
-  return { tenantId, userId, membershipId, batchId };
+  return {
+    tenantId,
+    userId,
+    membershipId,
+    batchId,
+    activityId,
+    participantId,
+    evaluationId,
+    noteId,
+  };
 }
 
 /** Someone with a record in an institute that exists, and the access they would have when signed in. */

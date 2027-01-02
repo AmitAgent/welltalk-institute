@@ -1,0 +1,16 @@
+DROP TRIGGER feedback_versions_decide_once ON "feedback_versions";
+DROP FUNCTION feedback_versions_decide_once();
+DROP TRIGGER feedback_versions_no_truncate ON "feedback_versions";
+DROP TRIGGER feedback_versions_no_delete ON "feedback_versions";
+DROP TRIGGER feedback_shares_no_truncate ON "feedback_shares";
+DROP TRIGGER feedback_shares_append_only ON "feedback_shares";
+DROP TRIGGER evaluation_notes_no_truncate ON "evaluation_notes";
+DROP TRIGGER evaluation_notes_append_only ON "evaluation_notes";
+DROP FUNCTION evaluation_history_refuse_change();
+REVOKE ALL ("revision", "draft_note", "draft_tags", "draft_mark", "draft_saved_at") ON "evaluations" FROM welltalk_app;
+REVOKE ALL ("status", "decided_by_membership_id", "decided_at") ON "feedback_versions" FROM welltalk_app;
+REVOKE ALL ON "evaluations", "evaluation_notes", "feedback_versions", "feedback_shares" FROM welltalk_app;
+ALTER TABLE "evaluations" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "evaluation_notes" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "feedback_versions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "feedback_shares" NO FORCE ROW LEVEL SECURITY;

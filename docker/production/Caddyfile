@@ -1,0 +1,12 @@
+# HTTPS for the address in SITE_ADDRESS. Caddy gets and renews the certificate by itself.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000 {
+		# The real visitor. It replaces whatever the visitor sent, so CLIENT_IP_HEADER can be believed.
+		header_up X-Visitor-Address {remote_host}
+	}
+	# No request log on purpose: addresses and paths can point to a person.
+}

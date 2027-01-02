@@ -1,7 +1,12 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase, type TenantScope } from "@/db";
-import { batches, courses } from "@/db/schema";
+import {
+  batches,
+  courses,
+  GROUP_FEEDBACK,
+  type GroupFeedback,
+} from "@/db/schema";
 import type { Day } from "@/lib/dates";
 import { InputError } from "@/lib/input-error";
 import {
@@ -23,6 +28,9 @@ export type Batch = {
   courseName: string;
   startsOn: Day | null;
   endsOn: Day | null;
+  /** What students see of shared feedback. */
+  showMarks: boolean;
+  groupFeedback: GroupFeedback;
   archived: boolean;
 };
 export type BatchSummary = Batch & {
@@ -58,6 +66,8 @@ async function loadBatches({ tenantId, tx }: TenantScope, id?: string) {
     courseName,
     startsOn: batch.startsOn,
     endsOn: batch.endsOn,
+    showMarks: batch.showMarks,
+    groupFeedback: batch.groupFeedback,
     archived: batch.archivedAt !== null,
   }));
 }
@@ -382,6 +392,37 @@ export async function changeBatch(
       id,
       changed.map((field) => BATCH_FIELDS[field]),
     );
+  });
+}
+
+const viewSchema = z.object({
+  showMarks: z
+    .enum(["no", "yes"], "Choose one.")
+    .transform((choice) => choice === "yes"),
+  groupFeedback: z.enum(GROUP_FEEDBACK, "Choose one."),
+});
+export type StudentViewInput = z.input<typeof viewSchema>;
+
+/** What students of this batch see of shared feedback. It counts from the next page they open, also for the past. */
+export async function changeStudentView(
+  access: Access,
+  id: string,
+  input: StudentViewInput,
+) {
+  requirePermission(access, "batches.manage");
+  const values = viewSchema.parse(input);
+  await getDatabase().withTenant(access.tenantId, async (scope) => {
+    const batch = await lockBatch(scope, id);
+    const changed = [
+      batch.showMarks !== values.showMarks && "show_marks",
+      batch.groupFeedback !== values.groupFeedback && "group_feedback",
+    ].filter((field) => field !== false);
+    if (changed.length === 0) return;
+    await scope.tx
+      .update(batches)
+      .set(values)
+      .where(and(eq(batches.tenantId, scope.tenantId), eq(batches.id, id)));
+    await record(scope, access, "batch", "changed", id, changed);
   });
 }
 

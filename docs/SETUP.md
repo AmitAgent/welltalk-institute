@@ -31,6 +31,12 @@ npx playwright install chromium      # once
 npm run test:e2e                     # needs db:up and a fresh build; stop npm run dev first
 ```
 
+```bash
+npm run backup:prove                 # needs db:up and data in welltalk_test; a real backup and restore
+npm run container:prove              # first start, update, backup, lost server and restore, then removes it all
+npm run phone:up                     # the same setup for a phone on your Wi-Fi: docs/PHONE-TEST.md. phone:down removes it
+```
+
 Only one `next dev` can run in a folder, so stop yours before the browser tests.
 
 ## Sign-in
@@ -54,11 +60,22 @@ The seed's institutes A and B are only for checking that institutes stay apart. 
 
 People, then Import students. The first line holds the headings: `Name`, `Email`, `Phone`, `Date of birth`, `Parent name`, `Parent phone`. The last three may be missing. Dates are day first (`25/03/2010`) or `2010-03-25`. Try it with made-up people only: this repository and its pictures are public.
 
+## AI drafts of feedback
+
+AI is off until `AI_TEXT_PROVIDER` is set in `.env`. Everything works without it.
+
+- **To try it without a provider:** set `AI_TEXT_PROVIDER=mock` and start the app again. The mock only sorts the parts of the note, and always adds one invented point, so you can see it being removed. It refuses to start when `APP_URL` is not this machine.
+- **With a real provider:** set `AI_TEXT_PROVIDER=openai_compatible` and the six settings under it in `.env.example`. Any service with an OpenAI-compatible "chat completions" address works. The app does not start when one is missing.
+- `AI_MONTHLY_BUDGET` is for one calendar month, in the same currency as the two prices, which are for a million tokens. The highest possible cost is taken from the budget before each request and replaced by the real cost afterwards. When the provider does not say what it used, the highest cost stays.
+- Before a real key is used, read the provider's rules on storing and training with what it receives, and answer the open questions in `docs/DECISIONS.md`.
+
+`npm run ai:check` says what a check with the invented sample notes in `scripts/lib/ai-samples.ts` would cost at most. `npm run ai:check -- --yes` sends them, prints every answer and marks the ones that need a look. **It costs money and does not count in the monthly budget.** It uses no database and no real note.
+
 ## Design
 
 - Colours, sizes and spacing live in `src/styles/tokens.css`, and nowhere else. A test compares them with `docs/DESIGN.md` and fails on a raw colour in any other file.
 - Components are in `src/components/ui`, the app shell in `src/components/shell`.
-- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the browser tests for people and batches and saves the real screens in `docs/screenshots/phase-1-part-d`.
+- `npm run screenshots` saves pictures in `docs/screenshots/phase-1-part-b`. It needs `npm run dev`. `npm run screenshots:app` runs the browser tests for activities, notes, feedback and the whole workflow, and saves the real screens in `docs/screenshots/phase-2`.
 - This repository is public. Both commands cover everything marked `data-secret`, and stop if they see a link, key, code or typed password that is not marked. Mark any new one in its component.
 
 ## Database
@@ -94,6 +111,7 @@ Names are in `.env.example`. A deployed app needs `DATABASE_URL` (with the `well
 
 - Keep `AUTH_SECRET` safe and backed up. A new one signs everyone out and makes every two-factor setup unreadable.
 - `TIME_ZONE` decides which day it is, for ages and batch dates. It is `Asia/Kolkata` when left out.
+- The settings that start with `AI_` are optional. See "AI drafts of feedback".
 - Set `CLIENT_IP_HEADER` only when our own proxy always overwrites that header. Otherwise a visitor could write it and avoid the limit.
 
 ## Problems

@@ -10,7 +10,12 @@ const GOOD = {
 
 describe("environment check", () => {
   it("accepts complete settings, with or without a proxy header", () => {
-    const complete = { ...GOOD, TIME_ZONE: "Asia/Kolkata" };
+    const complete = {
+      ...GOOD,
+      TIME_ZONE: "Asia/Kolkata",
+      AI_TEXT_PROVIDER: "off",
+      AI_UNDER_18: "blocked",
+    };
     expect(parseEnv(GOOD)).toEqual(complete);
     const withProxy = { ...complete, CLIENT_IP_HEADER: "x-real-ip" };
     expect(parseEnv(withProxy)).toEqual(withProxy);

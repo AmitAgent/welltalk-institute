@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { requireAccess } from "@/app/access";
-import { signOutAction } from "@/app/sign-in/actions";
 import { rolesText } from "@/app/(app)/people/text";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
-import { Button } from "@/components/ui/button";
 import { sessionDays } from "@/modules/identity/auth";
+import { SignOutButton } from "../device-notes";
 import { BackupCodesForm, PasswordForm } from "./forms";
 
 export const metadata: Metadata = { title: "Account" };
@@ -21,11 +20,7 @@ export default async function AccountPage() {
             You are signed in as {rolesText(access.roles)}. You stay signed in
             for {days === 1 ? "1 day" : `${days} days`} after signing in.
           </p>
-          <form action={signOutAction}>
-            <Button type="submit" variant="secondary" wide>
-              Sign out
-            </Button>
-          </form>
+          <SignOutButton owner={access.membershipId} />
         </Section>
         <Section title="Password">
           <PasswordForm />

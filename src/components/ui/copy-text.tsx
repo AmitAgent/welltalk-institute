@@ -3,15 +3,17 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "./button";
 
-/** Something secret to share by hand, so pictures hide it (`data-secret`). If the browser refuses to copy, the text is selected so the person can. */
+/** A link to share by hand. Many are secret, so pictures hide all of them (`data-secret`). If the browser refuses to copy, the text is selected so the person can. */
 export function CopyText({
   label,
   text,
   button = "Copy",
+  variant,
 }: {
   label: string;
   text: string;
   button?: string;
+  variant?: "primary" | "secondary";
 }) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -42,7 +44,9 @@ export function CopyText({
         className="w-full rounded-control drawn-line border-control-line bg-paper px-12 py-12 text-16 break-all"
       />
       <div className="flex flex-wrap items-center gap-12">
-        <Button onClick={copy}>{button}</Button>
+        <Button variant={variant} onClick={copy}>
+          {button}
+        </Button>
         <p role="status">{message}</p>
       </div>
     </div>

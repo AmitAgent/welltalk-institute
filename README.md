@@ -40,7 +40,9 @@ Most of this already happens in a good classroom. What gets lost is the record: 
 **For the Director**
 - Courses, batches, teachers and students
 - Which students have received feedback, and what needs attention
-- Enquiries, admissions, events and approved promotion
+- Enquiries and admissions, answered only from approved information
+- Student achievements, nominated by teachers and approved before anyone sees them publicly
+- New batch announcements and promotional videos, checked by staff before publishing
 
 ## Rules the product keeps
 
@@ -50,6 +52,14 @@ Most of this already happens in a good classroom. What gets lost is the record: 
 4. **You can always see who said it.** Teacher feedback and AI practice feedback look different and are stored separately.
 5. **No invented facts or scores.** If there is not enough evidence, the product says so.
 6. **It works without AI.** If AI is off or fails, teachers can still finish their work.
+7. **Learning records and promotion stay apart.** Permission to record for learning is never permission to publish, and saying no to publicity never affects a student's teaching or feedback.
+8. **Honest promotion.** Dates, fees, seats and results come from approved facts. No invented urgency or promises.
+
+## What we are not building
+
+WellTalk is not a school management system. There is no plan for report cards, monthly fee ledgers, a parent portal, transport, or an alumni social network. AI will not replace a teacher's judgement, and a student leaving a quiz page will never be treated as proof of cheating.
+
+New ideas are sorted into **include, explore, defer or reject**, based on whether they solve a problem seen in real classes.
 
 ## How it looks
 
@@ -57,23 +67,26 @@ The screens below use sample data.
 
 | Teacher | Student |
 | --- | --- |
-| <img src="docs/screenshots/phase-1-part-b/teacher-desktop.png" alt="Teacher home with an unfinished activity and drafts to approve, sample data" width="560"> | <img src="docs/screenshots/phase-1-part-b/student-phone.png" alt="Student home on a phone with the next step and new feedback, sample data" width="220"> |
+| <img src="docs/screenshots/phase-2/note-desktop.png" alt="A teacher writes a note about a student, sample data" width="560"> | <img src="docs/screenshots/phase-2/student-home-hand-phone.png" alt="Student home on a phone with the next step and new feedback, sample data" width="220"> |
 
 ## Status
 
 | Phase | What it delivers | State |
 | --- | --- | --- |
-| 1 | Foundation, design system, sign-in, people and batches | **In progress** |
-| 2 | Teacher feedback loop and first pilot | Planned |
+| 1 | Foundation, design system, sign-in, people and batches | **Finished** |
+| 2 | Teacher feedback loop and first pilot | **In progress** |
 | 3 | Learning material and quizzes | Planned |
 | 4 | Practice Lab and growth profile | Planned |
-| 5 | Institute operations, enquiries and showcase | Planned |
-| 6 | Promotion Studio and publishing | Planned |
-| 7 | Improvements from real use | Planned |
+| 5 | Institute operations, enquiries, achievements, and media with consent | Planned |
+| 6 | Batch campaigns, uploading a finished video, approval and publishing | Planned |
+| 7 | Short Video and Story Editor, only after the pilot and only if staff want it | Planned |
+| 8 | Improvements from real use | Planned |
 
-**Phase 1 so far:** the foundation and design system are finished. Sign-in and permissions are being built. People and batches come next. Day-to-day progress is in [docs/STATUS.md](docs/STATUS.md).
+**Phase 2 so far:** speaking activities, notes and approved feedback are being built. The pilot with a real teacher has not started. Day-to-day progress is in [docs/STATUS.md](docs/STATUS.md).
 
 ## Technology
+
+WellTalk is an independent product with its own code, database, sign-in and deployment.
 
 Next.js, React and TypeScript, with PostgreSQL 16 and Drizzle. Tested with Vitest and Playwright on every pull request.
 
@@ -86,7 +99,9 @@ Some decisions behind it:
 
 ## Privacy
 
-Some students are under 18, so privacy is part of the design. Planned before any real data is used: consent records, limited data collection, retention rules and private storage. Voice recordings, planned for Phase 4, will need separate consent.
+Some students are under 18, so privacy is part of the design. A consent record exists, with placeholder wording until legal advice arrives. Still needed before any real data is used: the legal wording, retention rules and private storage.
+
+Voice recordings, planned for Phase 4, will need separate consent. Publishing a name, photo, voice or story, planned for Phase 5, will need its own permission, which can be withdrawn.
 
 ## Run it locally
 

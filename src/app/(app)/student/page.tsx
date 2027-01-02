@@ -3,45 +3,104 @@ import { requireAccess } from "@/app/access";
 import { PageBody, PageHeader, Section } from "@/components/shell/app-shell";
 import { PersonRow, RowList } from "@/components/ui/person-row";
 import { EmptyState } from "@/components/ui/states";
+import { dayText } from "@/lib/dates";
 import { listOwnBatches } from "@/modules/batches";
+import { listOwnFeedback } from "@/modules/evaluations/student";
 import { count, teachersText } from "../batches/text";
+import { aboutText, Feedback } from "./feedback-text";
 
 export const metadata: Metadata = { title: "Home" };
+
+/** A longer next step is shown in its panel, not as a headline. */
+const HEADLINE = 140;
 
 export default async function StudentHome() {
   const access = await requireAccess("home.student");
   const batches = await listOwnBatches(access);
+  const feedback = await listOwnFeedback(access);
+  // The activity whose feedback came last. A student's own step comes before their group's.
+  const fresh = feedback
+    .filter((one) => one.activityId === feedback[0]?.activityId)
+    .sort((a, b) => Number(!!a.group) - Number(!!b.group));
+  const earlier = feedback.filter((one) => !fresh.includes(one));
+  const step = fresh.find((one) => one.nextStep);
+  const short = !!step && step.nextStep.length <= HEADLINE;
   return (
     <>
       <PageHeader
         title={
-          batches.length === 0
-            ? "You are not in a batch yet"
-            : `You are in ${count(batches.length, "batch", "batches")}`
+          short
+            ? step.nextStep
+            : fresh.length > 0
+              ? "You have feedback from your teacher"
+              : batches.length === 0
+                ? "You are not in a batch yet"
+                : `You are in ${count(batches.length, "batch", "batches")}`
         }
-        before={access.name}
+        context={batches.length === 1 ? batches[0]!.name : undefined}
+        before={
+          short
+            ? step.group
+              ? `Next step for ${step.group}`
+              : "Your next step"
+            : access.name
+        }
+        after={
+          short
+            ? `From ${step.approvedBy}, after ${step.title}, ${dayText(step.heldOn)}`
+            : undefined
+        }
       />
       <PageBody>
-        {batches.length === 0 ? (
-          <EmptyState title="Your sign-in works">
-            Your batch appears here when your institute adds you to one.
-          </EmptyState>
-        ) : (
-          <Section title={batches.length === 1 ? "Your batch" : "Your batches"}>
+        {fresh.length > 0 && (
+          <Section title="New feedback">
+            {fresh.map((one) => (
+              <Feedback key={one.id} feedback={one} />
+            ))}
+          </Section>
+        )}
+        {earlier.length > 0 && (
+          <Section title="Earlier">
             <RowList>
-              {batches.map((batch) => (
+              {earlier.map((one) => (
                 <PersonRow
-                  key={batch.id}
-                  name={batch.name}
-                  detail={`${batch.courseName}. ${batch.teachers.length > 0 ? `With ${teachersText(batch.teachers)}` : "No teacher yet"}.`}
+                  key={one.id}
+                  name={one.title}
+                  href={`/student/feedback/${one.id}`}
+                  detail={`${aboutText(one)}. ${dayText(one.heldOn)}.`}
                 />
               ))}
             </RowList>
           </Section>
         )}
-        <p className="text-ink-muted">
-          Activities and feedback from your teacher are not built yet.
-        </p>
+        {batches.length === 0 ? (
+          feedback.length === 0 && (
+            <EmptyState title="Your sign-in works">
+              Your batch appears here when your institute adds you to one.
+            </EmptyState>
+          )
+        ) : (
+          <>
+            {feedback.length === 0 && (
+              <EmptyState title="No feedback yet">
+                It appears here when your teacher shares it after an activity.
+              </EmptyState>
+            )}
+            <Section
+              title={batches.length === 1 ? "Your batch" : "Your batches"}
+            >
+              <RowList>
+                {batches.map((batch) => (
+                  <PersonRow
+                    key={batch.id}
+                    name={batch.name}
+                    detail={`${batch.courseName}. ${batch.teachers.length > 0 ? `With ${teachersText(batch.teachers)}` : "No teacher yet"}.`}
+                  />
+                ))}
+              </RowList>
+            </Section>
+          </>
+        )}
       </PageBody>
     </>
   );

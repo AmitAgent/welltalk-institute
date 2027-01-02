@@ -10,6 +10,8 @@ import { confirmTwoFactor, startTwoFactor } from "@/modules/identity/account";
 import { getAuth } from "@/modules/identity/auth";
 import { redeemLink } from "@/modules/identity/links";
 import { today } from "@/lib/today";
+import { createActivity, setActivityStatus } from "@/modules/activities";
+import { readNotes, saveNote } from "@/modules/evaluations/notes";
 import { addPlaces, createBatch, createCourse } from "@/modules/batches";
 import { createPerson } from "@/modules/people";
 import { takePicture } from "../../scripts/lib/picture";
@@ -26,6 +28,16 @@ export const newEmail = () => `${randomUUID()}@example.com`;
 export const test = base.extend({
   extraHTTPHeaders: async ({}, provide) => {
     await provide({ "x-client-ip": randomUUID() });
+  },
+  // Something the security headers block would be a page that half works.
+  page: async ({ page }, provide) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => {
+      if (/content security policy/i.test(message.text()))
+        blocked.push(message.text());
+    });
+    await provide(page);
+    expect(blocked).toEqual([]);
   },
 });
 const from = (cookie = "") =>
@@ -109,6 +121,57 @@ export async function addBatch(
         lastDay: "",
       });
   return batchId;
+}
+
+/** Acts as this teacher through the service. */
+export const accessOf = (person: { id: string; name: string }, role: Role) =>
+  buildAccess({
+    tenantId,
+    membershipId: person.id,
+    userId: randomUUID(),
+    name: person.name,
+    email: "sample@example.com",
+    roles: [role],
+    twoFactorEnabled: true,
+  });
+
+export const addActivity = (
+  teacher: { id: string; name: string },
+  batchId: string,
+  title: string,
+  mode: "individual" | "group" = "individual",
+) =>
+  createActivity(accessOf(teacher, "teacher"), batchId, {
+    title,
+    type: "Debate",
+    heldOn: today(),
+    instructions: "",
+    mode,
+    criteria: "",
+    maxMark: "10",
+  });
+
+/** Starts the activity if needed and saves a finished note about this student or group. Returns the evaluation's id. */
+export async function addNote(
+  teacher: { id: string; name: string },
+  activityId: string,
+  about: string,
+  note: string,
+  mark: number | null = null,
+) {
+  const access = accessOf(teacher, "teacher");
+  await setActivityStatus(access, activityId, "in_progress").catch(() => {});
+  const target = (await readNotes(access, activityId)).targets.find(
+    (t) => t.name === about,
+  )!;
+  const result = await saveNote(
+    access,
+    { activityId, kind: target.kind, targetId: target.id },
+    { note, tags: [], mark },
+    { base: target.saved.revision, finish: true },
+  );
+  if (!result.ok) throw new Error("The note was not saved.");
+  return result.saved.evaluationId!;
 }
 
 export type Login = {

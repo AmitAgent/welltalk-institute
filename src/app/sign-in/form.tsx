@@ -7,13 +7,14 @@ import { FormError } from "@/components/ui/form-error";
 import { PasswordField } from "@/components/ui/password-field";
 import { signInAction } from "./actions";
 
-export function SignInForm() {
+export function SignInForm({ next }: { next: string | null }) {
   const [state, action, pending] = useActionState(signInAction, {
     email: "",
     error: "",
   });
   return (
     <form action={action} className="flex w-full flex-col gap-16">
+      {next && <input type="hidden" name="next" value={next} />}
       <TextField
         label="Email"
         name="email"
